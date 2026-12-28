@@ -11,15 +11,16 @@ import (
 
 func (warrior *Warrior) registerFuryTalents() {
 	// Tier 1
-	warrior.registerBoomingVoice()
-	warrior.registerCruelty()
+	// The shout radius has no sim kind, so only the rage cost comes off the talent.
+	spelldata.ParseStatic(&warrior.Character, spellData.BoomingVoice.Rank(warrior.Talents.BoomingVoice))
+	spelldata.ParseStatic(&warrior.Character, spellData.Cruelty.Rank(warrior.Talents.Cruelty))
 
 	// Tier 2
 	// Lingering Rage (1323964) delays the rage decay after leaving combat, which the sim does not model.
 	warrior.registerUnbridledWrath()
 
 	// Tier 3
-	warrior.registerFuriousPrecision()
+	spelldata.ParseStatic(&warrior.Character, spellData.FuriousPrecision.Rank(warrior.Talents.FuriousPrecision))
 	warrior.registerPiercingHowl()
 	warrior.registerBloodCraze()
 	warrior.registerEnrage()
@@ -27,37 +28,21 @@ func (warrior *Warrior) registerFuryTalents() {
 	// Tier 4
 	warrior.registerDualWieldSpecialization()
 	warrior.registerRecklessSwings()
-	warrior.registerImprovedExecute()
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedExecute.Rank(warrior.Talents.ImprovedExecute))
 
 	// Tier 5
 	// Improved Berserker Rage: berserker_rage.go
 	warrior.registerDeathWish()
 	warrior.registerGoreDrinker()
-	warrior.registerImprovedIntercept()
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedIntercept.Rank(warrior.Talents.ImprovedIntercept))
 
 	// Tier 6
-	warrior.registerImprovedWhirlwind()
+	// The cooldown comes off the talent. The damage to the closest enemy is the dummy whirlwind.go reads.
+	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedWhirlwind.Rank(warrior.Talents.ImprovedWhirlwind))
 	warrior.registerFlurry()
 
 	// Tier 7
 	warrior.registerBloodthirst()
-}
-
-func (warrior *Warrior) registerBoomingVoice() {
-	if warrior.Talents.BoomingVoice == 0 {
-		return
-	}
-
-	// The shout radius has no sim kind, so only the rage cost comes off the talent.
-	spelldata.ParseStatic(&warrior.Character, spellData.BoomingVoice.Rank(warrior.Talents.BoomingVoice))
-}
-
-func (warrior *Warrior) registerCruelty() {
-	if warrior.Talents.Cruelty == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.Cruelty.Rank(warrior.Talents.Cruelty))
 }
 
 var unbridledWrathRank = spellData.UnbridledWrathTriggered.Highest()
@@ -86,14 +71,6 @@ func (warrior *Warrior) registerUnbridledWrath() {
 	warrior.MakeProcTriggerAura(trigger)
 }
 
-func (warrior *Warrior) registerFuriousPrecision() {
-	if warrior.Talents.FuriousPrecision == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.FuriousPrecision.Rank(warrior.Talents.FuriousPrecision))
-}
-
 func (warrior *Warrior) registerDualWieldSpecialization() {
 	if warrior.Talents.DualWieldSpecialization == 0 {
 		return
@@ -105,14 +82,6 @@ func (warrior *Warrior) registerDualWieldSpecialization() {
 
 	// The off-hand rage the tooltip's $m2 states is the dummy at index 2, which the parse skips.
 	warrior.SetOffHandRageMultiplier(core.MultiplierFromPercent(rank.EffectN(2).BaseValue()))
-}
-
-func (warrior *Warrior) registerImprovedExecute() {
-	if warrior.Talents.ImprovedExecute == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedExecute.Rank(warrior.Talents.ImprovedExecute))
 }
 
 var enrageBuff = spellData.EnrageTriggered.Highest()
@@ -437,15 +406,6 @@ func (warrior *Warrior) registerRecklessSwings() {
 	warrior.RegisterSpell(config)
 }
 
-func (warrior *Warrior) registerImprovedWhirlwind() {
-	if warrior.Talents.ImprovedWhirlwind == 0 {
-		return
-	}
-
-	// The cooldown comes off the talent. The damage to the closest enemy is the dummy whirlwind.go reads.
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedWhirlwind.Rank(warrior.Talents.ImprovedWhirlwind))
-}
-
 var deathWishRank = spellData.DeathWish.Highest()
 
 func (warrior *Warrior) registerDeathWish() {
@@ -475,12 +435,4 @@ func (warrior *Warrior) registerDeathWish() {
 		Spell: deathWishSpell,
 		Type:  core.CooldownTypeDPS,
 	})
-}
-
-func (warrior *Warrior) registerImprovedIntercept() {
-	if warrior.Talents.ImprovedIntercept == 0 {
-		return
-	}
-
-	spelldata.ParseStatic(&warrior.Character, spellData.ImprovedIntercept.Rank(warrior.Talents.ImprovedIntercept))
 }
