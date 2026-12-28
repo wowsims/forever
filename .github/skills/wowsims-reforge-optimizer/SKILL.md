@@ -71,7 +71,7 @@ change.
 - The item database trap: the server and WASM builds carry no `with_db` tag, so they know only the items and
   enchants the request ships. A candidate enchant or a slot's item the request did not ship is dropped silently,
   although a `go test -tags with_db` passes. `Sim.reforgeOptimize` builds the database from the gear and every
-  candidate enchant id (`makeBulkGearDatabase`). It then calls `addPartyBuffItems`, because it replaces the
+  candidate enchant id (`makeBulkGearDatabase`). It then calls `addRaidBuffItems`, because it replaces the
   player's database rather than merging into it. If you rebuild a request database, keep that call.
 
 ## The model and the solve

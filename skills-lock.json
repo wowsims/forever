@@ -20,7 +20,7 @@
     "wowsims-bulk-sim": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "2ee95b7cf4d1b9ca861cc8f52cfa3d67defd7f2e3d9f2ddb5817093b4d059d3b"
+      "computedHash": "53d3af5c2cdd6a0aefe7f158626556ad1a083e664af19c00ef3bb9fc64334c05"
     },
     "wowsims-comments": {
       "source": "./.github/skills",
@@ -65,7 +65,7 @@
     "wowsims-reforge-optimizer": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "2af775c77f3c8a7abc95187407d8435efafd0685e30ffc77e8d146903a34922f"
+      "computedHash": "177625d92adebf2988c6591fee0c4e7dac50bd9e82b49ea5c3842b6549b38e66"
     },
     "wowsims-review": {
       "source": "./.github/skills",

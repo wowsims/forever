@@ -202,8 +202,8 @@ Gear, APLs and builds live in files under `ui/specs/<class>/<spec>/`, never as T
 Retribution and Protection paladins write them, and their defaults (`defaults.siml`), in SIML (`sim/siml/SPEC.md`),
 which `tools/vite/siml.mts` imports as each message's JSON; the other specs keep JSON files (`*.gear.json`,
 `*.apl.json`, `*.build.json`) until they move. EP weights and talents are TS presets in `presets.ts`:
-`PresetUtils.makePresetEpWeights` over a `Stats` map, and a talent preset is a `SavedTalents`, whose one field is the
-`talentsString`. An `onLoad` handler goes in a preset's options.
+`PresetUtils.makePresetEpWeights` over a `Stats` map, and `PresetUtils.makePresetTalents` over a talents
+string. An `onLoad` handler goes in a preset's options.
 
 `@i18n/*` resolves to `ui/i18n/*`, a top-level leaf that `app/` does not own. Sim, ui-kit and
 features reach it through that alias. `ui/i18n/**/*.{ts,tsx}` has its own `no-restricted-imports`
