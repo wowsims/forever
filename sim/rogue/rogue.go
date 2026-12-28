@@ -1,8 +1,6 @@
 package rogue
 
 import (
-	"time"
-
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
@@ -79,10 +77,6 @@ type Rogue struct {
 	relentlessStrikesChance           float64 // Per combo point used.
 	relentlessStrikesMetrics          *core.ResourceMetrics
 	puncturingWoundsComboPointMetrics *core.ResourceMetrics
-
-	HasPvpEnergy              bool
-	DeathmantleBonus          float64
-	SliceAndDiceBonusDuration time.Duration
 }
 
 // ApplyTalents implements core.Agent.
@@ -182,10 +176,6 @@ func NewRogue(character *core.Character, options *proto.Player, talents string) 
 	rogue.PseudoStats.CanParry = true
 
 	maxEnergy := 100.0 + spellData.Vigor.ValueAt(rogue.Talents.Vigor)
-
-	if rogue.HasPvpEnergy {
-		maxEnergy += 10
-	}
 
 	rogue.EnableEnergyBar(core.EnergyBarOptions{
 		MaxComboPoints: 5,
