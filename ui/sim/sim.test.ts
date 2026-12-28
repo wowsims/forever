@@ -46,6 +46,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BulkSimOverrides } from './bulk/types';
 import { EquippedItem } from './proto/equipped_item';
 import { Gear } from './proto/gear';
+import { SimResult } from './proto/sim_result';
 import { Stats } from './proto/stats';
 import { type ReforgeOptimizeConfig, Sim, SimError } from './sim';
 import { RequestTypes } from './sim_signal_manager';
@@ -117,14 +118,6 @@ const makeRequest = (iterations: number, profession = Profession.ProfessionUnkno
 		raid: { parties: [{ players: [{ profession1: profession }] }] },
 		simOptions: { iterations },
 	});
-
-const makeGear = (label: string) =>
-	({
-		withoutEnchanting: vi.fn(() => makeGear(`${label}-stripped`)),
-		toDatabase: vi.fn(() => ({ label })),
-		asSpec: vi.fn(() => ({ label })),
-		adjustImbues: vi.fn((consumables: unknown) => consumables),
-	}) as unknown as Gear;
 
 const runningSignals = (sim: Sim) => (sim.signalManager as unknown as { running: Map<unknown, unknown> }).running;
 
@@ -198,6 +191,8 @@ describe('Sim.getUnitMetadata', () => {
 
 describe('Sim.runSim', () => {
 	beforeEach(() => {
+		// `makeRequest` gives no encounter and the results no metrics, which `makeNew` reads.
+		vi.spyOn(SimResult, 'makeNew').mockResolvedValue({} as SimResult);
 		mocks.raidSimAsync.mockReset().mockResolvedValue(RaidSimResult.create());
 		mocks.runFixedSim.mockReset().mockResolvedValue(RaidSimResult.create());
 		mocks.runPrecisionTargetSim.mockReset().mockResolvedValue(RaidSimResult.create());
@@ -207,7 +202,7 @@ describe('Sim.runSim', () => {
 		const sim = makeSim();
 		vi.spyOn(sim.raid, 'isEmpty').mockReturnValue(true);
 
-		await expect(sim.runSim({ raw: true })).rejects.toThrow('sim.run_errors.raid_empty');
+		await expect(sim.runSim()).rejects.toThrow('sim.run_errors.raid_empty');
 		expect(runningSignals(sim).size).toBe(0);
 		expect(mocks.raidSimAsync).not.toHaveBeenCalled();
 	});
@@ -216,58 +211,21 @@ describe('Sim.runSim', () => {
 		const sim = makeSim();
 		vi.spyOn(sim.encounter, 'getTargets').mockReturnValue([]);
 
-		await expect(sim.runSim({ raw: true })).rejects.toThrow('sim.run_errors.no_targets');
+		await expect(sim.runSim()).rejects.toThrow('sim.run_errors.no_targets');
 	});
 
-	it('substitutes the gear option onto the player, stripping ring enchants for a non-enchanter', async () => {
+	it('sends out the result it returns, and keeps a silent one from the page', async () => {
 		const sim = makeSim();
-		const gear = makeGear('gear');
-
-		await sim.runSim({ gear, raw: true });
-
-		expect(gear.withoutEnchanting).toHaveBeenCalled();
-		const [request] = mocks.raidSimAsync.mock.calls[0];
-		const player = request.raid.parties[0].players[0];
-		expect(player.database).toEqual({ label: 'gear-stripped' });
-		expect(player.equipment).toEqual({ label: 'gear-stripped' });
-	});
-
-	it('keeps the ring enchants when the player is an enchanter', async () => {
-		const sim = makeSim({ profession: Profession.Enchanting });
-		const gear = makeGear('gear');
-
-		await sim.runSim({ gear, raw: true });
-
-		expect(gear.withoutEnchanting).not.toHaveBeenCalled();
-		const [request] = mocks.raidSimAsync.mock.calls[0];
-		expect(request.raid.parties[0].players[0].database).toEqual({ label: 'gear' });
-	});
-
-	it('leaves the player untouched when no gear option is given', async () => {
-		const sim = makeSim();
-
-		await sim.runSim({ raw: true });
-
-		const [request] = mocks.raidSimAsync.mock.calls[0];
-		const player = request.raid.parties[0].players[0];
-		expect(player.database).toBeUndefined();
-		expect(player.equipment).toBeUndefined();
-	});
-
-	it('returns the raw request/result pair without building or emitting a SimResult', async () => {
-		const sim = makeSim();
-		const result = RaidSimResult.create();
-		mocks.raidSimAsync.mockResolvedValue(result);
+		const result = {} as SimResult;
+		vi.mocked(SimResult.makeNew).mockResolvedValue(result);
 		const emitted = vi.fn();
 		sim.simResultEmitter.on(emitted);
 
-		const returned = await sim.runSim({ raw: true });
+		expect(await sim.runSim()).toBe(result);
+		expect(emitted.mock.calls).toEqual([[result]]);
 
-		expect(Array.isArray(returned)).toBe(true);
-		const [request, raw] = returned as [RaidSimRequest, RaidSimResult];
-		expect(request).toBe(mocks.raidSimAsync.mock.calls[0][0]);
-		expect(raw).toBe(result);
-		expect(emitted).not.toHaveBeenCalled();
+		expect(await sim.runSim({ silent: true })).toBe(result);
+		expect(emitted).toHaveBeenCalledTimes(1);
 	});
 
 	it('returns an aborted outcome instead of throwing, and unregisters its signals', async () => {
@@ -296,7 +254,7 @@ describe('Sim.runSim', () => {
 			mocks.raidSimAsync.mockClear();
 			const sim = makeSim({ iterations, concurrent: true });
 
-			await sim.runSim({ raw: true });
+			await sim.runSim();
 
 			expect(mocks.raidSimAsync).toHaveBeenCalledTimes(1);
 		}
@@ -306,7 +264,7 @@ describe('Sim.runSim', () => {
 	it('runs a count above one block in blocks when wasm concurrency is available', async () => {
 		const sim = makeSim({ iterations: 101, concurrent: true });
 
-		await sim.runSim({ raw: true });
+		await sim.runSim();
 
 		expect(mocks.runFixedSim).toHaveBeenCalledTimes(1);
 		expect(mocks.raidSimAsync).not.toHaveBeenCalled();
@@ -315,7 +273,7 @@ describe('Sim.runSim', () => {
 	it('sends a count above one block to one worker whole without wasm concurrency', async () => {
 		const sim = makeSim({ iterations: 3000, concurrent: false });
 
-		await sim.runSim({ raw: true });
+		await sim.runSim();
 
 		expect(mocks.raidSimAsync).toHaveBeenCalledTimes(1);
 		expect(mocks.runFixedSim).not.toHaveBeenCalled();
@@ -327,7 +285,7 @@ describe('Sim.runSim', () => {
 		request.simOptions!.precision = SimPrecision.create({ targetErrorPct: 0.2, metric: PrecisionMetric.PrecisionMetricDps });
 		vi.mocked(sim.makeRaidSimRequest).mockReturnValue(request);
 
-		await sim.runSim({ precision: true, raw: true });
+		await sim.runSim({ precision: true });
 
 		expect(mocks.runPrecisionTargetSim).toHaveBeenCalledTimes(1);
 		expect(mocks.runPrecisionTargetSim.mock.calls[0][0]).toBe(request);
@@ -341,7 +299,7 @@ describe('Sim.runSim', () => {
 		request.simOptions!.precision = SimPrecision.create({ targetErrorPct: 0.2, metric: PrecisionMetric.PrecisionMetricDps });
 		vi.mocked(sim.makeRaidSimRequest).mockReturnValue(request);
 
-		await sim.runSim({ precision: true, raw: true });
+		await sim.runSim({ precision: true });
 
 		expect(mocks.raidSimAsync).toHaveBeenCalledTimes(1);
 		expect(mocks.raidSimAsync.mock.calls[0][0].simOptions.precision).toEqual(
@@ -354,8 +312,8 @@ describe('Sim.runSim', () => {
 	it('builds its request from its options as given', async () => {
 		const sim = makeSim();
 
-		await sim.runSim({ raw: true });
-		await sim.runSim({ precision: true, raw: true });
+		await sim.runSim();
+		await sim.runSim({ precision: true });
 
 		expect(vi.mocked(sim.makeRaidSimRequest).mock.calls.map(([options]) => options?.precision)).toEqual([undefined, true]);
 	});
@@ -364,7 +322,7 @@ describe('Sim.runSim', () => {
 		const sim = makeSim();
 		const onProgress = vi.fn();
 
-		await sim.runSim({ onProgress, raw: true });
+		await sim.runSim({ onProgress });
 
 		expect(mocks.raidSimAsync.mock.calls[0][1]).toBe(onProgress);
 	});
@@ -463,7 +421,7 @@ describe('Sim stats for an edited player', () => {
 		sim.crashEmitter.on(e => crashes.push(e));
 		mocks.computeStats.mockResolvedValue({ errorResult: 'boom', raidStats: { parties: [{ players: [{ finalStats: hit(7).toProto() }] }] } } as any);
 
-		const playerStats = await sim.getCharacterStatsForGear(makeGear('candidate'));
+		const playerStats = await sim.getCharacterStatsForGear(new Gear({}));
 
 		expect(crashes).toEqual([new SimError('boom')]);
 		expect(Stats.fromProto(playerStats.finalStats).getStat(Stat.StatHitRating)).toBe(7);
