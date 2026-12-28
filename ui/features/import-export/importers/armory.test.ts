@@ -2,6 +2,7 @@ import { Class, Profession, Race } from '@generated/proto/common';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { mageTalentsConfig } from '@sim/talents/mage';
 import { fakeHost } from '@testing/sim/fake_host';
+import { toasts } from '@testing/toasts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { importArmoryCharacter, importArmoryFromLink, parseCharacterName } from './armory';
@@ -10,17 +11,7 @@ import type { IndividualImport } from './finish_individual_import';
 const finishIndividualImport = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('./finish_individual_import', () => ({ finishIndividualImport }));
 
-const toasts = vi.hoisted(() => [] as Array<{ variant: string; body: unknown }>);
-vi.mock('@ui-kit/Toast', async importOriginal => ({
-	...(await importOriginal<typeof import('@ui-kit/Toast')>()),
-	toastManager: {
-		add: (options: { variant: string; body: unknown }) => {
-			toasts.push(options);
-			return '';
-		},
-		close: () => {},
-	},
-}));
+vi.mock('@ui-kit/Toast', async importOriginal => (await import('@testing/toasts')).mockToast(importOriginal));
 
 const [arcane, fire] = mageTalentsConfig;
 const [wandSpecialization, arcaneFocus] = arcane.talents;

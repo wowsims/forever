@@ -290,9 +290,7 @@ func newBalanceDruid(t *testing.T, targets int, duration time.Duration) (*core.S
 
 // Steps the sim until the clock reaches until.
 func stepUntil(sim *core.Simulation, until time.Duration) {
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: until, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime < until && !sim.Step() {
-	}
+	core.StepTo(sim, until)
 }
 
 // How many of casts casts end with Clearcasting active 100 ms later. The buff makes each cast free;
@@ -386,10 +384,7 @@ func TestHurricaneCastRollsOmenPerTarget(t *testing.T) {
 // Rolls per enemy in EV-0115.
 func TestHurricaneCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	const casts, enemies = 2000, 5
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket1+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotTrinket1].Id = 22268
 	player := core.WithSpec(&proto.Player{
 		Class:         proto.Class_ClassDruid,
@@ -403,12 +398,7 @@ func TestHurricaneCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	for range enemies - 1 {
 		encounter.Targets = append(encounter.Targets, core.NewDefaultTarget())
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	druid := sim.Raid.Parties[0].Players[0].(*BalanceDruid)
 	buff := druid.GetAuraByID(core.ActionID{SpellID: 1318930})
 	if buff == nil {

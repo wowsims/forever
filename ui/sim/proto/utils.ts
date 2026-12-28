@@ -86,12 +86,14 @@ export function getPlayerSpecFromPlayer<SpecType extends Spec>(player: Player): 
 	throw new Error('Unable to parse spec from player proto: ' + JSON.stringify(Player.toJson(player), null, 2));
 }
 
-// Swaps the Dense sharpening stone and weightstone to match the weapon, and any other imbue passes through.
+// Swaps the Dense sharpening stone and weightstone to match the weapon, and any other imbue passes through. Without a
+// sharp or blunt weapon, such as behind a shield, the stone stays picked for the next weapon. The sim gives it to no
+// hand it does not fit.
 export function adjustWeaponImbueId(imbueId: number, hasSharp: boolean, hasBlunt: boolean): number {
 	if (imbueId !== DENSE_SHARPENING_STONE_ID && imbueId !== DENSE_WEIGHTSTONE_ID) return imbueId;
 	if (hasSharp) return DENSE_SHARPENING_STONE_ID;
 	if (hasBlunt) return DENSE_WEIGHTSTONE_ID;
-	return 0;
+	return imbueId;
 }
 
 const adjustHandImbue = (imbueId: number, weapon?: Item | null) =>

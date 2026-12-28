@@ -38,9 +38,7 @@ func init() {
 			},
 		})
 
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			buff.Activate(sim)
-		})
+		trigger := spelldata.ProcTrigger(character, row, core.ActivateAura(buff))
 		trigger.Name = "Old Guard Retaliator"
 		trigger.ActionID = core.ActionID{ItemID: 208222}
 		character.ItemSwap.RegisterProc(208222, character.MakeProcTriggerAura(trigger))

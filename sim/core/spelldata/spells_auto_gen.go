@@ -26034,6 +26034,14 @@ var generatedSpells = []Spell{
 			{ID: 1203047, SpellID: 415429, Index: 17, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_COMBAT_RESULT_CHANCE2, BaseLevel: 60, PvpMult: 1, Misc: 2, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 			{ID: 1346056, SpellID: 415429, Index: 18, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_DODGE_PERCENT, BaseLevel: 60, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 			{ID: 1377932, SpellID: 415429, Index: 19, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_AUTOATTACK_DAMAGE, BasePoints: -17, BaseLevel: 60, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381060, SpellID: 415429, Index: 20, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381061, SpellID: 415429, Index: 21, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 4, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381062, SpellID: 415429, Index: 22, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 2, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381063, SpellID: 415429, Index: 23, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 8, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381064, SpellID: 415429, Index: 24, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 16, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381065, SpellID: 415429, Index: 25, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 64, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381066, SpellID: 415429, Index: 26, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 256, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381067, SpellID: 415429, Index: 27, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 32, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
 	{ID: 415452, Name: "Improved Swipe", School: 1, Attr: [17]uint32{0: 0x40, 8: 0x1000, 9: 0x400000, 10: 0x8000, 15: 0x2000}, SpellLevel: 1, ClassFlags: core.ClassFlags{Family: 7},
 		Effects: []Effect{
@@ -26258,6 +26266,14 @@ var generatedSpells = []Spell{
 			{ID: 1203388, SpellID: 416189, Index: 18, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_COMBAT_RESULT_CHANCE2, BaseLevel: 60, PvpMult: 1, Misc: 2, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 			{ID: 1341106, SpellID: 416189, Index: 19, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_HEALING_DONE, BaseLevel: 60, PvpMult: 1, Misc: 126, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 			{ID: 1377933, SpellID: 416189, Index: 20, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_AUTOATTACK_DAMAGE, BasePoints: -17, BaseLevel: 60, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381081, SpellID: 416189, Index: 21, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381082, SpellID: 416189, Index: 22, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 4, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381083, SpellID: 416189, Index: 23, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 2, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381084, SpellID: 416189, Index: 24, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 8, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381085, SpellID: 416189, Index: 25, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 16, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381086, SpellID: 416189, Index: 26, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 64, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381087, SpellID: 416189, Index: 27, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 256, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381088, SpellID: 416189, Index: 28, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 32, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
 	{ID: 416288, Name: "Combine Map Pieces", School: 1, Attr: [17]uint32{15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, CastTimeMs: 3000,
 		Effects: []Effect{
@@ -35733,10 +35749,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1311416, SpellID: 1291806, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_STUN, BasePoints: 1, PvpMult: 1, Amplitude: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 		}},
-	{ID: 1291807, Name: "Dream Venom", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, ProcChance: 100, ProcFlags: [2]uint32{0: 0x4}, RefIDs: []int32{1291806}, ProcChanceSource: ProcChancePPM,
+	{ID: 1291807, Name: "Dream Venom", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, ProcChance: 100, ProcFlags: [2]uint32{0: 0x4}, RPPM: 0.95, RefIDs: []int32{1291806}, ProcChanceSource: ProcChancePPM,
 		Effects: []Effect{
 			{ID: 1311417, SpellID: 1291807, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, PvpMult: 1, TriggerID: 1291806, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}},
+		}}, // override: PPM 0.95 -- Embrace of the Viper 5-piece: 0.95 procs per minute on landed white swings, priced on the weapon or the form's paw; the game files state none
 	{ID: 1291896, Name: "Slicing", School: 1, Attr: [17]uint32{0: 0x10, 1: 0x400, 3: 0x10010000, 4: 0x8000, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, CastTimeMs: 5000, MaxRange: 5, InterruptFlags: 31,
 		Effects: []Effect{
 			{ID: 1311605, SpellID: 1291896, Type: dbcenums.E_OPEN_LOCK, PPL: 5, BaseLevel: 60, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{23, 0}},
@@ -36091,6 +36107,20 @@ var generatedSpells = []Spell{
 			{ID: 1314320, SpellID: 1293568, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 126, Variance: 0.41999998688697815, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 			{ID: 1314321, SpellID: 1293568, Index: 1, Type: dbcenums.E_DUMMY, BasePoints: 3, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 		}}, // override: VersusBonus x3 ($s2) against CreatureFamilyPlant -- Grass Killer: 'Deals $s2 times as much damage to Plants'
+	{ID: 1293586, Name: "Hunter Guardian Hawk Pet Scaling 01", School: 1, Attr: [17]uint32{0: 0x180, 3: 0x10000000, 4: 0x100000, 15: 0x2000}, DurationMs: -1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x4}, ProcChanceSource: ProcChanceAlways,
+		Effects: []Effect{
+			{ID: 1314360, SpellID: 1293586, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_RANGED_HASTE_2, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1314361, SpellID: 1293586, Index: 1, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_DAMAGE_PERCENT_DONE, PvpMult: 1, Misc: 127, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1314362, SpellID: 1293586, Index: 2, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_CRIT_PCT, SPCoef: 1, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381115, SpellID: 1293586, Index: 3, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, PvpMult: 1, Misc: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381116, SpellID: 1293586, Index: 4, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, PvpMult: 1, Misc: 4, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381117, SpellID: 1293586, Index: 5, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, PvpMult: 1, Misc: 2, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381118, SpellID: 1293586, Index: 6, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, PvpMult: 1, Misc: 8, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381119, SpellID: 1293586, Index: 7, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, PvpMult: 1, Misc: 16, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381120, SpellID: 1293586, Index: 8, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, PvpMult: 1, Misc: 64, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381121, SpellID: 1293586, Index: 9, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, PvpMult: 1, Misc: 256, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381122, SpellID: 1293586, Index: 10, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, PvpMult: 1, Misc: 32, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+		}},
 	{ID: 1293653, Name: "Frost Blast", School: 16, Speed: 30, Attr: [17]uint32{15: 0x2000}, SpellLevel: 30, MaxRange: 30, DefenseType: 1,
 		Effects: []Effect{
 			{ID: 1314524, SpellID: 1293653, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 63, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
@@ -37697,10 +37727,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1332875, SpellID: 1305718, Type: dbcenums.E_SUMMON, BasePoints: 1, MaxLevel: 60, PvpMult: 1, Amplitude: 99999, Misc: 269862, Misc2: 6792, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{32, 0}},
 		}},
-	{ID: 1305732, Name: "Matron's Call", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, SpellLevel: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x4000}, ICDMs: 45000, RPPM: 3.75, RefIDs: []int32{1305718}, ProcChanceSource: ProcChancePPM,
+	{ID: 1305732, Name: "Matron's Call", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, SpellLevel: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x4000}, ICDMs: 45000, RPPM: 4.65, RefIDs: []int32{1305718}, ProcChanceSource: ProcChancePPM,
 		Effects: []Effect{
 			{ID: 1332895, SpellID: 1305732, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, PvpMult: 1, TriggerID: 1305718, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: PPM 3.75 -- Matron's Call: 3.75 procs per minute on the cast time of each landed direct heal and each HoT application of a spell the wearer casts, at least 1.5 s; column reads 100, tooltip says 'Healing spells have a chance', a log fit not yet validated (EV-0307)
+		}}, // override: PPM 4.65 -- Matron's Call: 4.65 procs per minute on each target a healing spell lands on, a heal over time's application included, each Penance heal bolt and the start of its channel, priced on the cast time with instants at 1.5 s; the game files state none
 	{ID: 1305748, Name: "Fireball", School: 4, Speed: 24, Attr: [17]uint32{0: 0x90000}, SpellLevel: 20, CastTimeMs: 3000, MaxRange: 40, GCDMs: 1500, StartRecoveryCategory: 133, DefenseType: 1, PreventionType: 1, InterruptFlags: 15,
 		Effects: []Effect{
 			{ID: 1332917, SpellID: 1305748, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 438.5230712890625, Variance: 0.2933333218097687, SPCoef: 1, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
@@ -38453,10 +38483,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1338280, SpellID: 1309321, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 392, Variance: 0.12300000339746475, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 		}},
-	{ID: 1309322, Name: "Right Tusk of Umbrinoth", School: 1, Attr: [17]uint32{0: 0xc0, 1: 0x10000000, 15: 0x2000}, SpellLevel: 60, DefenseType: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x154}, ICDMs: 100, RefIDs: []int32{1309321}, ProcChanceSource: ProcChancePPM,
+	{ID: 1309322, Name: "Right Tusk of Umbrinoth", School: 1, Attr: [17]uint32{0: 0xc0, 1: 0x10000000, 15: 0x2000}, SpellLevel: 60, DefenseType: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x154}, ICDMs: 100, RPPM: 1.75, RefIDs: []int32{1309321}, ProcChanceSource: ProcChancePPM,
 		Effects: []Effect{
 			{ID: 1338281, SpellID: 1309322, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, PvpMult: 1, TriggerID: 1309323, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}},
+		}}, // override: PPM 1.75 -- Right Tusk of Umbrinoth: 1.75 procs per minute on landed melee and ranged hits against Demons, a log fit not yet validated (EV-0337); the game files state none
 	{ID: 1309323, Name: "Right Tusk of Umbrinoth", School: 36, Speed: 35, Attr: [17]uint32{15: 0x2000}, SpellLevel: 60, MaxRange: 100, DefenseType: 1,
 		Effects: []Effect{
 			{ID: 1338282, SpellID: 1309323, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 392, Variance: 0.25, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
@@ -39743,10 +39773,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1356918, SpellID: 1321586, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PERIODIC_HEAL, BasePoints: 40, PvpMult: 1, Amplitude: 1, PeriodMs: 3000, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{21, 0}},
 		}},
-	{ID: 1321587, Name: "Rotmending", School: 1, Attr: [17]uint32{0: 0x101c0, 15: 0x2000}, SpellLevel: 20, ProcChance: 100, ProcFlags: [2]uint32{0: 0x204400}, ICDMs: 2000, RefIDs: []int32{1321586}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintHeals | core.ProcHintPureHeal,
+	{ID: 1321587, Name: "Rotmending", School: 1, Attr: [17]uint32{0: 0x101c0, 15: 0x2000}, SpellLevel: 20, ProcChance: 100, ProcFlags: [2]uint32{0: 0x204400}, ICDMs: 2000, RPPM: 1.6, RefIDs: []int32{1321586}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintHeals | core.ProcHintPureHeal,
 		Effects: []Effect{
 			{ID: 1356919, SpellID: 1321587, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, BasePoints: 100, PvpMult: 1, TriggerID: 1321586, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}},
+		}}, // override: PPM 1.6 -- Rotmender's Raiment 5-piece: 1.6 procs per minute on each healing cast, priced on the spell's cast time in the game files with instants at 1.5 s; the game files state none
 	{ID: 1322218, Name: "Holy Forgefire", School: 6, Attr: [17]uint32{15: 0x2000}, SpellLevel: 55, MaxRange: 30, DefenseType: 1, DispelType: 1,
 		Effects: []Effect{
 			{ID: 1357910, SpellID: 1322218, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 49, Variance: 0.41999998688697815, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
@@ -40340,6 +40370,17 @@ var generatedSpells = []Spell{
 			{ID: 1380550, SpellID: 1337178, Type: dbcenums.E_HEAL, BasePoints: 94, PPL: 0.699999988079071, Variance: 0.1794871836900711, BaseLevel: 4, MaxLevel: 9, PvpMult: 1, Amplitude: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{21, 0}},
 		},
 		Powers: []Power{{Cost: 45}}},
+	{ID: 1337545, Name: "Warlock Pet Scaling", School: 1, Attr: [17]uint32{0: 0x1c0, 3: 0x10000000, 4: 0x2100000, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, ClassFlags: core.ClassFlags{Family: 9}, Labels: []int16{19},
+		Effects: []Effect{
+			{ID: 1381094, SpellID: 1337545, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381095, SpellID: 1337545, Index: 1, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 4, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381096, SpellID: 1337545, Index: 2, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 2, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381097, SpellID: 1337545, Index: 3, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 8, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381098, SpellID: 1337545, Index: 4, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 16, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381099, SpellID: 1337545, Index: 5, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 64, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381100, SpellID: 1337545, Index: 6, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 256, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+			{ID: 1381101, SpellID: 1337545, Index: 7, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, BaseLevel: 60, PvpMult: 1, Misc: 32, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+		}},
 }
 
 var generatedCurves = map[int32][][]float64{

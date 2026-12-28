@@ -104,7 +104,7 @@ func RegisterAllSetBonuses() {
 		//
 		// Grants your melee attacks a chance to inflict Dream Venom, stunning the target for 1s.
 		// https://www.wowhead.com/forever/spell=1291807
-		// unsupported: states no rate, effect 1 A_MOD_STUN misc 0 is not parsed on an enemy, 1291806 puts auras on an enemy
+		// unsupported: effect 1 A_MOD_STUN misc 0 is not parsed on an enemy, 1291806 puts auras on an enemy
 		// 5: {1291807},
 	})
 

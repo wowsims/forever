@@ -2,6 +2,7 @@ package forever
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/common/shared"
@@ -29,9 +30,7 @@ func init() {
 		parsed := spelldata.ParseEffects(character, buff, row)
 
 		statBuff := &core.StatBuffAura{Aura: buff, BuffedStatTypes: parsed.Stats()}
-		registerItemOnUse(character, 284042, statBuff.InferCDType(), statBuff, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-			buff.Activate(sim)
-		})
+		registerItemOnUse(character, 284042, statBuff.InferCDType(), statBuff, buff.ActivateOnCast)
 	})
 
 	// Ravager
@@ -44,7 +43,7 @@ func init() {
 	// strike rolls the other weapon procs but not Bladestorm.
 	newEntryRateItemEffect(7717, 9632, func(character *core.Character, ppm float64) {
 		strikeRow := spelldata.MustFind(9633)
-		strikeConfig := spelldata.SpellConfig(&character.Unit, strikeRow, spelldata.Melee(core.ProcMaskMeleeMHSpecial), spelldata.Proc(), spelldata.Triggered())
+		strikeConfig := procSpellConfigAs(character, strikeRow, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 		strikeConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			baseDamage := strikeRow.WeaponStrike(sim, spell, spell.Unit.MHWeaponDamage(sim, spell.MeleeAttackPower(target)), 0)
 			read := core.StatRead{Stat: stats.AttackPower, PerPoint: strikeRow.WeaponPercent() * spell.Unit.MHWeaponDamagePerAttackPower()}
@@ -69,19 +68,12 @@ func init() {
 		}
 		bladestorm := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			bladestorm.Cast(sim, result.Target)
-		}, spelldata.WeaponProc(), func(character *core.Character, trigger *core.ProcTrigger) {
-			trigger.ProcChance = 0
-			trigger.DPM = character.NewDynamicLegacyProcForWeapon(7717, ppm, 0)
-		})
-		trigger.Name = "Ravager"
-		trigger.ActionID = core.ActionID{ItemID: 7717}
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(bladestorm), chanceOnHit(7717, ppm))
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return spell != strike && !bladestorm.AOEDot().IsActive()
 		}
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(7717, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 7717, "Ravager", trigger)
 	})
 
 	// Hand of Edward the Odd
@@ -93,34 +85,20 @@ func init() {
 	newEntryRateItemEffect(2243, 18803, func(character *core.Character, ppm float64) {
 		row := spelldata.MustFind(18803)
 
-		instant := character.AddDynamicMod(core.SpellModConfig{
-			Kind:       core.SpellMod_CastTime_Pct,
-			FloatValue: -1,
-		})
 		config := spelldata.AuraConfig(row, spelldata.Label("Hand of Edward the Odd Focus"))
-		config.OnGain = func(_ *core.Aura, _ *core.Simulation) {
-			instant.Activate()
-		}
-		config.OnExpire = func(_ *core.Aura, _ *core.Simulation) {
-			instant.Deactivate()
-		}
 		config.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
 			if spell.DefaultCast.CastTime > 0 && spell.CurCast.CastTime == 0 {
 				aura.Deactivate(sim)
 			}
 		}
-		focus := character.RegisterAura(config)
-
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			focus.Activate(sim)
-		}, spelldata.WeaponProc(), func(character *core.Character, trigger *core.ProcTrigger) {
-			trigger.ProcChance = 0
-			trigger.DPM = character.NewDynamicLegacyProcForWeapon(2243, ppm, 0)
+		focus := character.RegisterAura(config).AttachSpellMod(core.SpellModConfig{
+			Kind:       core.SpellMod_CastTime_Pct,
+			FloatValue: -1,
 		})
-		trigger.Name = "Hand of Edward the Odd"
-		trigger.ActionID = core.ActionID{ItemID: 2243}
+
+		trigger := spelldata.ProcTrigger(character, row, core.ActivateAura(focus), chanceOnHit(2243, ppm))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(2243, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 2243, "Hand of Edward the Odd", trigger)
 	})
 
 	// Dragon's Call
@@ -144,19 +122,12 @@ func init() {
 		}
 		dragonsCall := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			dragonsCall.Cast(sim, result.Target)
-		}, spelldata.WeaponProc(), func(character *core.Character, trigger *core.ProcTrigger) {
-			trigger.ProcChance = 0
-			trigger.DPM = character.NewDynamicLegacyProcForWeapon(10847, ppm, 0)
-		})
-		trigger.Name = "Dragon's Call"
-		trigger.ActionID = core.ActionID{ItemID: 10847}
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(dragonsCall), chanceOnHit(10847, ppm))
 		trigger.ExtraCondition = func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) bool {
 			return dragonsCall.CD.IsReady(sim)
 		}
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(10847, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 10847, "Dragon's Call", trigger)
 	})
 
 	// Blade of Hanna
@@ -177,7 +148,7 @@ func init() {
 		perfected := character.RegisterAura(spelldata.AuraConfig(perfectedRow, spelldata.Label("Blade of Hanna Perfected Form")))
 		spelldata.ParseEffects(character, perfected, perfectedRow, spelldata.Effects(2))
 
-		config := spelldata.SpellConfig(&character.Unit, perfectedRow, spelldata.Melee(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
+		config := procSpellConfigAs(character, perfectedRow, spelldata.Melee(core.ProcMaskEmpty))
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMeleeSpecialHitAndCrit)
 			perfected.Activate(sim)
@@ -194,12 +165,10 @@ func init() {
 				perfectForm.Cast(sim, result.Target)
 			}
 		})
-		trigger.Name = "Blade of Hanna"
-		trigger.ActionID = core.ActionID{ItemID: 2801}
 		trigger.Outcome = core.OutcomeEmpty
 		trigger.RequireDamageDealt = false
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(2801, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 2801, "Blade of Hanna", trigger)
 	})
 
 	// Claymore of Two Moons
@@ -216,13 +185,10 @@ func init() {
 		character := agent.GetCharacter()
 		waxRow := spelldata.MustFind(1319378)
 		waneRow := spelldata.MustFind(1319382)
-		damage := waxRow.DamageEffect()
 
 		config := procSpellConfig(character, waxRow)
 		config.ProcMask = core.ProcMaskSpellDamage
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
-		}
+		config.ApplyEffects = spelldata.DealDamageAfterTravel(waxRow)
 		wax := character.RegisterSpell(config)
 
 		wane := character.RegisterAura(spelldata.AuraConfig(waneRow))
@@ -235,10 +201,8 @@ func init() {
 				wane.Activate(sim)
 			}
 		})
-		trigger.Name = "Claymore of Two Moons"
-		trigger.ActionID = core.ActionID{ItemID: 280080}
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(280080, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 280080, "Claymore of Two Moons", trigger)
 		character.AddStatProcBuff(280080, &core.StatBuffAura{Aura: wane, BuffedStatTypes: parsed.Stats()}, false,
 			character.ItemSwap.EligibleSlotsForItem(280080))
 	})
@@ -260,13 +224,9 @@ func init() {
 		}
 		shadowbolt := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(29626), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			shadowbolt.Cast(sim, result.Target)
-		}, spelldata.PPM(ppm))
-		trigger.Name = "Heartseeking Crossbow"
-		trigger.ActionID = core.ActionID{ItemID: 13040}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(29626), core.CastAtTarget(shadowbolt), spelldata.PPM(ppm))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(13040, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 13040, "Heartseeking Crossbow", trigger)
 	})
 
 	// Skullforge Reaver
@@ -300,16 +260,9 @@ func init() {
 		}
 		brand := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			brand.Cast(sim, result.Target)
-		}, spelldata.WeaponProc(), func(character *core.Character, trigger *core.ProcTrigger) {
-			trigger.ProcChance = 0
-			trigger.DPM = character.NewDynamicLegacyProcForWeapon(13361, ppm, 0)
-		})
-		trigger.Name = "Skullforge Reaver"
-		trigger.ActionID = core.ActionID{ItemID: 13361}
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(brand), chanceOnHit(13361, ppm))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(13361, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 13361, "Skullforge Reaver", trigger)
 	})
 
 	// Demonfork
@@ -324,16 +277,9 @@ func init() {
 		row := spelldata.MustFind(16603)
 		drain := registerLeechDrain(character, row, "Demonfork")
 
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			drain.Cast(sim, result.Target)
-		}, spelldata.WeaponProc(), func(character *core.Character, trigger *core.ProcTrigger) {
-			trigger.ProcChance = 0
-			trigger.DPM = character.NewDynamicLegacyProcForWeapon(12621, ppm, 0)
-		})
-		trigger.Name = "Demonfork"
-		trigger.ActionID = core.ActionID{ItemID: 12621}
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(drain), chanceOnHit(12621, ppm))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(12621, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 12621, "Demonfork", trigger)
 	})
 
 	// Malown's Slam
@@ -391,11 +337,9 @@ func init() {
 
 		var bolts [2]*core.Spell
 		for i, id := range []int32{1300437, 1300438} {
-			damage := spelldata.MustFind(id).DamageEffect()
-			config := procSpellConfig(character, spelldata.MustFind(id))
-			config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-				spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit))
-			}
+			bolt := spelldata.MustFind(id)
+			config := procSpellConfig(character, bolt)
+			config.ApplyEffects = spelldata.DealDamageAfterTravel(bolt)
 			bolts[i] = character.RegisterSpell(config)
 		}
 
@@ -406,10 +350,8 @@ func init() {
 			}
 			bolt.Cast(sim, result.Target)
 		}, castTimePPM(row), harmfulSpells)
-		trigger.Name = "Moonshadow Stave"
-		trigger.ActionID = core.ActionID{ItemID: 22458}
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(22458, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 22458, "Moonshadow Stave", trigger)
 	})
 
 	// Kindling Stave
@@ -423,21 +365,14 @@ func init() {
 		row := spelldata.MustFind(1300781)
 		ignition := spelldata.MustFind(1300782)
 
-		damage := ignition.DamageEffect()
 		config := procSpellConfig(character, ignition)
 		config.VersusBonus = shared.RegisterVersus(character, core.ActionID{ItemID: 11750}, proto.VersusEffectKind_VersusEffectKindDamage, ignition)
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-		}
+		config.ApplyEffects = spelldata.DealDamage(ignition)
 		fire := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			fire.Cast(sim, result.Target)
-		}, castTimePPM(row), harmfulSpells)
-		trigger.Name = "Kindling Stave"
-		trigger.ActionID = core.ActionID{ItemID: 11750}
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(fire), castTimePPM(row), harmfulSpells)
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(11750, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 11750, "Kindling Stave", trigger)
 	})
 
 	// Soulrip Staff
@@ -471,13 +406,9 @@ func init() {
 		}
 		bolt := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			bolt.Cast(sim, result.Target)
-		}, castTimePPM(row), harmfulSpells)
-		trigger.Name = "Soulrip Staff"
-		trigger.ActionID = core.ActionID{ItemID: 278229}
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(bolt), castTimePPM(row), harmfulSpells)
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(278229, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 278229, "Soulrip Staff", trigger)
 	})
 
 	// Lord Sakrasis' Scepter
@@ -572,20 +503,15 @@ func init() {
 		var strikes []*core.Spell
 		for _, id := range spelldata.MustFind(config.ActionID.SpellID).RefIDs {
 			row := spelldata.MustFind(id)
-			damage := row.DamageEffect()
 			strikeConfig := procSpellConfigAs(character, row, spelldata.Magic(core.ProcMaskSpellDamage))
-			strikeConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-				spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-			}
+			strikeConfig.ApplyEffects = spelldata.DealDamage(row)
 			strikes = append(strikes, character.RegisterSpell(strikeConfig))
 		}
-		poison := config.ApplyEffects
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			poison(sim, target, spell)
+		shared.ThenApply(config, func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 			for _, strike := range strikes {
 				strike.Cast(sim, target)
 			}
-		}
+		})
 	}
 
 	// Torturing Poker
@@ -622,11 +548,7 @@ func init() {
 		for _, rank := range spelldata.ByName("Shank") {
 			shank[rank.ID] = true
 		}
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293433), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			tortureSpell.Cast(sim, result.Target)
-		})
-		trigger.Name = "Torturing Poker"
-		trigger.ActionID = core.ActionID{ItemID: 7682}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1293433), core.CastAtTarget(tortureSpell))
 		trigger.TriggerImmediately = true
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			if shank[spell.ActionID.SpellID] {
@@ -634,7 +556,7 @@ func init() {
 			}
 			return spell.ProcMask.Matches(*hands)
 		}
-		character.ItemSwap.RegisterProc(7682, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 7682, "Torturing Poker", trigger)
 	})
 
 	// Spinal Reaper
@@ -668,9 +590,7 @@ func init() {
 		}
 
 		trigger := spelldata.ProcTrigger(character, row, gain)
-		trigger.Name = "Spinal Reaper"
-		trigger.ActionID = core.ActionID{ItemID: 288901}
-		character.ItemSwap.RegisterProc(288901, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 288901, "Spinal Reaper", trigger)
 	})
 
 	// Ironfoe
@@ -702,18 +622,11 @@ func init() {
 		}
 		pierceHeart := character.RegisterSpell(config)
 
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			pierceHeart.Cast(sim, result.Target)
-		}, spelldata.WeaponProc(), func(character *core.Character, trigger *core.ProcTrigger) {
-			trigger.Callback = core.CallbackOnCastResult
-			trigger.Outcome = core.OutcomeLanded
-			trigger.ProcChance = 0
-			trigger.DPM = character.NewDynamicLegacyProcForWeapon(3078, ppm, 0)
-		})
-		trigger.Name = "Naga Heartpiercer"
-		trigger.ActionID = core.ActionID{ItemID: 3078}
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(pierceHeart), chanceOnHit(3078, ppm))
+		trigger.Callback = core.CallbackOnCastResult
+		trigger.Outcome = core.OutcomeLanded
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(3078, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 3078, "Naga Heartpiercer", trigger)
 	})
 
 	// White Obsidian Wand
@@ -733,32 +646,21 @@ func init() {
 		effect := row.FirstAura(dbcenums.A_MOD_POWER_COST_SCHOOL)
 		school := core.SpellSchool(effect.Misc)
 
-		cheaper := character.AddDynamicMod(core.SpellModConfig{
-			Kind:     core.SpellMod_PowerCost_Flat,
-			School:   school,
-			IntValue: int32(effect.Average()),
-		})
 		config := spelldata.AuraConfig(row, spelldata.Label("White Obsidian Wand"))
-		config.OnGain = func(_ *core.Aura, _ *core.Simulation) {
-			cheaper.Activate()
-		}
-		config.OnExpire = func(_ *core.Aura, _ *core.Simulation) {
-			cheaper.Deactivate()
-		}
 		config.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
 			if spell.Cost != nil && spell.CurCast.Cost > 0 && spell.SpellSchool.Matches(school) {
 				aura.Deactivate(sim)
 			}
 		}
-		whiteObsidian := character.RegisterAura(config)
+		whiteObsidian := character.RegisterAura(config).AttachSpellMod(core.SpellModConfig{
+			Kind:     core.SpellMod_PowerCost_Flat,
+			School:   school,
+			IntValue: int32(effect.Average()),
+		})
 
-		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1294055), func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			whiteObsidian.Activate(sim)
-		}, spelldata.PPM(ppm))
-		trigger.Name = "White Obsidian Wand - Trigger"
-		trigger.ActionID = core.ActionID{ItemID: 274425}
+		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1294055), core.ActivateAura(whiteObsidian), spelldata.PPM(ppm))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(274425, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 274425, "White Obsidian Wand - Trigger", trigger)
 	})
 
 	// Sul'thraze the Lasher
@@ -897,15 +799,9 @@ func init() {
 			return
 		}
 		fireConfig := procSpellConfig(character, row)
-		fireConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-		}
+		fireConfig.ApplyEffects = spelldata.DealDamage(row)
 		fire := character.RegisterSpell(fireConfig)
-		frost := config.ApplyEffects
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			frost(sim, target, spell)
-			fire.Cast(sim, target)
-		}
+		shared.ThenApply(config, func(sim *core.Simulation, target *core.Unit, _ *core.Spell) { fire.Cast(sim, target) })
 	}
 
 	// Riftbite
@@ -983,15 +879,13 @@ func init() {
 				mainHand.Cast(sim, result.Target)
 			}
 		})
-		trigger.Name = "Rumination"
-		trigger.ActionID = core.ActionID{ItemID: 278218}
 		trigger.ProcMask = core.ProcMaskMeleeWhiteHit
 		trigger.Outcome = core.OutcomeMiss
 		trigger.RequireDamageDealt = false
 		trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			return spell.ProcMask.Matches(*hands)
 		}
-		character.ItemSwap.RegisterProc(278218, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 278218, "Rumination", trigger)
 	})
 
 	// Matron's Call
@@ -1000,7 +894,9 @@ func init() {
 	// Equip: Healing spells have a chance to call forth an Onyxia Whelpling to protect you in battle for
 	// 15 sec.
 	//
-	// Observed PPM in EV-0307.
+	// A helpful spell that heals nothing rolls too, whatever the tooltip says.
+	//
+	// PPM measurement and what rolls in EV-0307.
 	matronsCallSummon := spelldata.MustFind(1305718)
 	shared.RegisterItemGuardian(278551, matronsCallSummon, onyxiaWhelpling)
 	core.NewItemEffect(278551, func(agent core.Agent) {
@@ -1013,43 +909,37 @@ func init() {
 		}
 		matronsCall := character.RegisterSpell(config)
 
-		// When each spell last took effect. A heal that lands later, as a Prayer of Mending bounce does, rolls nothing.
-		tookEffect := map[*core.Spell]time.Duration{}
-		core.MakePermanent(character.RegisterAura(core.Aura{
-			Label: "Matron's Call Casts",
-			OnReset: func(_ *core.Aura, _ *core.Simulation) {
-				clear(tookEffect)
-			},
-			OnApplyEffects: func(_ *core.Aura, sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-				tookEffect[spell] = sim.CurrentTime
-			},
-		}))
+		landsWithItsCast := healsLandingWithTheirCast(character, "Matron's Call Casts")
+		holyShock := spelldata.MustFind(20930).ClassFlags
 		// castTimePPM listens to spell hits, and the tooltip yields no heal hint, so the mask decodes to no heal listener.
-		ownHeals := func(_ *core.Character, trigger *core.ProcTrigger) {
+		helpfulSpells := func(_ *core.Character, trigger *core.ProcTrigger) {
 			trigger.Callback = core.CallbackOnHealDealt | core.CallbackOnCastComplete
-			trigger.ProcMask = core.ProcMaskSpellHealing
+			trigger.ProcMask = core.ProcMaskUnknown
 			roll := trigger.ExtraCondition
 			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
-				// A heal before the pull rolls nothing: the summon's description limits it to combat.
+				// A cast before the pull rolls nothing: the summon's description limits it to combat.
 				if sim.CurrentTime < 0 {
 					return false
 				}
-				// A HoT's application reaches only the cast listener, which carries no result.
-				if result == nil {
-					return (spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil) && roll(sim, spell, result)
+				heals := spell.ProcMask.Matches(core.ProcMaskSpellHealing)
+				hasHot := spell.Hot(&character.Unit) != nil || spell.SelfHot() != nil
+				var rolls bool
+				if result != nil {
+					// Each heal a cast lands, Penance's bolts among them.
+					rolls = heals && !hasHot && landsWithItsCast(sim, spell, result)
+				} else if !spelldata.Find(spell.SpellID).HasAttr(dbcenums.ATTR_INDEX_BASE, dbcenums.ATTR_ABILITY) {
+					// Holy Shock's cast is a spell of its own in the game files and rolls beside its heal.
+					rolls = heals && (hasHot || spell.MatchesFlags(holyShock)) || isHelpfulCast(spell)
 				}
-				at, applied := tookEffect[spell]
-				return applied && at == sim.CurrentTime && roll(sim, spell, result)
+				return rolls && roll(sim, spell, result)
 			}
 		}
 		row := spelldata.MustFind(1305732)
 		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 			matronsCall.Cast(sim, character.CurrentTarget)
-		}, castTimePPM(row), ownHeals)
-		trigger.Name = "Matron's Call"
-		trigger.ActionID = core.ActionID{ItemID: 278551}
+		}, castTimePPM(row), helpfulSpells)
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(278551, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 278551, "Matron's Call", trigger)
 	})
 
 	// Barman Shanker
@@ -1103,11 +993,7 @@ func init() {
 		for _, effect := range spelldata.ItemAuraDamageShields(row) {
 			buffs.AttachDamageShield(shield, row.SpellSchool(), effect.Average(), effect.Coeff(), spelldata.DamageShieldHits(row), spelldata.DamageShieldLockout(row))
 		}
-		deal := config.ApplyEffects
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			deal(sim, target, spell)
-			shield.Activate(sim)
-		}
+		shared.ThenApply(config, shield.ActivateOnCast)
 	}
 
 	// Gahz'rilla Fang
@@ -1127,13 +1013,11 @@ func init() {
 		scaleProcDamage(config, func(*core.Simulation, *core.Unit) float64 {
 			return 1 + perStack*float64(static.GetStacks())
 		})
-		deal := config.ApplyEffects
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			deal(sim, target, spell)
+		shared.ThenApply(config, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 			if static.GetStacks() > 1 {
 				static.SetStacks(sim, 1)
 			}
-		}
+		})
 	}
 
 	// The Chief's Enforcer
@@ -1148,10 +1032,7 @@ func init() {
 		label := fmt.Sprintf("%s %d", row.Name, row.ID)
 		versus := shared.RegisterVersus(character, core.ActionID{ItemID: 9477}, proto.VersusEffectKind_VersusEffectKindDuration, spelldata.MustFind(1294339))
 		stuns := character.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
-			if aura := target.GetAura(label); aura != nil {
-				return aura
-			}
-			return target.RegisterStunAura(label, core.ActionID{SpellID: row.ID}, time.Duration(float64(row.Duration())*versus.Against(target)))
+			return target.GetOrRegisterStunAura(label, core.ActionID{SpellID: row.ID}, time.Duration(float64(row.Duration())*versus.Against(target)))
 		})
 		stunConfig := procSpellConfig(character, row)
 		if row.IsStun() {
@@ -1163,11 +1044,7 @@ func init() {
 			}
 		}
 		stun := character.RegisterSpell(stunConfig)
-		deal := config.ApplyEffects
-		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			deal(sim, target, spell)
-			stun.Cast(sim, target)
-		}
+		shared.ThenApply(config, func(sim *core.Simulation, target *core.Unit, _ *core.Spell) { stun.Cast(sim, target) })
 	}
 
 	// Iceblade Hacker
@@ -1185,7 +1062,7 @@ func init() {
 
 		chillRow := spelldata.MustFind(1298414)
 		chill := chillRow.DamageEffect()
-		chillConfig := spelldata.SpellConfig(&character.Unit, chillRow, spelldata.Melee(core.ProcMaskEmpty), spelldata.Proc(), spelldata.Triggered())
+		chillConfig := procSpellConfigAs(character, chillRow, spelldata.Melee(core.ProcMaskEmpty))
 		var chillOutcome core.OutcomeApplier
 		chillConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, chill.Roll(sim), chillOutcome))
@@ -1196,36 +1073,22 @@ func init() {
 			chillOutcome = chillSpell.OutcomeMeleeSpecialCritOnly
 		}
 
-		chillTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(1298413), func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			chillSpell.Cast(sim, result.Target)
-		})
-		chillTrigger.Name = "Iceblade Hacker"
-		chillTrigger.ActionID = core.ActionID{ItemID: 13952}
+		chillTrigger := spelldata.ProcTrigger(character, spelldata.MustFind(1298413), core.CastAtTarget(chillSpell))
 		chillTrigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(13952, character.MakeProcTriggerAura(chillTrigger))
+		registerItemProc(character, 13952, "Iceblade Hacker", chillTrigger)
 
 		ppm := weaponProcPPM(13952, 1298416)
 		if ppm == 0 {
 			return
 		}
 		boltRow := spelldata.MustFind(1298416)
-		bolt := boltRow.DamageEffect()
 		boltConfig := procSpellConfig(character, boltRow)
-		boltConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-			spell.DealDamageAfterTravel(sim, spell.CalcDamage(sim, target, bolt.Roll(sim), spell.OutcomeMagicHitAndCrit))
-		}
+		boltConfig.ApplyEffects = spelldata.DealDamageAfterTravel(boltRow)
 		frostbolt := character.RegisterSpell(boltConfig)
 
-		boltTrigger := spelldata.ProcTrigger(character, boltRow, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			frostbolt.Cast(sim, result.Target)
-		}, spelldata.WeaponProc(), func(character *core.Character, trigger *core.ProcTrigger) {
-			trigger.ProcChance = 0
-			trigger.DPM = character.NewDynamicLegacyProcForWeapon(13952, ppm, 0)
-		})
-		boltTrigger.Name = "Iceblade Hacker - Frostbolt"
-		boltTrigger.ActionID = core.ActionID{ItemID: 13952}
+		boltTrigger := spelldata.ProcTrigger(character, boltRow, core.CastAtTarget(frostbolt), chanceOnHit(13952, ppm))
 		boltTrigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(13952, character.MakeProcTriggerAura(boltTrigger))
+		registerItemProc(character, 13952, "Iceblade Hacker - Frostbolt", boltTrigger)
 	})
 
 	// Mana Channeling Wand
@@ -1242,10 +1105,8 @@ func init() {
 			return
 		}
 		trigger := spelldata.ProcTrigger(character, row, handler, spelldata.PPM(ppm))
-		trigger.Name = "Mana Channeling Wand"
-		trigger.ActionID = core.ActionID{ItemID: 18483}
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(18483, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, 18483, "Mana Channeling Wand", trigger)
 	})
 }
 
@@ -1274,12 +1135,7 @@ func scaleProcDamage(config *core.SpellConfig, factor func(sim *core.Simulation,
 
 // The procs per minute the item's chance-on-hit entry for the spell carries, or 0 where it states none.
 func weaponProcPPM(itemID int32, spellID int32) float64 {
-	for _, effect := range core.GetItemByID(itemID).ItemEffects {
-		if effect.BuffId == spellID && effect.GetProc().GetPpm() > 0 {
-			return effect.GetProc().GetPpm()
-		}
-	}
-	return 0
+	return core.EntryPPM(core.GetItemByID(itemID).ItemEffects, spellID)
 }
 
 // An item's extra attack proc whose ProcChance column is the chance against its versus targets, and
@@ -1316,13 +1172,9 @@ func registerHarmfulSpellLeech(itemID int32, name string, triggerID int32) {
 		row := spelldata.MustFind(triggerID)
 		drain := registerLeechDrain(character, row.FiredSpell(), name)
 
-		trigger := spelldata.ProcTrigger(character, row, func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
-			drain.Cast(sim, result.Target)
-		}, harmfulCastTimePPM(row))
-		trigger.Name = name
-		trigger.ActionID = core.ActionID{ItemID: itemID}
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(drain), harmfulCastTimePPM(row))
 		trigger.TriggerImmediately = true
-		character.ItemSwap.RegisterProc(itemID, character.MakeProcTriggerAura(trigger))
+		registerItemProc(character, itemID, name, trigger)
 	})
 }
 
@@ -1387,6 +1239,44 @@ func castTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 			return shared.RollCastTimePPM(sim, character, row, flags, castTime)
 		}
 		spelldata.Chance(1)(character, trigger)
+	}
+}
+
+// Whether the wearer casts a helpful spell that heals nothing: one that names no enemy and summons nothing. A damage
+// shield's strike is no cast of the wearer's (EV-0307).
+func isHelpfulCast(spell *core.Spell) bool {
+	row := spelldata.Find(spell.SpellID)
+	// Power Word: Shield carries the healing mask and only absorbs.
+	heals := spell.ProcMask.Matches(core.ProcMaskSpellHealing) && row.AbsorbEffect() == spelldata.NilEffect
+	return len(row.Effects) > 0 && !heals && !spell.Flags.Matches(core.SpellFlagPassiveSpell) &&
+		!spell.ProcMask.Matches(core.ProcMaskMeleeOrRanged|core.ProcMaskSpellDamage) &&
+		row.SummonEffect() == spelldata.NilEffect &&
+		!slices.ContainsFunc(row.Effects, func(e spelldata.Effect) bool { return e.HitsAnEnemy() })
+}
+
+// Whether a heal lands as its spell takes effect, or was launched with a cast result, as a Penance bolt is. One that
+// lands later, as a Prayer of Mending bounce does, rolls no heal proc (EV-0307, EV-0341).
+func healsLandingWithTheirCast(character *core.Character, label string) func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+	tookEffect := map[*core.Spell]time.Duration{}
+	launched := map[*core.SpellResult]bool{}
+	core.MakePermanent(character.RegisterAura(core.Aura{
+		Label: label,
+		OnReset: func(_ *core.Aura, _ *core.Simulation) {
+			clear(tookEffect)
+			clear(launched)
+		},
+		OnApplyEffects: func(_ *core.Aura, sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+			tookEffect[spell] = sim.CurrentTime
+		},
+		OnCastResult: func(_ *core.Aura, _ *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+			if spell.ProcMask.Matches(core.ProcMaskSpellHealing) {
+				launched[result] = true
+			}
+		},
+	}))
+	return func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+		at, applied := tookEffect[spell]
+		return launched[result] || applied && at == sim.CurrentTime
 	}
 }
 

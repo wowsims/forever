@@ -8,7 +8,6 @@ import (
 	"github.com/wowsims/forever/sim/common/forever"
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -25,23 +24,12 @@ const (
 )
 
 func weaponSlots(mainHand, offHand int32) []*proto.ItemSpec {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotOffHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
-	items[proto.ItemSlot_ItemSlotMainHand].Id = mainHand
-	items[proto.ItemSlot_ItemSlotOffHand].Id = offHand
-	return items
+	return setPieces(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotMainHand: mainHand, proto.ItemSlot_ItemSlotOffHand: offHand}).Items
 }
 
 func stonedWarrior(t *testing.T, consumes *proto.ConsumesSpec, swapped []*proto.ItemSpec) (*core.Simulation, *core.Character) {
 	t.Helper()
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       stonedRaid(consumes, swapped),
-		Encounter:  stonedEncounter,
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(stonedRaid(consumes, swapped), stonedEncounter)
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 

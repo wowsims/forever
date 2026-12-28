@@ -5,7 +5,6 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/paladin"
 )
 
@@ -18,12 +17,7 @@ func TestIronCreedFromAnyHolyStrike(t *testing.T) {
 		TalentsString: DefaultProtectionTalents,
 		Rotation:      &proto.APLRotation{Type: proto.APLRotation_TypeAPL},
 	}, DefaultOptions)
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 	pally := sim.Raid.Parties[0].Players[0].(paladin.PaladinAgent).GetPaladin()
 	target := sim.Encounter.ActiveTargetUnits[0]
 	if pally.Talents.IronCreed == 0 {

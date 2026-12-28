@@ -1,4 +1,5 @@
-import { usePlayer, useSim } from '@sim/context/SimHostContext';
+import { usePlayer } from '@sim/context/SimHostContext';
+import { useEncounterAreaTypes, useEncounterStore } from '@sim/hooks/useEncounterStore';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useUiStore } from '@sim/hooks/useUiStore';
 import { Stats } from '@sim/proto/stats';
@@ -7,7 +8,6 @@ import { classTalentsConfig } from '@sim/talents/factory';
 import { parseTalentsString } from '@sim/talents/talents_string';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { useEffect, useMemo } from 'react';
-import { useStore } from 'zustand';
 
 import { holdsNewTabKey } from '../../../../shared/pointer';
 import { anchorPageUrl, type AnchorTarget, anchorTarget, AnchorTooltip, type TooltipSurroundings } from '../AnchorTooltip/AnchorTooltip';
@@ -59,14 +59,13 @@ const useNewTabClick = () =>
  * encounter's targets and areas.
  */
 const usePlayerSurroundings = (): TooltipSurroundings => {
-	const sim = useSim();
 	const player = usePlayer();
 	const currentStats = usePlayerStore('currentStats');
 	const gear = usePlayerStore('gear');
 	const talentsString = usePlayerStore('talentsString');
 	const staticTooltips = useUiStore('staticTooltips');
-	const targets = useStore(sim.store, state => state.encounter.targets);
-	const areaTypes = useStore(sim.store, state => state.encounter.areaTypes);
+	const targets = useEncounterStore('targets');
+	const areaTypes = useEncounterAreaTypes();
 
 	const talents = useMemo(() => {
 		const config = classTalentsConfig[player.getClass()];

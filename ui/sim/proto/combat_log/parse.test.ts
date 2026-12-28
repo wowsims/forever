@@ -202,6 +202,14 @@ describe('parseAll on sim log lines', () => {
 			]);
 		});
 
+		it('reads a mounted target, with a creature family and without one', async () => {
+			const plain = (await parseLine(`${hit} [Versus Humanoid, mounted: {SpellID: 1310222} x2 base]`)) as DamageLog;
+			expect(plain.versus).toMatchObject({ mobType: MobType.MobTypeHumanoid, creatureFamily: undefined, mounted: true });
+			expect(plain.versus?.sources.map(source => source.effect)).toEqual([{ kind: 'base', multiplier: 2 }]);
+			const elf = (await parseLine(`${hit} [Versus Humanoid (Elf), mounted: {SpellID: 1310222} x2 base]`)) as DamageLog;
+			expect(elf.versus).toMatchObject({ creatureFamily: CreatureFamily.CreatureFamilyElf, mounted: true });
+		});
+
 		it('leaves a line without the tag with no versus', async () => {
 			expect(((await parseLine(hit)) as DamageLog).versus).toBeUndefined();
 		});

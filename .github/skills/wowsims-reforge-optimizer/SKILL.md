@@ -23,7 +23,7 @@ returns the gear. It is a single-gear solve: the batch sim never runs it.
     - `gear.go`: frozen slots, applying the picked enchants. `logging.go`: debug-only request dumps.
     - `highswasm.go` (native) and `highs_js.go` (browser): the HiGHS bridges.
 - Endpoint: `/reforgeOptimizeAsync` in `sim/web/main.go`. That file also calls `WarmUp()` at start, so the first
-  solve does not pay the module compile. The WASM sim exports `reforgeOptimize` and `reforgeOptimizeAsync`.
+  solve does not pay the module compile. The WASM sim exports `reforgeOptimizeAsync`.
 - UI model: `ui/features/reforge/model/reforge_optimizer.ts` (`createReforgeOptimizer`, the solve, the cache),
   `enchant_options.ts` (slot classification, candidate lists) and `utils.ts` (soft-cap and breakpoint helpers).
   The panel is `ui/features/reforge/components/ReforgePanel/`. Settings: `ui/sim/settings/reforge_settings.ts`
@@ -71,7 +71,7 @@ change.
 - The item database trap: the server and WASM builds carry no `with_db` tag, so they know only the items and
   enchants the request ships. A candidate enchant or a slot's item the request did not ship is dropped silently,
   although a `go test -tags with_db` passes. `Sim.reforgeOptimize` builds the database from the gear and every
-  candidate enchant id (`makeBulkGearDatabase`). It then calls `addPartyBuffItems`, because it replaces the
+  candidate enchant id (`makeBulkGearDatabase`). It then calls `addRaidBuffItems`, because it replaces the
   player's database rather than merging into it. If you rebuild a request database, keep that call.
 
 ## The model and the solve

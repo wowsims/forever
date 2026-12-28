@@ -10,7 +10,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -20,21 +19,21 @@ const alchemistsStoneID int32 = 13503
 func init() {
 	registerConsumableTester(proto.Player_Warlock{}, proto.Spec_SpecWarlock, func(c *testCaster) {
 		c.EnableManaBar()
-	}, func(player *proto.Player, spec any) { player.Spec = spec.(*proto.Player_Warlock) })
+	})
 	registerConsumableTester(proto.Player_ProtectionWarrior{}, proto.Spec_SpecProtectionWarrior, func(c *testCaster) {
 		c.EnableRageBar(core.RageBarOptions{MaxRage: 100, BaseRageMultiplier: 1})
-	}, func(player *proto.Player, spec any) { player.Spec = spec.(*proto.Player_ProtectionWarrior) })
+	})
 	registerConsumableTester(proto.Player_FeralCatDruid{}, proto.Spec_SpecFeralCatDruid, func(c *testCaster) {
 		c.EnableEnergyBar(core.EnergyBarOptions{MaxEnergy: 100, MaxComboPoints: 5, UnitClass: proto.Class_ClassDruid})
-	}, func(player *proto.Player, spec any) { player.Spec = spec.(*proto.Player_FeralCatDruid) })
+	})
 }
 
-func registerConsumableTester(options any, spec proto.Spec, enable func(*testCaster), setSpec func(*proto.Player, any)) {
+func registerConsumableTester(options any, spec proto.Spec, enable func(*testCaster)) {
 	core.RegisterAgentFactory(options, spec, func(character *core.Character, _ *proto.Player, _ *proto.Raid) core.Agent {
 		c := &testCaster{Character: *character}
 		enable(c)
 		return c
-	}, setSpec)
+	})
 }
 
 func manaUser() *proto.Player {
@@ -76,10 +75,7 @@ func newConsumableSimAgainst(t *testing.T, player *proto.Player, consumes *proto
 		NewSpellDataOnUseConsumable(c.id)
 	}
 
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	if trinket != 0 {
 		core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{{Id: trinket, Name: "Test Trinket",
 			Type: proto.ItemType_ItemTypeTrinket, ScalingOptions: map[int32]*proto.ScalingItemProperties{0: {}}}}})
@@ -97,18 +93,13 @@ func newConsumableSimAgainst(t *testing.T, player *proto.Player, consumes *proto
 	for i := range targets {
 		targets[i] = &proto.Target{Name: "target", Level: 60}
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid: &proto.Raid{Parties: []*proto.Party{{
-			Players: []*proto.Player{player},
-			Buffs:   &proto.PartyBuffs{},
-		}}},
-		Encounter: &proto.Encounter{
-			Targets:  targets,
-			Duration: 600,
-		},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
+		Players: []*proto.Player{player},
+		Buffs:   &proto.PartyBuffs{},
+	}}}, &proto.Encounter{
+		Targets:  targets,
+		Duration: 600,
+	})
 
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
 	caster.AddStatsDynamic(sim, stats.Stats{
@@ -820,5 +811,38 @@ func TestOilOfImmolationBurnsEveryEnemyAroundItsUser(t *testing.T) {
 	stepPast(t, sim, again+row.Duration()+time.Millisecond)
 	if hits := damage.SpellMetrics[targets[0].UnitIndex].Hits; hits != int32(ticks) {
 		t.Errorf("the oil ticked %d times on a target the user stepped %v yd away from, want none", hits-int32(ticks), user.DistanceFromTarget)
+	}
+}
+
+// Using the Oil (11350) or a healing potion (17534) restarts the swing timer, and Greater Stoneshield (17540) leaves it running.
+func TestConsumablesRestartTheSwingTimerAsTheirSpellsState(t *testing.T) {
+	for _, c := range []struct {
+		id, spellID int32
+		resets      bool
+	}{{993040, 11350, true}, {993041, 17534, true}, {993042, 17540, false}} {
+		core.AddToDatabase(&proto.SimDatabase{Consumables: []*proto.Consumable{{Id: c.id, Name: "Test Consumable",
+			Type: other, ItemEffects: []*proto.ItemEffect{testOnUse(c.spellID, 0, 4, 10000)}}}})
+		NewSpellDataOnUseConsumable(c.id)
+		player := shaman("Drinker", nil)
+		player.Consumables = &proto.ConsumesSpec{ExtraIds: []int32{c.id}}
+		sim := newAuraSim(player)
+		user := auraTesterAt(sim, 0)
+
+		user.AutoAttacks.EnableAutoSwing(sim)
+		stepPast(t, sim, sim.CurrentTime+time.Second)
+		want := user.AutoAttacks.MainhandSwingAt()
+		if want <= sim.CurrentTime {
+			t.Fatalf("no swing is underway at %v", sim.CurrentTime)
+		}
+		if c.resets {
+			want = sim.CurrentTime + user.AutoAttacks.MainhandSwingSpeed()
+		}
+		spell := user.GetSpell(core.ActionID{ItemID: c.id})
+		if spell == nil || !spell.Cast(sim, sim.Encounter.ActiveTargetUnits[0]) {
+			t.Fatalf("the consumable casting %d could not be used", c.spellID)
+		}
+		if got := user.AutoAttacks.MainhandSwingAt(); got != want {
+			t.Errorf("after %d the next swing is due at %v, want %v", c.spellID, got, want)
+		}
 	}
 }

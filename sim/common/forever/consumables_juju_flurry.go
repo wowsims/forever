@@ -29,14 +29,10 @@ func init() {
 		aura := character.RegisterAura(auraConfig).
 			AttachMultiplyWeaponSpeed(1 + row.Effect(dbcenums.A_MOD_ATTACKSPEED, 0).Percent())
 
-		config := spelldata.SpellConfig(&character.Unit, row)
+		config := spelldata.SpellConfig(&character.Unit, row, spelldata.SelfBuff(aura))
 		config.ActionID = actionID
 		config.Flags |= core.SpellFlagNoOnCastComplete
 		config.Cast = shared.ConsumableCast(character, onUse, row)
-		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-			aura.Activate(sim)
-		}
-		config.RelatedSelfBuff = aura
 
 		character.AddMajorCooldown(core.MajorCooldown{
 			Spell: character.RegisterSpell(config),

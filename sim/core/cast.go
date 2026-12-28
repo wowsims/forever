@@ -20,7 +20,7 @@ type Hardcast struct {
 	CanMove     bool
 	IsChanneled bool
 	Pushback    bool
-	ResetsSwing bool // The melee swing waits out the cast, then starts a full swing when it completes.
+	ResetsSwing bool // The melee swing waits out the cast and restarts when it completes.
 	CastTime    time.Duration
 	start       time.Duration // When the cast began; a hit before then does not push it back.
 	spell       *Spell        // The spell being cast, whose cooldowns start when it lands.
@@ -115,6 +115,74 @@ func (spell *Spell) castFailureHelper(sim *Simulation, message string, vals ...a
 	return false
 }
 
+// Whether the target, the item, the requirement and the extra condition allow the cast, and whether it leaves the
+// form first. A refusal is logged.
+func (spell *Spell) checkCastConditions(sim *Simulation, target *Unit) (unshift bool, ok bool) {
+	if target == nil {
+		return false, spell.castFailureHelper(sim, "target is not set")
+	}
+
+	if !target.IsEnabled() {
+		return false, spell.castFailureHelper(sim, "target disabled")
+	}
+
+	if spell.Flags.Matches(SpellFlagSwapped) {
+		return false, spell.castFailureHelper(sim, "spell attached to an un-equipped item")
+	}
+
+	if spell.hasCastRequirement {
+		var reason string
+		if reason, unshift = spell.castRequirementFailure(sim, target); reason != "" {
+			return false, spell.castFailureHelper(sim, reason)
+		}
+	}
+
+	if spell.ExtraCastCondition != nil && !spell.ExtraCastCondition(sim, target) {
+		return false, spell.castFailureHelper(sim, "extra spell condition")
+	}
+
+	return unshift, true
+}
+
+func (spell *Spell) payAndStartCooldowns(sim *Simulation) {
+	if spell.Cost != nil {
+		spell.Cost.SpendCost(sim, spell)
+	}
+
+	if spell.MaxCharges > 0 {
+		spell.ConsumeCharge(sim)
+	}
+
+	if spell.CD.Timer != nil || spell.rechargeTimer != nil {
+		spell.triggerCooldown(sim)
+	}
+
+	if spell.SharedCD.Timer != nil {
+		spell.SharedCD.Set(sim.CurrentTime + time.Duration(float64(spell.SharedCD.Duration)*spell.CooldownMultiplier()))
+	}
+}
+
+func (spell *Spell) applyAndComplete(sim *Simulation, target *Unit) {
+	spell.applyEffects(sim, target)
+
+	if !spell.Flags.Matches(SpellFlagNoOnCastComplete) {
+		spell.Unit.OnCastComplete(sim, spell)
+	}
+}
+
+// Logs the start and the end of a cast with no cost, cast time or GCD.
+func (spell *Spell) logInstantCast(sim *Simulation) {
+	if sim.Log == nil || spell.Flags.Matches(SpellFlagNoLogs) {
+		return
+	}
+	// The ranged auto's windup already logged its cast start.
+	if spell != spell.Unit.AutoAttacks.ranged.spell {
+		spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
+			spell.ActionID, 0.0, "0s", "0s", "0s", spell.aplEntrySuffix())
+	}
+	spell.Unit.Log(sim, "Completed cast %s", spell.ActionID)
+}
+
 func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 	completeHardcast := func(sim *Simulation, target *Unit) {
 		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
@@ -129,30 +197,11 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 		}
 
 		if spell.Unit.Hardcast.ResetsSwing {
-			spell.Unit.AutoAttacks.StopMeleeUntil(sim, sim.CurrentTime)
+			spell.Unit.AutoAttacks.restartMeleeSwings(sim)
 		}
 
-		if spell.Cost != nil {
-			spell.Cost.SpendCost(sim, spell)
-		}
-
-		if spell.MaxCharges > 0 {
-			spell.ConsumeCharge(sim)
-		}
-
-		if config.CD.Timer != nil || spell.rechargeTimer != nil {
-			spell.triggerCooldown(sim)
-		}
-
-		if config.SharedCD.Timer != nil {
-			spell.SharedCD.Set(sim.CurrentTime + time.Duration(float64(spell.SharedCD.Duration)*spell.CooldownMultiplier()))
-		}
-
-		spell.applyEffects(sim, target)
-
-		if !spell.Flags.Matches(SpellFlagNoOnCastComplete) {
-			spell.Unit.OnCastComplete(sim, spell)
-		}
+		spell.payAndStartCooldowns(sim)
+		spell.applyAndComplete(sim, target)
 
 		// A hardcast shorter than the GCD leaves a weaver free to move
 		// before the GCD frees. Wake the rotation to land a pending swing.
@@ -172,30 +221,9 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 			}
 		}
 
-		if target == nil {
-			return spell.castFailureHelper(sim, "target is not set")
-		}
-
-		if !target.IsEnabled() {
-			return spell.castFailureHelper(sim, "target disabled")
-		}
-
-		if spell.Flags.Matches(SpellFlagSwapped) {
-			return spell.castFailureHelper(sim, "spell attached to an un-equipped item")
-		}
-
-		unshift := false
-		if spell.hasCastRequirement {
-			var reason string
-			if reason, unshift = spell.castRequirementFailure(sim, target); reason != "" {
-				return spell.castFailureHelper(sim, reason)
-			}
-		}
-
-		if spell.ExtraCastCondition != nil {
-			if !spell.ExtraCastCondition(sim, target) {
-				return spell.castFailureHelper(sim, "extra spell condition")
-			}
+		unshift, ok := spell.checkCastConditions(sim, target)
+		if !ok {
+			return false
 		}
 
 		if spell.MaxCharges > 0 && spell.charges == 0 {
@@ -291,35 +319,18 @@ func (spell *Spell) makeCastFunc(config CastConfig) CastSuccessFunc {
 			return true
 		}
 
-		// An instant cast leaves the swing timer running (EV-0037).
+		if spell.Flags.Matches(SpellFlagInstantResetsSwing) {
+			spell.Unit.AutoAttacks.restartMeleeSwings(sim)
+		}
+
 		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
 			spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
 				spell.ActionID, max(0, spell.CurCast.Cost), spell.CurCast.CastTime, max(0, spell.CurCast.GCDTime()), spell.CurCast.EffectiveTime(), spell.aplEntrySuffix())
 			spell.Unit.Log(sim, "Completed cast %s", spell.ActionID)
 		}
 
-		if spell.Cost != nil {
-			spell.Cost.SpendCost(sim, spell)
-		}
-
-		if spell.MaxCharges > 0 {
-			spell.ConsumeCharge(sim)
-		}
-
-		if config.CD.Timer != nil || spell.rechargeTimer != nil {
-			spell.triggerCooldown(sim)
-		}
-
-		if config.SharedCD.Timer != nil {
-			spell.SharedCD.Set(sim.CurrentTime + time.Duration(float64(spell.SharedCD.Duration)*spell.CooldownMultiplier()))
-		}
-
-		spell.applyEffects(sim, target)
-
-		if !spell.Flags.Matches(SpellFlagNoOnCastComplete) {
-			spell.Unit.OnCastComplete(sim, spell)
-		}
-
+		spell.payAndStartCooldowns(sim)
+		spell.applyAndComplete(sim, target)
 		return true
 	}
 }
@@ -340,30 +351,9 @@ func (spell *Spell) triggerCooldown(sim *Simulation) {
 
 func (spell *Spell) makeCastFuncSimple() CastSuccessFunc {
 	return func(sim *Simulation, target *Unit) bool {
-		if target == nil {
-			return spell.castFailureHelper(sim, "target is not set")
-		}
-
-		if !target.IsEnabled() {
-			return spell.castFailureHelper(sim, "target disabled")
-		}
-
-		if spell.Flags.Matches(SpellFlagSwapped) {
-			return spell.castFailureHelper(sim, "spell attached to an un-equipped item")
-		}
-
-		unshift := false
-		if spell.hasCastRequirement {
-			var reason string
-			if reason, unshift = spell.castRequirementFailure(sim, target); reason != "" {
-				return spell.castFailureHelper(sim, reason)
-			}
-		}
-
-		if spell.ExtraCastCondition != nil {
-			if !spell.ExtraCastCondition(sim, target) {
-				return spell.castFailureHelper(sim, "extra spell condition")
-			}
+		unshift, ok := spell.checkCastConditions(sim, target)
+		if !ok {
+			return false
 		}
 
 		if spell.CD.Timer != nil {
@@ -388,69 +378,27 @@ func (spell *Spell) makeCastFuncSimple() CastSuccessFunc {
 			spell.Unit.AutoUnshift(sim)
 		}
 
-		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
-			// The ranged auto's windup already logged its cast start.
-			if spell != spell.Unit.AutoAttacks.ranged.spell {
-				spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
-					spell.ActionID, 0.0, "0s", "0s", "0s", spell.aplEntrySuffix())
-			}
-			spell.Unit.Log(sim, "Completed cast %s", spell.ActionID)
+		if spell.Flags.Matches(SpellFlagInstantResetsSwing) {
+			spell.Unit.AutoAttacks.restartMeleeSwings(sim)
 		}
 
-		if spell.MaxCharges > 0 {
-			spell.ConsumeCharge(sim)
-		}
-
-		if spell.CD.Timer != nil || spell.rechargeTimer != nil {
-			spell.triggerCooldown(sim)
-		}
-
-		if spell.SharedCD.Timer != nil {
-			spell.SharedCD.Set(sim.CurrentTime + time.Duration(float64(spell.SharedCD.Duration)*spell.CooldownMultiplier()))
-		}
-
-		spell.applyEffects(sim, target)
-
-		if !spell.Flags.Matches(SpellFlagNoOnCastComplete) {
-			spell.Unit.OnCastComplete(sim, spell)
-		}
-
+		spell.logInstantCast(sim)
+		spell.payAndStartCooldowns(sim)
+		spell.applyAndComplete(sim, target)
 		return true
 	}
 }
 
 func (spell *Spell) makeCastFuncAutosOrProcs() CastSuccessFunc {
 	return func(sim *Simulation, target *Unit) bool {
-		if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
-			// The ranged auto's windup already logged its cast start.
-			if spell != spell.Unit.AutoAttacks.ranged.spell {
-				spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
-					spell.ActionID, 0.0, "0s", "0s", "0s", spell.aplEntrySuffix())
-			}
-			spell.Unit.Log(sim, "Completed cast %s", spell.ActionID)
-		}
-
-		spell.applyEffects(sim, target)
-
-		if !spell.Flags.Matches(SpellFlagNoOnCastComplete) {
-			spell.Unit.OnCastComplete(sim, spell)
-		}
-
+		spell.logInstantCast(sim)
+		spell.applyAndComplete(sim, target)
 		return true
 	}
 }
 
 // Procs a spell, circumventing all checks, cooldowns, gcd's and so on
 func (spell *Spell) Proc(sim *Simulation, target *Unit) {
-	if sim.Log != nil && !spell.Flags.Matches(SpellFlagNoLogs) {
-		spell.Unit.Log(sim, "Casting %s (Cost = %0.03f, Cast Time = %s, GCD = %s, Effective Time = %s)%s",
-			spell.ActionID, 0.0, "0s", "0s", "0s", spell.aplEntrySuffix())
-		spell.Unit.Log(sim, "Completed cast %s", spell.ActionID)
-	}
-
-	spell.applyEffects(sim, target)
-
-	if !spell.Flags.Matches(SpellFlagNoOnCastComplete) {
-		spell.Unit.OnCastComplete(sim, spell)
-	}
+	spell.logInstantCast(sim)
+	spell.applyAndComplete(sim, target)
 }

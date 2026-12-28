@@ -333,7 +333,7 @@ func simAPL(ctx context.Context, base *proto.RaidSimRequest, folder string, rota
 		return nil, err
 	}
 	if simRes.Error != nil {
-		errorreport.SimError(simRes.Error)
+		errorreport.SimError(simRes.Error, makeRequest(req.Iterations))
 		return nil, fmt.Errorf("the sim cannot run %s: %s", folder, simError(simRes.Error))
 	}
 	out := &simResult{

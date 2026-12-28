@@ -43,10 +43,10 @@ import {
 
 import * as Mechanics from '../constants/mechanics';
 import { CURRENT_API_VERSION } from '../constants/other';
-import { SimSettingCategories } from '../constants/sim_settings';
+import { coversCategory, SimSettingCategories } from '../constants/sim_settings';
 import type { PresetEpWeights } from '../presets/types';
 import { ActionId } from '../proto/action_id';
-import { addDebuffItems, addPartyBuffItems } from '../proto/buff_items';
+import { addRaidBuffItems } from '../proto/buff_items';
 import { Database } from '../proto/database';
 import { enchantWeaponDamageEP, EquippedItem, weaponDamageStatsBySlot } from '../proto/equipped_item';
 import { Gear, ItemSwapGear } from '../proto/gear';
@@ -56,6 +56,7 @@ import { simpleSpecRotationFromJson, specTypeFunctions, withSpec } from '../prot
 import type { ClassOptions, ClassSpecs, SpecClasses, SpecOptions, SpecRotation, SpecTalents, SpecTypeFunctions } from '../proto/spec_types';
 import { epChannelsOf, pseudoStatArrayOf, statArrayOf, Stats, UnitStat } from '../proto/stats';
 import { emptyUnitReference, getTalentTreePoints, newUnitReference, raceToFaction } from '../proto/utils';
+import { encounterAreaTypes, encounterMobTypes } from '../raid/encounter';
 import { MAX_PARTY_SIZE, Party } from '../raid/party';
 import { Raid } from '../raid/raid';
 import { ConsumableSlot, isEnchantRelevantFor, relevantConsumableIds } from '../settings/consumables';
@@ -76,6 +77,18 @@ export const MAX_WEAPON_SKILL = Mechanics.CHARACTER_LEVEL * 5;
 
 export const weaponSkillValue = (weaponSkills: ReadonlyArray<WeaponSkillValue>, skill: WeaponSkill): number =>
 	weaponSkills.find(entry => entry.skill == skill)?.value ?? MAX_WEAPON_SKILL;
+
+/**
+ * The two slots a list of professions loads into. A list leaves an empty slot out, so one that equals the live
+ * professions keeps the live slots, whose ranks then stay.
+ */
+export const professionSlots = (professions: Array<Profession>, live: [Profession, Profession]): [Profession, Profession] =>
+	arrayEquals(
+		professions,
+		live.filter(p => p != Profession.ProfessionUnknown),
+	)
+		? live
+		: [professions[0] || Profession.ProfessionUnknown, professions[1] || Profession.ProfessionUnknown];
 
 export interface AuraStats {
 	data: AuraStatsProto;
@@ -205,19 +218,19 @@ export class UnitMetadata {
 			this.name = metadata.name;
 			anyUpdates = true;
 		}
-		if (newSpells.length != this.spells.length || newSpells.some((newSpell, i) => !newSpell.id.equals(this.spells[i].id))) {
+		if (!arrayEquals(newSpells, this.spells, (a, b) => a.id.equals(b.id))) {
 			this.spells = newSpells;
 			anyUpdates = true;
 		}
-		if (newAuras.length != this.auras.length || newAuras.some((newAura, i) => !newAura.id.equals(this.auras[i].id))) {
+		if (!arrayEquals(newAuras, this.auras, (a, b) => a.id.equals(b.id))) {
 			this.auras = newAuras;
 			anyUpdates = true;
 		}
-		if (newIcdAuras.length != this.icdAuras.length || newIcdAuras.some((newAura, i) => !newAura.id.equals(this.icdAuras[i].id))) {
+		if (!arrayEquals(newIcdAuras, this.icdAuras, (a, b) => a.id.equals(b.id))) {
 			this.icdAuras = newIcdAuras;
 			anyUpdates = true;
 		}
-		if (newTalents.length != this.talents.length || newTalents.some((talent, i) => !talent.equalsAtRank(this.talents[i]))) {
+		if (!arrayEquals(newTalents, this.talents, (a, b) => a.equalsAtRank(b))) {
 			this.talents = newTalents;
 			anyUpdates = true;
 		}
@@ -748,9 +761,10 @@ export class Player<SpecType extends Spec> {
 		return [this.getProfession1(), this.getProfession2()].filter(p => p != Profession.ProfessionUnknown);
 	}
 	setProfessions(newProfessions: Array<Profession>) {
+		const [profession1, profession2] = professionSlots(newProfessions, [this.getProfession1(), this.getProfession2()]);
 		batch(() => {
-			this.setProfession1(newProfessions[0] || Profession.ProfessionUnknown);
-			this.setProfession2(newProfessions[1] || Profession.ProfessionUnknown);
+			this.setProfession1(profession1);
+			this.setProfession2(profession2);
 		});
 	}
 	// Skill ranks in profession1 and profession2, where 0 is the maximum.
@@ -952,6 +966,10 @@ export class Player<SpecType extends Spec> {
 
 	getMeleeCritCapInfo(): MeleeCritCapInfo | undefined {
 		return this.slice().currentStats.meleeCritCap;
+	}
+
+	getOffHandMeleeCritCapInfo(): MeleeCritCapInfo | undefined {
+		return this.slice().currentStats.offHandMeleeCritCap;
 	}
 
 	// In-place rotation mutation with a single change event — the write path for
@@ -1285,21 +1303,31 @@ export class Player<SpecType extends Spec> {
 		if (item == null) return 0;
 
 		const epWeights = this.getEpWeights();
-		const weaponSkills = item.scalingOptions[0]?.weaponSkills ?? [];
+		const { weaponSkills = [], areaStats = [], mobTypeStats = [] } = item.scalingOptions[0] ?? {};
 		const handSkills = weaponSkills.length ? this.handWeaponSkills(item, slot) : [];
-		const cacheKey = `${item.id}-${handSkills.join(',')}-${JSON.stringify(epWeights)}`;
+		const areaTypes = areaStats.length ? encounterAreaTypes(this.sim.store.getState().encounter) : [];
+		const mobTypes = mobTypeStats.length ? encounterMobTypes(this.sim.store.getState().encounter) : [];
+		const cacheKey = `${item.id}-${handSkills.join(',')}-${areaTypes.join(',')}-${mobTypes.join(',')}-${JSON.stringify(epWeights)}`;
 
 		const cached = this.itemEPCache[slot].get(cacheKey);
 		if (cached !== undefined) return cached;
 
 		const equippedItem = new EquippedItem({ item }).withDynamicStats();
-		const itemStats = equippedItem.calcStats(slot);
+		const itemStats = areaStats
+			.filter(entry => areaTypes.includes(entry.areaType))
+			.reduce((stats, entry) => stats.add(Stats.fromProto(entry.unitStats)), equippedItem.calcStats(slot));
+
+		// If any target is of a mob type, the stats against it count in full. With targets of several, the best one prices the item.
+		const versusStats = mobTypeStats
+			.filter(entry => entry.mobTypes.some(mobType => mobTypes.includes(mobType)))
+			.map(entry => itemStats.add(Stats.fromProto(entry.unitStats)));
+		const statsEP = Math.max(...(versusStats.length ? versusStats : [itemStats]).map(stats => stats.computeEP(epWeights, this.getEpChannels())));
 
 		// A random suffix item ranks at its best suffix, the one it equips with.
 		const bestSuffix = item.randomSuffixOptions.length ? this.getBestRandomSuffix(item) : null;
 		const suffixEP = bestSuffix ? this.computeRandomSuffixEP(bestSuffix, equippedItem.item.randPropPoints) : 0;
 
-		let ep = itemStats.computeEP(epWeights, this.getEpChannels()) + suffixEP;
+		let ep = statsEP + suffixEP;
 
 		// Weapon skill counts for each melee hand whose weapon uses it, at that hand's weight.
 		for (const { skill, value } of weaponSkills) {
@@ -1484,13 +1512,12 @@ export class Player<SpecType extends Spec> {
 		const dbGear = this.getGear().toDatabase(this.sim.db);
 		const dbItemSwapGear = this.itemSwapSettings.getGear().toDatabase(this.sim.db);
 		const database = Database.mergeSimDatabases(dbGear, dbItemSwapGear);
-		addPartyBuffItems(database, this.sim.db, this.getParty()?.getBuffs());
-		addDebuffItems(database, this.sim.db, this.sim.raid.getDebuffs());
+		addRaidBuffItems(database, this.sim.db, this.getParty()?.getBuffs(), this.sim.raid.getDebuffs());
 		return database;
 	}
 
 	toProto(forExport?: boolean, forSimming?: boolean, exportCategories?: Array<SimSettingCategories>): PlayerProto {
-		const exportCategory = (cat: SimSettingCategories) => !exportCategories || exportCategories.length == 0 || exportCategories.includes(cat);
+		const exportCategory = (cat: SimSettingCategories) => coversCategory(exportCategories, cat);
 
 		const gear = this.getGear();
 		const aplRotation = forSimming ? this.getResolvedAplRotation(forSimming) : omitDeep(this.aplRotation_, ['uuid']);
@@ -1555,7 +1582,7 @@ export class Player<SpecType extends Spec> {
 
 	fromProto(proto: PlayerProto, includeCategories?: Array<SimSettingCategories>) {
 		batch(() => {
-			const loadCategory = (cat: SimSettingCategories) => !includeCategories || includeCategories.length == 0 || includeCategories.includes(cat);
+			const loadCategory = (cat: SimSettingCategories) => coversCategory(includeCategories, cat);
 			if (loadCategory(SimSettingCategories.Gear)) {
 				this.setGear(proto.equipment ? this.sim.db.lookupEquipmentSpec(proto.equipment) : new Gear({}));
 				this.itemSwapSettings.setItemSwapSettings(

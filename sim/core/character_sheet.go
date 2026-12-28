@@ -51,19 +51,20 @@ func (character *Character) sheetAttackTable() *AttackTable {
 	return character.AttackTables[character.CurrentTarget.UnitIndex]
 }
 
-// An agent that moves the melee crit cap the character sheet shows. Suppression and the cap are worked out
-// after the hook, the cap from the info fields, so a change to any of them reaches it.
+// An agent that moves the melee crit cap the character sheet shows, called once for each hand. Suppression and
+// the cap are worked out after the hook, the cap from the info fields, so a change to any of them reaches it.
 type MeleeCritCapModifier interface {
 	ModifyMeleeCritCap(info *proto.MeleeCritCapInfo)
 }
 
-// The melee crit cap of the main-hand auto against the current target, or nil before the attack tables exist and
-// without a main-hand auto. sheetCritPercent is the melee crit the sheet shows.
-func (character *Character) meleeCritCapProto(sheetCritPercent float64) *proto.MeleeCritCapInfo {
-	table, auto := character.sheetAttackTable(), character.AutoAttacks.MHAuto()
+// The melee crit cap of a hand's auto against the current target, or nil before the attack tables exist and
+// without that auto.
+func (character *Character) meleeCritCapProto(auto *Spell) *proto.MeleeCritCapInfo {
+	table := character.sheetAttackTable()
 	if table == nil || auto == nil {
 		return nil
 	}
+	sheetCritPercent := character.sheetAttackStats(auto.ProcMask).CritPercent
 	white := auto.whiteHitTable(table.Defender, table)
 	info := &proto.MeleeCritCapInfo{
 		Glancing:           white.glance * 100,

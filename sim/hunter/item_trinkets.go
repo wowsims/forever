@@ -49,9 +49,7 @@ func init() {
 		}
 		buff = character.RegisterAura(spelldata.AuraConfig(arcaneInfused)).AttachProcTrigger(trigger)
 
-		registerTrinketOnUse(character, 19336, buff, func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-			buff.Activate(sim)
-		}, nil)
+		registerTrinketOnUse(character, 19336, buff, buff.ActivateOnCast, nil)
 	})
 
 	// Renataki's Charm of Beasts

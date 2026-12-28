@@ -4,7 +4,7 @@ import { createSimStore } from '@sim/state/sim_store';
 import { chipNamed, chips, nameInput, readStored, renderReady, saveButton, source } from '@testing/saved_panel';
 import { displayMetricsSim } from '@testing/sim/fake_host';
 import { hoverUntil } from '@testing/tooltip';
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SavedEncounter } from './SavedEncounter';
@@ -31,7 +31,8 @@ vi.mock('../../../../tracking/utils', () => ({ trackEvent }));
 const STORAGE_KEY = 'tbc-encounter-saved';
 
 const encounterWith = (duration: number) => EncounterProto.create({ duration });
-const storedJson = (duration: number) => SavedEncounterProto.toJson(SavedEncounterProto.create({ encounter: encounterWith(duration) }));
+const storedJson = (duration: number, healingModel?: HealingModel) =>
+	SavedEncounterProto.toJson(SavedEncounterProto.create({ encounter: encounterWith(duration), healingModel }));
 
 class FakeEncounter {
 	proto = encounterWith(180);
@@ -44,10 +45,22 @@ class FakeEncounter {
 	});
 }
 
+class FakePlayer {
+	playerSpec = { isTankSpec: true };
+	healingModel = HealingModel.create({ hps: 550, cadenceSeconds: 0.5 });
+	getHealingModel() {
+		return HealingModel.clone(this.healingModel);
+	}
+	setHealingModel = vi.fn((healingModel: HealingModel) => {
+		this.healingModel = healingModel;
+		source.notify();
+	});
+}
+
 let encounter: FakeEncounter;
 let host: any;
 let presets: Array<any>;
-let player: { playerSpec: { isTankSpec: boolean }; setHealingModel: ReturnType<typeof vi.fn> };
+let player: FakePlayer;
 
 const setup = () => {
 	source.listeners.clear();
@@ -55,7 +68,7 @@ const setup = () => {
 	window.localStorage.clear();
 	encounter = new FakeEncounter();
 	presets = [];
-	player = { playerSpec: { isTankSpec: true }, setHealingModel: vi.fn() };
+	player = new FakePlayer();
 	host = {
 		player,
 		sim: {
@@ -74,6 +87,13 @@ const setup = () => {
 
 const renderPanel = () => renderReady(<SavedEncounter />, host);
 const stored = () => readStored(STORAGE_KEY);
+const store = (entries: Record<string, unknown>) => window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+const load = (name: string) => fireEvent.click(chipNamed(name).querySelector('[data-testid="saved-data-set-name"]')!);
+const saveAs = (name: string) => {
+	fireEvent.change(nameInput(), { target: { value: name } });
+	fireEvent.click(saveButton());
+};
+const isMarked = (name: string) => chipNamed(name).hasAttribute('data-active');
 
 beforeEach(setup);
 
@@ -115,8 +135,27 @@ describe('SavedEncounter', () => {
 			fireEvent.click(saveButton());
 
 			expect(chips('custom').map(chip => chip.textContent)).toEqual(['Council']);
-			expect(stored()).toEqual({ Council: storedJson(500) });
+			expect(Object.keys(stored())).toEqual(['Council']);
+			expect(stored().Council.encounter).toEqual(EncounterProto.toJson(encounterWith(500)));
 			expect(trackEvent).toHaveBeenCalledWith({ action: 'settings', category: 'save', label: 'Encounter' });
+		});
+
+		it("saves a tank's healing model with the encounter", async () => {
+			await renderPanel();
+			act(() => player.setHealingModel(HealingModel.create({ hps: 900, cadenceSeconds: 1 })));
+
+			saveAs('Council');
+
+			expect(stored().Council.healingModel).toEqual({ hps: 900, cadenceSeconds: 1 });
+		});
+
+		it('saves none on a damage spec', async () => {
+			player.playerSpec.isTankSpec = false;
+			await renderPanel();
+
+			saveAs('Council');
+
+			expect(stored()).toEqual({ Council: storedJson(180) });
 		});
 	});
 
@@ -152,5 +191,54 @@ describe('SavedEncounter', () => {
 			expect(encounter.fromProto).toHaveBeenCalledTimes(1);
 			expect(player.setHealingModel).not.toHaveBeenCalled();
 		});
+
+		it('gives a saved healing model to a tank on load', async () => {
+			const healingModel = HealingModel.create({ hps: 900 });
+			store({ Council: storedJson(400, healingModel) });
+			await renderPanel();
+
+			load('Council');
+
+			expect(encounter.proto.duration).toBe(400);
+			expect(player.healingModel).toEqual(healingModel);
+			expect(isMarked('Council')).toBe(true);
+		});
+
+		it("leaves a damage spec's healing model alone on load", async () => {
+			player.playerSpec.isTankSpec = false;
+			const live = player.getHealingModel();
+			store({ Council: storedJson(400, HealingModel.create({ hps: 900 })) });
+			await renderPanel();
+
+			load('Council');
+
+			expect(encounter.proto.duration).toBe(400);
+			expect(player.healingModel).toEqual(live);
+			expect(isMarked('Council')).toBe(true);
+		});
+
+		it("keeps a tank's model for an entry saved without one, and marks it active", async () => {
+			const live = player.getHealingModel();
+			store({ Council: storedJson(400) });
+			await renderPanel();
+
+			load('Council');
+
+			expect(encounter.proto.duration).toBe(400);
+			expect(player.healingModel).toEqual(live);
+			expect(isMarked('Council')).toBe(true);
+		});
+	});
+
+	it('marks an entry with another healing model inactive on a tank', async () => {
+		const healingModel = HealingModel.create({ hps: 900 });
+		store({ Council: storedJson(180, healingModel) });
+		presets = [{ name: 'Onyxia', encounter: encounterWith(180), healingModel }];
+		await renderPanel();
+		expect([isMarked('Council'), isMarked('Onyxia')]).toEqual([false, false]);
+
+		act(() => player.setHealingModel(healingModel));
+
+		expect([isMarked('Council'), isMarked('Onyxia')]).toEqual([true, true]);
 	});
 });

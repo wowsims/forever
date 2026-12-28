@@ -20,8 +20,7 @@ func (rogue *Rogue) registerShank() {
 
 	var venomAura *core.Aura
 	if rogue.Talents.Venom {
-		venomAura = rogue.RegisterAura(spelldata.AuraConfig(venomBuff))
-		spelldata.ParseEffects(&rogue.Character, venomAura, venomBuff)
+		venomAura = spelldata.RegisterBuff(&rogue.Character, venomBuff)
 	}
 
 	// Boot Knife's proc names no class flags, so a trigger built from it would hear every melee special, while its
@@ -31,11 +30,8 @@ func (rogue *Rogue) registerShank() {
 	var bootKnifeAura *core.Aura
 	if rogue.Talents.BootKnife > 0 {
 		bootKnifeMetrics = rogue.NewComboPointMetrics(core.ActionID{SpellID: bootKnifePoints.ID})
-		bootKnifeAura = rogue.RegisterAura(spelldata.AuraConfig(bootKnifePoints))
-		spelldata.ParseEffects(&rogue.Character, bootKnifeAura, bootKnifePoints)
-		bootKnifeAura.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-			aura.SetStacks(sim, aura.MaxStacks)
-		})
+		bootKnifeAura = spelldata.RegisterBuff(&rogue.Character, bootKnifePoints)
+		bootKnifeAura.FillStacksOnGain()
 		// The discount reaches Slice and Dice, which hits nothing, so a finisher uses the charge as its cast
 		// completes, landed or not (EV-0263).
 		spelldata.AttachChargeSpender(&rogue.Character, bootKnifeAura, bootKnifePoints, "Boot Knife - Spend",

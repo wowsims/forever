@@ -7,6 +7,7 @@ import { APLRotation } from '@generated/proto/apl';
 import { Encounter, EquipmentSpec, ItemSpec, Spec, Target } from '@generated/proto/common';
 import { SavedGearSet } from '@generated/proto/ui';
 import i18n from '@i18n/config';
+import { PlayerSpecs } from '@sim/player/specs';
 import { createSimStore, patchSlice } from '@sim/state/sim_store';
 import { readStored, renderReady } from '@testing/saved_panel';
 import { displayMetricsSim, fakeHost } from '@testing/sim/fake_host';
@@ -58,6 +59,7 @@ const hostParts = ({ powerTools = true } = {}) => {
 	patchSlice(store, 'ui', { showPowerTools: powerTools });
 	return {
 		player: {
+			playerSpec: PlayerSpecs.DpsWarrior,
 			getSpec: () => Spec.SpecDpsWarrior,
 			getGear: () => ({ asSpec: () => EquipmentSpec.create() }),
 			getBonusStats: () => ({ toProto: () => undefined }),

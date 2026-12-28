@@ -2,6 +2,8 @@ package core
 
 import (
 	"fmt"
+
+	"github.com/wowsims/forever/sim/core/proto"
 )
 
 // Function for applying permanent effects to an Agent.
@@ -117,4 +119,14 @@ func (equipment *Equipment) applyItemEffects(agent Agent, registeredItemEffects 
 			registeredItemEnchantEffects[eq.Enchant.EffectID] = true
 		}
 	}
+}
+
+// The procs per minute the effect entry for the spell states, or 0 where none does.
+func EntryPPM(effects []*proto.ItemEffect, spellID int32) float64 {
+	for _, effect := range effects {
+		if effect.BuffId == spellID && effect.GetProc().GetPpm() > 0 {
+			return effect.GetProc().GetPpm()
+		}
+	}
+	return 0
 }

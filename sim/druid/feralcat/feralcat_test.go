@@ -140,10 +140,7 @@ func newFormScenario(t *testing.T) (*core.Simulation, *FeralDruid) {
 	if !core.WITH_DB {
 		t.Skip("requires the committed game database")
 	}
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 1613
 	sim := core.NewSim(&proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1, Iterations: 1},

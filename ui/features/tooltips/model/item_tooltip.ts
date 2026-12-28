@@ -6,6 +6,7 @@ import i18n from '@i18n/config';
 import { getMobTypeI18nKey } from '@i18n/entity_mapping';
 import {
 	translateArmorType,
+	translateGivenStat,
 	translateRangedWeaponType,
 	translateSpellSchool,
 	translateStat,
@@ -210,9 +211,7 @@ const statLines = (equipped: EquippedItem, folded: Record<number, number> = {}):
 	const shield = equipped.item.weaponType === WeaponType.WeaponTypeShield;
 	if (shield && value(Stat.StatBlockValue) > 0) white.push({ left: t('block', { value: Math.round(value(Stat.StatBlockValue)) }) });
 	const signed = (stat: Stat) => {
-		// The game names bonus armor "Armor", as it does the item's own: +150 Armor.
-		const name = translateStat(stat === Stat.StatBonusArmor ? Stat.StatArmor : stat);
-		if (value(stat) !== 0) white.push({ left: t('stat', { value: Math.round(value(stat)), stat: name }) });
+		if (value(stat) !== 0) white.push({ left: t('stat', { value: Math.round(value(stat)), stat: translateGivenStat(stat) }) });
 	};
 	PRIMARY_STATS.forEach(signed);
 	// The game writes mana and health regeneration in green above the resistances, with no "Equip:".
@@ -469,7 +468,7 @@ const grouped = (spaced: GameTooltipLine['spaced'], lines: Array<GameTooltipLine
 // name without the recipe's "Enchant Weapon - " (Crusader).
 export const enchantText = (enchant: Enchant) => {
 	const stats = statArrayOf(enchant.unitStats).flatMap((value, stat) =>
-		value > 0 ? [t('stat', { value: Math.round(value), stat: translateStat(stat) })] : [],
+		value > 0 ? [t('stat', { value: Math.round(value), stat: translateGivenStat(stat) })] : [],
 	);
 	if (enchant.weaponDamage > 0) stats.push(t('stat', { value: Math.round(enchant.weaponDamage), stat: t('weapon_damage') }));
 	return stats.length ? stats.join(', ') : enchant.name.replace(/^Enchant [^-]+ - /, '');

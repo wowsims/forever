@@ -5,20 +5,9 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Every rank, for downranking: the trainer's six and rank 7 from the Book of Starfire VII, last.
-func (druid *Druid) registerStarfireSpell() {
-	spellData.Starfire.Each(func(_ int32, rank *spelldata.Spell) {
-		druid.Starfire = druid.registerStarfireRank(rank)
-	})
-}
-
 func (druid *Druid) registerStarfireRank(rank *spelldata.Spell) *DruidSpell {
-	damage := rank.DamageEffect()
-
 	config := spelldata.SpellConfig(&druid.Unit, rank, spelldata.Magic(core.ProcMaskSpellDamage))
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
-	}
+	config.ApplyEffects = spelldata.DealDamage(rank)
 
 	return druid.RegisterSpell(config)
 }

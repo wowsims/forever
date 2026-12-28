@@ -42,9 +42,13 @@ A value or action reaches the rotation and the kind picker in five places, all i
 2. A case in `newAPLValueWithContext` (`apl_value.go`) or `newAPLActionImpl` (`apl_action.go`). A class-only one goes in
    the class's `NewAPLValue` or `NewAPLAction`, which runs before core's switch.
 3. The constructor in the topic file. It resolves ids through `rot.GetAPLSpell` or `rot.GetAPLAura`, which warn on a
-   miss, and returns nil when they find nothing. A value embeds `DefaultAPLValueImpl` and implements the getter for its
-   `Type()`. The other getters panic. Core's switch sets `Uuid` by reflection. A class `NewAPLValue` returns before it,
-   so a class value passes `config.Uuid` along itself (`sim/shaman/apl_values.go`).
+   miss, and returns nil when they find nothing. A value's struct starts with its type marker (`APLBoolValue`,
+   `APLIntValue`, `APLFloatValue`, `APLDurationValue`), which gives it `Type()`. After the marker, embed
+   `DefaultAPLValueImpl`. A value in `sim/core` that reads one spell, aura, dot or sequence embeds `spellValue`,
+   `auraValue`, `dotValue` or `sequenceValue` in its place. Never embed both, since each base already holds
+   `DefaultAPLValueImpl`. The value implements the getter for its `Type()`. The other getters panic. Core's switch sets
+   `Uuid`. A class `NewAPLValue` returns before it, so a class value passes `config.Uuid` along itself
+   (`sim/shaman/apl_values.go`).
 4. The entry in `valueKinds` or `actionKinds`: label, submenu, `includeIf` (prepull, spec) and fields. The mapped type
    fails `npm run type-check` without one. Only boolean, number and string fields put their label in the row
    (`INLINE_KINDS` in `ui/features/apl/components/FieldGroup/utils.ts`). A labelled enum or picker stacks its label
@@ -230,17 +234,31 @@ The branches were for another race's racial or an untaken talent.
     - Swapping at the GCD drops the rage gained since a mid-GCD swap would have fired, about half a percent of DPS.
     - Checking the spenders above Rend costs more DPS than the swaps it saves, and Fury keeps Overpower Weaving above
       Execute, Bloodthirst and Whirlwind (PR #732).
-    - Fury's swaps for Overpower and Rend stop at 40 rage. Tactical Mastery keeps 25 through the swap, and rage above 40
-      does more in Berserker Stance.
-    - The cap sits on the two swap lines only, since in Battle Stance the casts lose nothing. Rend needs some loss
-      allowed, because a cap of 25 leaves it off the target for part of the fight.
+    - On one target in the execute phase, Fury casts Overpower and Spearing Strike only while rage is below Execute's
+      cost (`Execute: Goes First`). `Overpower: Can Cast` reads the check, so `Battle Stance: Wanted` turns false too
+      and the warrior swaps back. It casts no Reckless Swings there, which would take a GCD from Execute.
+    - Fury's swaps for Overpower, Rend and Spearing Strike stop at 35 rage, the rage Heroic Strike starts at. Tactical
+      Mastery keeps 25 through the swap, and rage above 35 does more in Berserker Stance.
+    - Fury never swaps to refresh a running Rend. Outside the execute phase it casts Rend again in Battle Stance at
+      5 ticks or less (`Rend: Can Cast`). `Battle Stance: Wanted` holds the stance for that cast while rage is 10 or
+      more.
+    - The cap sits on the swap only (`Battle Stance: Swap Ready`), since in Battle Stance the casts lose nothing.
     - Arms' Stance Dance stays in Battle Stance like the plain Arms rotation. It swaps to Berserker Stance only for
-      Whirlwind on two or more targets at 25 to 40 rage and for Recklessness, then back. On one target any Whirlwind
-      dance loses DPS, so it plays the plain rotation there.
+      Recklessness and, on two or more targets, for Whirlwind. On two or three targets the Whirlwind swap goes ahead
+      of Slam and Mortal Strike at 15 to 40 rage. At any other rage it waits until no line above it is ready. On four
+      or more targets it goes at any rage.
+    - Arms swaps back for Rend, and for Overpower at 30 rage or less. Once Whirlwind is on cooldown and no line above
+      the swap is ready, it swaps back at any rage. On one target any Whirlwind dance loses DPS, so it plays the plain
+      rotation there.
     - A dance based in Berserker Stance loses Overpower and Mortal Strike to the rage every swap drops. Spearing
       Strike costs no rage and gives 15.
     - `Delay Check` reads Whirlwind's cooldown only on two or more targets. On one, Whirlwind never goes, its cooldown
-      never runs, and a check that waits on it never lets Battle Shout refresh.
+      never runs, and a check that waits on it never lets Hamstring go or Battle Shout refresh.
+    - Fury and Arms have Battle Shout directly above Execute, with `Delay Check`. Below Hamstring it comes late or not
+      at all on one target, since Hamstring takes nearly every free GCD. Below Execute it never goes in the execute
+      phase. In Fury's execute phase `Delay Check` still holds it back in most fights.
+    - The sim recasts a warrior's own running shout only in its last 3 s (`ShoutExpirationThreshold`). In the last 30 s
+      of an Arms fight on one target the recast costs more than it gives, and Fury keeps the same rule.
 - **`Selected Potion` reads every potion slot unless its Slot is set** (`sim/core/apl_values_consumables.go`). If a
   line treats one slot's potion differently, it reads that slot. The Fury and Arms presets read each placeholder's own
   slot (`Resource Potion: Rage`, `Offensive Potion: Rage`). So a rage potion picked as the offensive potion follows the

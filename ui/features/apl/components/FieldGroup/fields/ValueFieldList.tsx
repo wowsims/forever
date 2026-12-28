@@ -8,6 +8,7 @@ import { useOwnListSortable } from '@features/apl/hooks/useOwnListSortable';
 import { useVariableExtraction } from '@features/apl/hooks/useVariableExtraction';
 import { freshUuids } from '@features/apl/model/fresh_uuids';
 import { type Joiner, JOINERS, joinerWord } from '@features/apl/model/joiners';
+import { newAplValue } from '@features/apl/model/values';
 import { type ListItemsConfig, useListItems } from '@features/inputs/hooks/useListItems';
 import type { InputConfig } from '@features/inputs/input';
 import { keyFor } from '@features/inputs/list_ids';
@@ -15,7 +16,6 @@ import { APLValue } from '@generated/proto/apl';
 import i18n from '@i18n/config';
 import { translateItemLabel } from '@i18n/localization';
 import type { Player } from '@sim/player/player';
-import { randomUUID } from '@sim/utils/misc';
 import { Button } from '@ui-kit/Button';
 import { ChoiceField } from '@ui-kit/ChoiceField';
 import { Icon } from '@ui-kit/Icon';
@@ -27,7 +27,7 @@ export interface ValueFieldListProps {
 	config: InputConfig<Player<any>, Array<APLValue | undefined>> & { id: string };
 }
 
-const newValue = () => APLValue.create({ uuid: { value: randomUUID() } });
+const newValue = () => newAplValue();
 
 const joinerOptions = JOINERS.map(joiner => ({ value: joiner, label: joinerWord(joiner) }));
 

@@ -14,9 +14,7 @@ func (warrior *Warrior) registerPummel() {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcAndDealDamage(sim, target, pummelBaseDamage, spell.OutcomeMeleeSpecialHitAndCrit)
 
-		if !result.Landed() {
-			spell.IssueRefund(sim)
-		}
+		spell.RefundOnMiss(sim, result)
 	}
 
 	warrior.RegisterSpell(config)

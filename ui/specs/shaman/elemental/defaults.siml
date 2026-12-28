@@ -13,7 +13,7 @@ settings:
   healing_settings(group_size=10)
 
 gear:
-  head       starsong_circlet + arcanum_of_focus
+  head       starsong_circlet + arcanum_of_rapidity
   neck       kings_covenant + necklace_spell_power
   shoulder   skyhowl_spaulder
   back       decayers_drape
@@ -21,7 +21,7 @@ gear:
   wrist      vambraces_of_echoing_stone + bracer_greater_spellpower
   hands      legionmasters_handgrips + gloves_natural_power
   waist      starcaller_cord
-  legs       miststalker_leggings + arcanum_of_focus
+  legs       miststalker_leggings + arcanum_of_rapidity
   feet       phasewalkers + mystic_rugged_armor_kit
   finger1    signet_of_darkhallow
   finger2    band_of_the_bound_wyrm

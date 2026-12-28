@@ -1141,10 +1141,7 @@ func TestBulkEnchantCountMatchesCandidates(t *testing.T) {
 
 func bulkRingRuleCandidates(t *testing.T, profession proto.Profession) *proto.BulkCandidatesResult {
 	t.Helper()
-	items := make([]*proto.ItemSpec, core.NumItemSlots)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotBack] = &proto.ItemSpec{Id: bulkEnchantCloakID}
 	items[proto.ItemSlot_ItemSlotFinger1] = &proto.ItemSpec{Id: bulkEnchantRingRID, Enchant: bulkEnchantRingKept}
 	request := &proto.BulkCandidatesRequest{
@@ -1176,10 +1173,7 @@ func bulkRingRuleCandidates(t *testing.T, profession proto.Profession) *proto.Bu
 // gear, which the baseline lane already sims, rings in either order counting as the same gear.
 func TestEnsureBulkSimCandidatesGeneratedLeavesOutTheWornGear(t *testing.T) {
 	registerBulkEnchantFixtures()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotFinger1] = &proto.ItemSpec{Id: bulkEnchantRingRID}
 	items[proto.ItemSlot_ItemSlotFinger2] = &proto.ItemSpec{Id: bulkEnchantRingSID}
 	base := &proto.RaidSimRequest{
@@ -1331,10 +1325,7 @@ func registerLimitQuantityFixtures() {
 // after checking that the candidates' indices are dense.
 func limitQuantityRun(t *testing.T, worn []bulkEnchantEquipped, selected []int32) (*proto.BulkCombinationCountResult, []*proto.BulkGearCandidate) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, core.NumItemSlots)
-	for slot := range items {
-		items[slot] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	for _, equipped := range worn {
 		items[equipped.slot] = &proto.ItemSpec{Id: equipped.id}
 	}

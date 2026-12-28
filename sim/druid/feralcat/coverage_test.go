@@ -69,10 +69,7 @@ func catCoverageRequest(opener int32) *proto.RaidSimRequest {
 }
 
 func coverageRequest(bear bool, rotation *proto.APLRotation) *proto.RaidSimRequest {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 1613
 	player := &proto.Player{
 		Name: "Feral", Class: proto.Class_ClassDruid, Race: proto.Race_RaceNightElf,

@@ -163,19 +163,17 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 	}
 
 	if player.BonusStats != nil {
-		if player.BonusStats.Stats != nil {
-			character.bonusStats = stats.FromUnitStatsProto(player.BonusStats)
-		}
+		character.bonusStats = stats.FromUnitStatsProto(player.BonusStats)
 		if player.BonusStats.PseudoStats != nil {
 			ps := player.BonusStats.PseudoStats
-			character.bonusMHDps = ps[proto.PseudoStat_PseudoStatMainHandDps]
-			character.bonusOHDps = ps[proto.PseudoStat_PseudoStatOffHandDps]
-			character.bonusRangedDps = ps[proto.PseudoStat_PseudoStatRangedDps]
-			character.PseudoStats.BaseReducedCritTakenPercent = ps[proto.PseudoStat_PseudoStatReducedCritTakenPercent] / 100
+			character.bonusMHDps = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatMainHandDps)
+			character.bonusOHDps = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatOffHandDps)
+			character.bonusRangedDps = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatRangedDps)
+			character.PseudoStats.BaseReducedCritTakenPercent = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatReducedCritTakenPercent) / 100
 			character.PseudoStats.MHWeaponSkill = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatMainHandWeaponSkill)
 			character.PseudoStats.OHWeaponSkill = stats.PseudoStatValue(ps, proto.PseudoStat_PseudoStatOffHandWeaponSkill)
 			for school := stats.SchoolIndexArcane; school < stats.SchoolLen; school++ {
-				character.PseudoStats.SchoolBonusHitChance[school] = ps[SchoolHitPseudoStats[school]]
+				character.PseudoStats.SchoolBonusHitChance[school] = stats.PseudoStatValue(ps, SchoolHitPseudoStats[school])
 			}
 			character.PseudoStats.BonusMHDps += character.bonusMHDps
 			character.PseudoStats.BonusOHDps += character.bonusOHDps
@@ -578,7 +576,10 @@ func (character *Character) FillPlayerStats(playerStats *proto.PlayerStats) {
 		ApiVersion:  GetCurrentProtoVersion(),
 	}
 	playerStats.WeaponSkills = character.weaponSkillsProto()
-	playerStats.MeleeCritCap = character.meleeCritCapProto(playerStats.FinalStats.PseudoStats[proto.PseudoStat_PseudoStatMeleeCritPercent])
+	playerStats.MeleeCritCap = character.meleeCritCapProto(character.AutoAttacks.MHAuto())
+	if character.AutoAttacks.IsDualWielding {
+		playerStats.OffHandMeleeCritCap = character.meleeCritCapProto(character.AutoAttacks.OHAuto())
+	}
 	playerStats.MobTypeBonuses = character.mobTypeBonusesProto()
 	playerStats.AreaStats = character.Equipment.areaStatsProto()
 	playerStats.VersusEffects = character.versusEffectsProto()
@@ -722,11 +723,7 @@ func (character *Character) HasOH() bool {
 // Returns the ranged weapon if one is equipped, and null otherwise.
 func (character *Character) GetRangedWeapon() *Item {
 	weapon := character.Ranged()
-	if weapon.ID == 0 ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeIdol ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeLibram ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeTotem ||
-		weapon.RangedWeaponType == proto.RangedWeaponType_RangedWeaponTypeSigil {
+	if weapon.ID == 0 || weapon.isRelic() {
 		return nil
 	} else {
 		return weapon

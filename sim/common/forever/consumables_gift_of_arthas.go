@@ -34,9 +34,7 @@ func init() {
 			ProcChance: 0.3,
 			Outcome:    core.OutcomeLanded,
 			Callback:   core.CallbackOnSpellHitTaken,
-			Handler: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) {
-				procSpell.Cast(sim, spell.Unit)
-			},
+			Handler:    core.CastAtAttacker(procSpell),
 		})
 	})
 }

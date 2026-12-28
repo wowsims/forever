@@ -912,10 +912,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 571.77805
-  tps: 1919.88809
-  dtps: 350.92076
-  hps: 46.34764
+  dps: 568.90687
+  tps: 1911.16367
+  dtps: 352.60485
+  hps: 46.04236
  }
 }
 dps_results: {
@@ -1740,10 +1740,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-InfernalLasso-219345"
  value: {
-  dps: 576.97491
-  tps: 1934.50907
-  dtps: 355.13072
-  hps: 46.88625
+  dps: 567.65781
+  tps: 1904.93214
+  dtps: 358.26858
+  hps: 46.59792
  }
 }
 dps_results: {
@@ -2224,6 +2224,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 582.70423
+  tps: 1938.30281
+  dtps: 344.84795
+  hps: 44.71708
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-RageofMugamba-19577"
  value: {
   dps: 577.00098
@@ -2284,6 +2293,15 @@ dps_results: {
   tps: 1927.82873
   dtps: 352.90169
   hps: 49.69153
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 582.21982
+  tps: 1966.08297
+  dtps: 351.49308
+  hps: 47.42847
  }
 }
 dps_results: {
@@ -2433,10 +2451,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-SerpentbaneCrown-274609"
  value: {
-  dps: 546.35694
-  tps: 1833.73176
-  dtps: 357.57538
-  hps: 45.78681
+  dps: 545.34811
+  tps: 1828.58413
+  dtps: 358.10493
+  hps: 45.77597
  }
 }
 dps_results: {
@@ -2703,10 +2721,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Teebu'sBlazingLongsword-1728"
  value: {
-  dps: 570.10075
-  tps: 1893.07102
-  dtps: 342.89381
-  hps: 43.50931
+  dps: 571.90073
+  tps: 1901.64092
+  dtps: 343.19286
+  hps: 43.57653
  }
 }
 dps_results: {

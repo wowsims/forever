@@ -1,7 +1,6 @@
 import * as OtherInputs from '@features/settings/model/other_inputs';
 import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import type { SpecRotation } from '@sim/proto/spec_types';
@@ -16,7 +15,6 @@ export default defineSpec<Spec.SpecWarlock>({
 	spec: Spec.SpecWarlock,
 
 	className: 'warlock-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Warlock),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 
@@ -59,9 +57,7 @@ export default defineSpec<Spec.SpecWarlock>({
 
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: new Stats(),
-		statCaps: (() => {
-			return new Stats().withPseudoStat(PseudoStat.PseudoStatSpellHitPercent, 17);
-		})(),
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatSpellHitPercent]: 17 }),
 
 		// Default consumes settings.
 		consumables: Presets.DefaultConsumables,
@@ -105,15 +101,11 @@ export default defineSpec<Spec.SpecWarlock>({
 	// Buff and Debuff inputs to include/exclude, overriding the EP-based defaults.
 	includeBuffDebuffInputs: [],
 	excludeBuffDebuffInputs: [],
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [OtherInputs.InputDelay, OtherInputs.ChannelClipDelay, OtherInputs.DistanceFromTarget],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand, ItemSlot.ItemSlotTrinket1, ItemSlot.ItemSlotTrinket2],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [],

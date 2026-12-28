@@ -86,7 +86,7 @@ export function itemGrantedStats(item: Item): Set<Stat> {
 	return new Set([...own, ...versus, ...item.effectStats].map(asFilterStat));
 }
 
-// The gear stat filter counts Armor (No Mods) as Armor: it offers and matches it as Armor. Bonus Armor stays its own stat.
+// The gear stat filter counts unscaled armor as Armor: it offers and matches it as Armor. Bonus Armor stays its own stat.
 const asFilterStat = (stat: Stat): Stat => (stat === Stat.StatArmorNoMods ? Stat.StatArmor : stat);
 
 // The stats a stat array holds above zero, as the gear stat filter names them.

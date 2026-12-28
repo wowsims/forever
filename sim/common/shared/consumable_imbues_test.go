@@ -61,12 +61,7 @@ func newImbueSwapSim(t *testing.T, consumes *proto.ConsumesSpec, swap bool) (*co
 }
 
 func newImbueSwapSimOf(player *proto.Player) (*core.Simulation, *core.Character) {
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       imbueSwapRaid(player),
-		Encounter:  imbueSwapEncounter,
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(imbueSwapRaid(player), imbueSwapEncounter)
 	return sim, sim.Raid.Parties[0].Players[0].GetCharacter()
 }
 
@@ -321,12 +316,7 @@ func newImbuedSim(t *testing.T, player *proto.Player, consumableID, enchantID, p
 	player.Consumables = &proto.ConsumesSpec{MhImbueId: consumableID}
 	player.Rotation = &proto.APLRotation{}
 
-	sim := core.NewSim(&proto.RaidSimRequest{
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}},
-		Encounter:  &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 600},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 600})
 	return sim, sim.Raid.Parties[0].Players[0].(*testCaster)
 }
 

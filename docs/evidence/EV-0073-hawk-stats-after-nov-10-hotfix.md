@@ -8,8 +8,8 @@
 - Later count: the hawk's swing and the weapon part of the owner's attack power, §Count of the 2026-11-05 to 2026-11-16 reports;
   the attack power part of the swing, §Count of the 2026-12-04 reports
 
-The store lacks the row that scales a hawk, Hunter Guardian Hawk Pet Scaling 01 (1293586). So the swing is fitted to the
-logs.
+The row that scales a hawk, Hunter Guardian Hawk Pet Scaling 01 (1293586), states no amount for its attack power or swing.
+So the swing is fitted to the logs.
 
 | State                            | Sheet ranged attack power | Owner attack power in the log | Hawk attack power |
 | -------------------------------- | ------------------------- | ----------------------------- | ----------------- |

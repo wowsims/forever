@@ -662,6 +662,7 @@ message Target {
         bool suppress_dodge = 16; // Sunwell Radiance
         bool can_crush = 17; // Whether this enemy can land Crushing Blows. Defaults on for level 63 targets.
         bool bleed_immune = 21; // Whether bleeds fail to land on this enemy.
+        bool mounted = 24; // Whether this enemy rides a mount, for the attacks that deal more to a mounted target.
         SpellSchool spell_school = 13; // Allows elemental attacks.
         // The creature's class: ClassWarrior (the default when unset, no mana) or ClassPaladin (mana). The UI sets the
         // armor stat from it. The sim reads only whether the target has mana.

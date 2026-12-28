@@ -3,13 +3,14 @@
 - Claim: each weapon below procs at the rate its section gives, priced on the weapon base speed of each hit that rolls
   it; every rate is observed. Arcanite Champion reads half its carry-over rate of 1.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3003 and 3005), every report on disk whose gear
-  snapshots show a wearer of these weapons; 139 reports for them, 6,874 for the whole count. Each section lists its
+  snapshots show a wearer of these weapons; 110 reports for them, 6,874 for the whole count. Each section lists its
   reports, the 10 with the most procs where it has over 30
 - Game build: 1.60.1.70938 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
   dates them; each section gives its reports' builds. The reports are other players', so the hotfix each player ran is
   not recorded
 - Date: 2026-11-14 to 2026-12-19
 - Pull request: #1720
+- Later count: Teebu's Blazing Longsword, §Count of the 2026-11-05 to 2026-12-24 reports
 
 The game files state no rate for any of them. Each proc spell has no proc row, or its `ProcChance` column reads 101, as
 each override row's `Reason` says.
@@ -21,39 +22,41 @@ the window off its landed procs too, as the owner ruled on 2026-12-14 for a miss
 `landed_window.py` in `requests/forever-nonfinal-1219/analysis/missiles-a` and `missiles-b` in the log parser's folder
 reads it, and the sections give both windows.
 
-## Teebu's Blazing Longsword (item 1728, spell 1300753): 1.9, observed
+## Teebu's Blazing Longsword (item 1728, spell 1300753): 1.95, observed
 
-3,515 procs on 38,029 rolling hits, 25 wearers, 29 runs, in the main hand: all hits 1.912 [1.840, 1.980].
+- Count: §Count of the 2026-11-05 to 2026-12-24 reports
 
-- Observed: no lone-unit rate checks the rate. The proc's travel window passes 400 ms, on every proc ([-20, 891] ms) and
-  on its landed procs ([-20, 659] ms) alike.
-- One-hand white swings: 2.361 [1.375, 3.779], 17 procs on 149 lone units, 3 wearers (a Poisson interval: under 5
-  wearers), under 50 procs.
-- Specials: 2.085 [0.835, 2.451], 67 procs on 665 lone units, 16 wearers.
-- Dual-wield white swings, which set no rate: 0.853 [0.000, 1.724], 4 procs on 97 lone units, 14 wearers, under 50
+8,196 procs on 87,104 rolling hits, 28 wearers, 46 runs, in the main hand: all hits 1.947 [1.903, 1.992].
+
+- Rate: the sim takes the all-hits read, 1.95 (owner ruling, 2026-12-25). 40 of the 46 runs are dual wielders', whose
+  white swings take a hand label. With the hands split by damage, all hits read 1.913 [1.862, 1.969], which rounds to
+  1.9.
+- Observed: no lone-unit rate checks the rate, since the proc's travel window ends past 400 ms.
+- One-hand white swings: 2.108 [1.846, 2.565], 48 procs on 471 lone units, 4 wearers, under 50 procs.
+- Specials: 2.074 [1.807, 2.336], 167 procs on 1,666 lone units, 19 wearers. Cleave gives 97 of the procs, Heroic
+  Strike 32 and Revenge 28.
+- Dual-wield white swings, which set no rate: 0.676 [0.264, 1.505], 5 procs on 153 lone units, 15 wearers, under 50
   procs.
-- Travel time: the proc lands a median 233 ms after its hit, 98th percentile 881 ms, window [-20, 891] ms at 1,600 ms
-  isolation (38 isolated hits).
-- Dates: the reports that start before 2026-12-14 18:41 UTC read 1.965 [1.812, 2.098], 1,512 procs, 13 wearers. Those
-  after it read 1.874 [1.814, 1.933], 2,003 procs, 15 wearers.
+- Two-roll abilities, priced as one roll and left out of the rate: 3 procs on 13 lone units.
+- Travel time: the proc lands a median 185 ms after its hit, 98th percentile 943 ms, window [-20, 953] ms at 1,600 ms
+  isolation (94 isolated hits). A miss logs a median 268 ms before a landed bolt would (82 isolated misses against 771
+  landed bolts). Move each miss by that before crediting it.
+- Dates: the reports that start before 2026-12-14 18:41 UTC read 1.98, 1,816 procs, 13 wearers. Those after it read
+  1.94, 6,380 procs, 20 wearers.
 - Paladins: left out of the rate.
 - Swapped stretches: none.
-- Game build: 1.60.1.71139 in 1 report, 71309 in 1, 71346 in 12, 71427 in 12 and 71542 in 3.
+- Other runs left out: 6 that a second report logs too.
+- Game build: 1.60.1.71139 in 1 report, 71309 in 1, 71346 in 13, 71427 in 12, 71542 in 16 and 71619 in 3.
 
 | Class   | Wearers | Procs |   Hits |  PPM |
 | ------- | ------: | ----: | -----: | ---: |
-| Rogue   |      18 | 2,504 | 27,100 | 1.91 |
-| Warrior |       7 | 1,011 | 10,929 | 1.91 |
+| Rogue   |      19 | 5,397 | 57,111 | 1.96 |
+| Warrior |       9 | 2,799 | 29,993 | 1.93 |
 
-29 reports from 2026-12-01 to 2026-12-19, with their fights: 3QLGnNJMwxr6TX1R 47-49; 3TzXyZamdcPg2qVk 8, 10-51;
-4qZTnrvyLa9D87Fj 9-45; 7TyC91gFtBhWVR4m 2-7; 86A7wcLZVpWdtDqr 1-36; 8FyxwJXctYfGnbj3 1-3; 8Yh1gxM9GzbWNPBK 1-9;
-A9ybBfZzvwM4P76j 60-79, 81-84, 86-106, 108-116, 118-170; ApLDj4kYRwhd1JnF 4, 6-50, 52-62; DwjK4MnWg96LzfX8 13-14;
-GCyJV89dR1fcztX2 10-68; JQHLpjtgYwD8Z2T1 89-91, 93-97, 99-101, 104-106; Jt1HGdyhKqM9jzfc 19-76; Lp1kVCmqbnRJvHQf 87-118;
-NDyGazAWcr3RbfdT 1-19, 21-39, 41-42; RzHWKZ8PYFpXTwkJ 60-61; TRn3za4tAdrY1y6m 1-2, 4-49; Tfpx8JYkCPa4vtKF 48, 50-66,
-68-75, 77-110, 112; YHPbp6mdJz2ax7ZB 4-34, 36-75; fGBatpAzhXwMkZjF 47-48, 50-52, 54-56; jRPY9DCqpTXGnMzv 64-69;
-pLCVmMk3Q87gdZ9v 1-5; pjAQVPMKrhqvCxBt 4-9, 11-27, 29-48, 50-51, 53-54, 56-82; q2MxZB4jaRfVmA7g 9-11, 14-76;
-qHB4K68aZVtTPJ9b 1-11, 13-15; wFrK4bjqQhJRDckZ 8-49, 51-66; wXBv91LAF2tazmf8 64-83; xMQ2WGjLXh6wZBDy 8-38;
-xvcjd2KJykmqNgTM 27.
+46 reports from 2026-12-01 to 2026-12-24. The 10 with the most procs, with their fights: Fjr9ZMLHq2nmVw7Q 1-21, 23-62,
+64-69, 72-80, 82-100; C9VBDWMf4RH1jYZq 1-2, 4-12, 14-18, 20-30; ay64XkmwdbCYtFR3 1-9, 11-64; TRn3za4tAdrY1y6m 1-2,
+4-49; GJa6wLk2rfnYWNy1 1-28, 30-31, 33-60, 62-68; gQtAZLBfJ4WznwCj 1, 3-42, 44-63; 8g4LNZkaQtRrC9FG 6-35, 37-73;
+YHPbp6mdJz2ax7ZB 4-34, 36-75; JBV3TLQWR6nXbgdG 1, 3-52, 54-57; MYmaKZbxBNWHzRFt 2-53.
 
 ## Gutwrencher (item 5616, spell 1294426): 2.05, observed
 
@@ -250,3 +253,20 @@ read sits just under 1.075, the edge between 1.05 and 1.1.
 LtFV7H6d1nKhJWpD 1-18, 20-32; 8rPFMZWCvAjY1D2a 46-55, 58, 61-68, 72-76; nqVjdvbfDF9tLYxB 1, 3-15, 17-18, 20;
 Dfc7MCzwTakv12yR 3-7; RJ2jkHT6mz3C7dqt 5-6, 8-9, 11-12, 14-23, 26-27, 29-38, 40-46, 48-58, 60-63, 65-80, 82-83, 85-94,
 96-99, 101-107, 109, 111, 113-164, 166; X8JCGb3PWNtZ69xn 48-81, 84-87, 90-95, 97-98, 100-111.
+
+## Count of the 2026-11-05 to 2026-12-24 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every report on disk whose gear snapshots show
+  a wearer of the count's items; 13,117 reports for the count's 300 item effects, 46 of them for Teebu's Blazing
+  Longsword. The count also rewrites Claymore of Two Moons' rate in EV-0163
+- Game build: 1.60.1.70790 to 1.60.1.71619 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
+  dates them, and 71619 from 2026-12-22 22:02 UTC. The reports are other players', so the hotfix each player ran is not
+  recorded
+- Date: 2026-11-05 to 2026-12-24, with the wearer streams fetched up to 2026-12-25
+- Pull request: #1817
+
+Run EV-0136 §Second count of the 2026-11-05 to 2026-12-21 reports again with the same `analyze.py`, version 30. Call
+each rate measured or observed by that count's rules.
+
+The scripts are in `requests/forever-sweep-auto` in the log parser's folder. `runs/2026-12-25-1055/results.json` holds
+each item's count, matched on item and `effect_spell`.

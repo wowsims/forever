@@ -1513,6 +1513,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-Quel'Shalla,thePerfectDarkness-276786"
+ value: {
+  dps: 994.43579
+  tps: 784.83414
+  dtps: 8.14713
+  hps: 1.20024
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-RaggedJohn'sNeverendingCup-15873"
  value: {
   dps: 1132.89101
@@ -1537,6 +1546,15 @@ dps_results: {
   tps: 751.51091
   dtps: 8.36858
   hps: 0.88405
+ }
+}
+dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-RightTuskofUmbrinoth-280573"
+ value: {
+  dps: 1132.89101
+  tps: 899.02146
+  dtps: 7.60601
+  hps: 2.21322
  }
 }
 dps_results: {

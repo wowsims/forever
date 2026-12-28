@@ -16,6 +16,7 @@ import (
 	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/siml/lsp/jsonrpc"
+	"github.com/wowsims/forever/tools/modroot"
 )
 
 const executeGo = `package warrior
@@ -33,7 +34,7 @@ func (warrior *Warrior) registerExecute() {
 
 func warriorURI(t *testing.T, name string) string {
 	t.Helper()
-	root, err := moduleRoot()
+	root, err := modroot.Find()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +105,7 @@ func TestHoverSpellIDShapes(t *testing.T) {
 
 // An evidence or ruling id shows its file, in any file type, a Source string included.
 func TestHoverEvidenceAndRulingIDs(t *testing.T) {
-	root, err := moduleRoot()
+	root, err := modroot.Find()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -890,7 +891,7 @@ func register() {
 // The answers of a session that opens darkSacrificeGo and sends each message in turn, by request id.
 func rankSession(t *testing.T, rankLinks bool, msgs ...map[string]any) (string, map[string]rpcMessage) {
 	t.Helper()
-	root, err := moduleRoot()
+	root, err := modroot.Find()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1190,7 +1191,7 @@ func (paladin *Paladin) registerSeals() {
 // A chain read through a Ladder.Each callback parameter inside another call's argument, and an index
 // into the rows Refs answers.
 func TestHoverArgumentChainAndIndex(t *testing.T) {
-	root, err := moduleRoot()
+	root, err := modroot.Find()
 	if err != nil {
 		t.Fatal(err)
 	}

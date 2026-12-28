@@ -2,7 +2,6 @@ import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { ConsumesSpec, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { Rogue_Options as RogueOptions, Rogue_Rotation as RogueRotation } from '@generated/proto/rogue';
-import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultAPL from './apls/default.apl.json';
@@ -18,48 +17,13 @@ import SinisterPreRaidGear from './gear_sets/sinister/sinister_preraid.gear.json
 
 // Preset options for this spec.
 
-export const TALENTS_MUTILATE_ASN = {
-	name: 'Asn Muti',
-	data: SavedTalents.create({
-		talentsString: '00530311231251031-32030302020103-001',
-	}),
-};
-export const TALENTS_COMBAT_SS = {
-	name: 'Combat SS',
-	data: SavedTalents.create({
-		talentsString: '00530320201-3200132202012321551',
-	}),
-};
-export const TALENTS_COMBAT_BS = {
-	name: 'Combat BS',
-	data: SavedTalents.create({
-		talentsString: '005303002-3203030202012321351-005',
-	}),
-};
-export const TALENTS_SUB_NO_SLICE = {
-	name: 'Death Mark no Slice',
-	data: SavedTalents.create({
-		talentsString: '005320012-320002-025210231321101151',
-	}),
-};
-export const TALENTS_SUB_WITH_SLICE = {
-	name: 'Death Mark with Slice',
-	data: SavedTalents.create({
-		talentsString: '005303012-320001-025210231321101151',
-	}),
-};
-export const TALENTS_COMBAT_VENOM = {
-	name: 'Combat Venom',
-	data: SavedTalents.create({
-		talentsString: '00530320241001-320013220201232115',
-	}),
-};
-export const TALENTS_HEMO_SF = {
-	name: 'Hemo Seal Fate',
-	data: SavedTalents.create({
-		talentsString: '0053031121135102-02-0052030313210001',
-	}),
-};
+export const TALENTS_MUTILATE_ASN = PresetUtils.makePresetTalents('Asn Muti', '00530311231251031-32030302020103-001');
+export const TALENTS_COMBAT_SS = PresetUtils.makePresetTalents('Combat SS', '00530320201-3200132202012321551');
+export const TALENTS_COMBAT_BS = PresetUtils.makePresetTalents('Combat BS', '005303002-3203030202012321351-005');
+export const TALENTS_SUB_NO_SLICE = PresetUtils.makePresetTalents('Death Mark no Slice', '005320012-320002-025210231321101151');
+export const TALENTS_SUB_WITH_SLICE = PresetUtils.makePresetTalents('Death Mark with Slice', '005303012-320001-025210231321101151');
+export const TALENTS_COMBAT_VENOM = PresetUtils.makePresetTalents('Combat Venom', '00530320241001-320013220201232115');
+export const TALENTS_HEMO_SF = PresetUtils.makePresetTalents('Hemo Seal Fate', '0053031121135102-02-0052030313210001');
 
 export const DEFAULT_APL = PresetUtils.makePresetAPLRotation('Direct APL', DefaultAPL);
 

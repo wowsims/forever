@@ -108,7 +108,6 @@ export const inWaterConfig = (): BooleanPickerConfig<Encounter> => ({
 	label: i18n.t('settings_tab.encounter.in_water.label'),
 	layout: 'inline',
 	size: 'xs',
-	reverse: true,
 	storeField: 'encounter:*',
 	getValue: (subject: Encounter) => subject.getInWater(),
 	setValue: (subject: Encounter, newValue: boolean) => {

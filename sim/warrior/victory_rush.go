@@ -18,9 +18,7 @@ var victoriousStateRank = spellData.VictoriousState.Highest()
 func (warrior *Warrior) registerVictoryRush() {
 	victoriousAura := warrior.RegisterAura(spelldata.AuraConfig(victoriousRank))
 	warrior.MakeProcTriggerAura(spelldata.ProcTrigger(&warrior.Character, victoriousStateRank,
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			victoriousAura.Activate(sim)
-		}))
+		core.ActivateAura(victoriousAura)))
 
 	config := spelldata.SpellConfig(&warrior.Unit, victoryRushRank, spelldata.Melee(core.ProcMaskMeleeMHSpecial))
 

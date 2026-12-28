@@ -17,7 +17,6 @@ var QuestRewardLinks = map[int32][]int32{
 	270126: {4132},         // Conqueror's Pendant
 	277559: {97271},        // Shen'dralar Relic
 	280696: {79442, 96016}, // Elementalist's Guard
-	287076: {8282},         // Noggle's Razorblade
 }
 
 // Names for quests QuestRewardLinks names that QuestieDB has no row for, or a row with no name, as quest id to name.

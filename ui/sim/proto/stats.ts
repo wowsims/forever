@@ -1,6 +1,6 @@
 import { StatCapConfig, StatCapType, StatWeightsResult, UIStat as UnitStatProto } from '@generated/proto/api';
 import { Class, PseudoStat, Stat, UnitStats } from '@generated/proto/common';
-import { translatePseudoStat, translateStat } from '@i18n/localization';
+import { translateGivenStat, translatePseudoStat, translateStat } from '@i18n/localization';
 import type { JsonValue } from '@protobuf-ts/runtime';
 
 import * as Mechanics from '../constants/mechanics';
@@ -966,7 +966,7 @@ export const unitStatAmounts = (unitStats: UnitStats | undefined): Array<StatAmo
 	return [
 		...Object.entries(statMapOf(unitStats)).map(([key, value]) => {
 			const stat = Number(key) as Stat;
-			return { key: `stat-${stat}`, stat, name: translateStat(stat), amount: signedStatAmount(stat, value) };
+			return { key: `stat-${stat}`, stat, name: translateGivenStat(stat), amount: signedStatAmount(stat, value) };
 		}),
 		...channels,
 		...[...percents].map(([pseudoStat, value]) => ({

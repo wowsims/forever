@@ -50,6 +50,12 @@ export class WorkerInterface {
 				if (runtimeStopped()) throw new Error(`The sim runtime stopped while answering ${msg}.`);
 				this.postMessage({ msg, id, outputData });
 			} catch (error) {
+				// A trap or a stack overflow leaves the runtime unusable. Rethrown, it reaches the page as one between
+				// messages does.
+				if (error instanceof WebAssembly.RuntimeError || error instanceof RangeError) {
+					reportError(error);
+					return;
+				}
 				const errorMessage = error instanceof Error ? error.message : String(error);
 				console.error(errorMessage);
 				this.postMessage({ msg, id, outputData: new Uint8Array(), error: errorMessage, stopped: runtimeStopped() });

@@ -89,9 +89,7 @@ func (rogue *Rogue) registerPoisonProc(consumable core.Consumable, chance float6
 		DPM: rogue.NewDynamicLegacyProcForTempEnchant(consumable.TemporaryEnchant.EffectID, 0, func(core.ProcMask) float64 {
 			return chance
 		}),
-		Handler: func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			poison.Cast(sim, result.Target)
-		},
+		Handler: core.CastAtTarget(poison),
 	})
 }
 
