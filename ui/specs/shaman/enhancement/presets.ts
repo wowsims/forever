@@ -1,30 +1,27 @@
 import * as PresetUtils from '@app/preset_utils';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultsJson from './defaults.siml';
+import PreRaidGearJson from './gear_sets/pre_raid.gear.siml';
 
 // The spec's defaults, from defaults.siml.
 export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecEnhancementShaman, DefaultsJson);
 
 export const ROTATION_PRESET_DEFAULT = PresetUtils.makePresetAPLRotation('Default', DefaultsJson.player.rotation);
 
-export const DefaultGear = PresetUtils.makePresetGear('Default', DefaultsJson.player.equipment);
+export const Phase1BisGear = PresetUtils.makePresetGear('Phase 1 BiS', DefaultsJson.player.equipment);
 
-export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecEnhancementShaman, DefaultsJson, { gear: DefaultGear });
+export const PreRaidGear = PresetUtils.makePresetGear('Pre-Raid BiS', PreRaidGearJson);
 
-export const StandardTalents = {
-	name: 'Standard',
-	data: SavedTalents.create({
-		talentsString: DefaultsJson.player.talentsString,
-	}),
-};
+export const DefaultBuild = PresetUtils.makePresetBuildFromSiml('Default', Spec.SpecEnhancementShaman, DefaultsJson, { gear: Phase1BisGear });
 
-// Measured on the Default build over a three minute fight. The gear sits at the 8% melee hit cap, where more hit adds
-// only spell hit, so hit is measured with 40 hit rating taken off, for its value below the cap.
-export const PreBiSEpWeights = PresetUtils.makePresetEpWeights(
-	'Pre-BiS',
+export const StandardTalents = PresetUtils.makePresetTalents('Standard', DefaultsJson.player.talentsString);
+
+// Measured over a three minute fight on a pre-raid set at the 8% melee hit cap, where more hit adds only spell hit, so
+// hit is measured with 40 hit rating taken off, for its value below the cap.
+export const PreRaidEpWeights = PresetUtils.makePresetEpWeights(
+	'Pre-Raid BiS',
 	Stats.fromMap(
 		{
 			[Stat.StatStrength]: 2.2,

@@ -161,7 +161,7 @@ func consumableAura(character *core.Character, consumable core.Consumable, buff 
 	}
 
 	aura := character.GetOrRegisterAura(config)
-	if consumable.Type != proto.ConsumableType_ConsumableTypeElixir && !scroll && !consumable.CountsWithElixirs {
+	if !countsWithElixirs(consumable) {
 		spelldata.ParseEffects(character, aura, buff)
 		return aura
 	}
@@ -171,6 +171,17 @@ func consumableAura(character *core.Character, consumable core.Consumable, buff 
 	}
 	spelldata.ParseEffects(character, aura, buff, spelldata.SkipEffects(crit...), spelldata.ExclusivePerStat(core.ElixirStatCategory))
 	return aura
+}
+
+// Whether each stat the consumable grants counts only at the strongest elixir's or scroll's amount (R-0054).
+func countsWithElixirs(consumable core.Consumable) bool {
+	switch consumable.Type {
+	case proto.ConsumableType_ConsumableTypeElixir:
+		return true
+	case proto.ConsumableType_ConsumableTypeScroll:
+		return !consumable.StacksWithElixirs
+	}
+	return consumable.CountsWithElixirs
 }
 
 // Whether the consumable's spells put a crit chance on the user.

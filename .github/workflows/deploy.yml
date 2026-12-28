@@ -24,6 +24,9 @@ jobs:
             site-artifact: true
             wasm-opt: true
             icons: true
+            sentry-environment: production
+        secrets:
+            SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
 
     # restore-keys pick the newest Go cache of each job, so the older ones only take space.
     prune-go-caches:

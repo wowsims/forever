@@ -1,11 +1,12 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
+import { RaidBuffs } from '@generated/proto/buffs';
 import { ConsumesSpec, Profession, Race, UnitReference_Type } from '@generated/proto/common';
 import { FeralBearDruid_Options as DruidOptions } from '@generated/proto/druid';
-import { SavedTalents } from '@generated/proto/ui';
-import { ONYXIA_HEALING_MODEL, RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
+import { RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
-import { onyxiaEncounterProto } from '@sim/raid/onyxia';
+import { onyxiaPresetEncounter } from '@sim/raid/onyxia';
+import { umbrinothPresetEncounter } from '@sim/raid/umbrinoth';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
 import { HybridEp } from '../feral_ep';
@@ -17,11 +18,12 @@ import HybridGearSet from './gear_sets/hybrid.gear.siml';
 export const ROTATION_ADAPTIVE = PresetUtils.makePresetAPLRotation('Adaptive Bear', AdaptiveApl);
 export const ROTATION_SIMPLIFIED = PresetUtils.makePresetAPLRotation('Simplified Bear', SimplifiedApl);
 
-export const BearTalents = PresetUtils.makePresetTalents('Bear', SavedTalents.create({ talentsString: '-51230302123112125511-055' }));
-export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', SavedTalents.create({ talentsString: '050012-50230302123110125011-055' }));
+export const BearTalents = PresetUtils.makePresetTalents('Bear', '-51230302123112125511-055');
+export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', '050012-50230302123110125011-055');
 
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
-export const OnyxiaEncounter = PresetUtils.makePresetEncounter('Onyxia - P1', onyxiaEncounterProto(), ONYXIA_HEALING_MODEL);
+export const UmbrinothEncounter = umbrinothPresetEncounter();
+export const OnyxiaEncounter = onyxiaPresetEncounter();
 
 export const DefaultEp = PreBisProgressionEp;
 export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Pre-BiS Progression', DefaultEp);
@@ -68,7 +70,23 @@ export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
 	tooltip: 'Shared Hybrid gear for this role, with Unyielding Maul with Weapon Recovery and Idol of Brutality equipped before the pull.',
 });
 
-export const DefaultBuild = PresetUtils.makePresetBuild('Default', {
+export const DefaultRaidBuffs = RaidBuffs.create({
+	arcaneIntellect: true,
+	prayerOfSpirit: true,
+	markOfTheWild: true,
+	powerWordFortitude: true,
+	shadowProtection: true,
+	fireResistanceAura: true,
+	strengthOfEarthTotem: 1,
+	graceOfAirTotem: 1,
+	windfuryTotem: true,
+	battleShout: 1,
+});
+
+export const DefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', {
 	gear: BearGear,
 	talents: BearTalents,
+	rotation: ROTATION_ADAPTIVE,
+	encounter: UmbrinothEncounter,
+	settings: { name: 'Umbrinoth', raidBuffs: DefaultRaidBuffs },
 });

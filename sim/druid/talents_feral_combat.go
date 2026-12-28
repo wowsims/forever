@@ -11,25 +11,18 @@ import (
 // Form and the bear forms (forms.go), Ferocious Bite reads Predatory Discipline, AddRaidBuffs
 // publishes Leader of the Pack, and the melee specials read Rend and Tear when they deal damage.
 func (druid *Druid) registerFeralCombatTalents() {
-	druid.applyFerocity()
+	spelldata.ParseStatic(&druid.Character, spellData.Ferocity.Rank(druid.Talents.Ferocity))
 	druid.applyFeralSwiftness()
-	druid.applyFeralInstinct()
-	druid.applyBrutalImpact()
+	druid.parseOnFeralForms(druid.Talents.FeralInstinct, spellData.FeralInstinct)
+	spelldata.ParseStatic(&druid.Character, spellData.BrutalImpact.Rank(druid.Talents.BrutalImpact))
 	druid.applyThickHide()
-	druid.applyShreddingAttacks()
-	druid.applySavageFury()
-	druid.applySharpenedClaws()
+	spelldata.ParseStatic(&druid.Character, spellData.ShreddingAttacks.Rank(druid.Talents.ShreddingAttacks))
+	spelldata.ParseStatic(&druid.Character, spellData.SavageFury.Rank(druid.Talents.SavageFury))
+	druid.parseOnFeralForms(druid.Talents.SharpenedClaws, spellData.SharpenedClaws)
 	druid.applyPredatoryStrikes()
 	druid.applyBloodFrenzy()
-	druid.applyNaturalInstinct()
+	spelldata.ParseStatic(&druid.Character, spellData.NaturalInstinct.Rank(druid.Talents.NaturalInstinct))
 	druid.applyNaturalReaction()
-}
-
-func (druid *Druid) parseTalent(rank int32, ladder spelldata.Ladder) {
-	if rank == 0 {
-		return
-	}
-	spelldata.ParseStatic(&druid.Character, ladder.Rank(rank))
 }
 
 func (druid *Druid) parseOnFeralForms(rank int32, ladder spelldata.Ladder) {
@@ -42,18 +35,6 @@ func (druid *Druid) parseOnFeralForms(rank int32, ladder spelldata.Ladder) {
 			spelldata.ParseEffects(&druid.Character, aura, row)
 		}
 	}
-}
-
-func (druid *Druid) applyFerocity() {
-	druid.parseTalent(druid.Talents.Ferocity, spellData.Ferocity)
-}
-
-func (druid *Druid) applyFeralInstinct() {
-	druid.parseOnFeralForms(druid.Talents.FeralInstinct, spellData.FeralInstinct)
-}
-
-func (druid *Druid) applyBrutalImpact() {
-	druid.parseTalent(druid.Talents.BrutalImpact, spellData.BrutalImpact)
 }
 
 func (druid *Druid) applyThickHide() {
@@ -85,18 +66,10 @@ func (druid *Druid) applyThickHide() {
 }
 
 func (druid *Druid) applyFeralSwiftness() {
-	druid.parseTalent(druid.Talents.FeralSwiftness, spellData.FeralSwiftness)
+	spelldata.ParseStatic(&druid.Character, spellData.FeralSwiftness.Rank(druid.Talents.FeralSwiftness))
 	if druid.Talents.FeralSwiftness > 0 && druid.CatFormAura != nil {
 		druid.CatFormAura.NewPassiveMovementSpeedEffect(spellData.FeralSwiftness.EffectAt(2).FractionAt(druid.Talents.FeralSwiftness))
 	}
-}
-
-func (druid *Druid) applySharpenedClaws() {
-	druid.parseOnFeralForms(druid.Talents.SharpenedClaws, spellData.SharpenedClaws)
-}
-
-func (druid *Druid) applyShreddingAttacks() {
-	druid.parseTalent(druid.Talents.ShreddingAttacks, spellData.ShreddingAttacks)
 }
 
 func (druid *Druid) applyPredatoryStrikes() {
@@ -110,14 +83,6 @@ func (druid *Druid) applyPredatoryStrikes() {
 			aura.AttachStatBuff(stats.AttackPower, ap)
 		}
 	}
-}
-
-func (druid *Druid) applySavageFury() {
-	druid.parseTalent(druid.Talents.SavageFury, spellData.SavageFury)
-}
-
-func (druid *Druid) applyNaturalInstinct() {
-	druid.parseTalent(druid.Talents.NaturalInstinct, spellData.NaturalInstinct)
 }
 
 func (druid *Druid) applyBloodFrenzy() {
@@ -151,7 +116,7 @@ func (druid *Druid) applyBloodFrenzy() {
 }
 
 func (druid *Druid) applyNaturalReaction() {
-	druid.parseTalent(druid.Talents.NaturalReaction, spellData.NaturalReaction)
+	spelldata.ParseStatic(&druid.Character, spellData.NaturalReaction.Rank(druid.Talents.NaturalReaction))
 	if druid.Talents.NaturalReaction == 0 {
 		return
 	}

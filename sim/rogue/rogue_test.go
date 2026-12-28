@@ -25,15 +25,10 @@ func TestBookRanksBesideTrainerRanks(t *testing.T) {
 		player := core.WithSpec(&proto.Player{
 			Class:     proto.Class_ClassRogue,
 			Race:      proto.Race_RaceHuman,
-			Equipment: core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+			Equipment: core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 			Rotation:  &proto.APLRotation{},
 		}, DefaultOptions)
-		sim := core.NewSim(&proto.RaidSimRequest{
-			Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-			Encounter:  core.MakeSingleTargetEncounter(0),
-			SimOptions: &proto.SimOptions{RandomSeed: 1},
-		}, simsignals.CreateSignals())
-		sim.Reset()
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 		rogue := sim.Raid.Parties[0].Players[0].(*Rogue)
 		rogue.CurrentTarget.PseudoStats.BaseDodgeChance = 0
 		rogue.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
@@ -91,7 +86,7 @@ func TestRogue(t *testing.T) {
 			Class:         proto.Class_ClassRogue,
 			Race:          proto.Race_RaceHuman,
 			OtherRaces:    []proto.Race{proto.Race_RaceOrc},
-			GearSet:       core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti"),
+			GearSet:       core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti"),
 			OtherGearSets: []core.GearSetCombo{
 				//core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "p1"),
 			},
@@ -164,23 +159,14 @@ func newTwoTargetSim(talents string) (*core.Simulation, *Rogue) {
 		Spec:          DefaultOptions,
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  encounter,
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
 	return sim, sim.Raid.Parties[0].Players[0].(*Rogue)
 }
 
 // Runs the sim for wait and strictly past one spell batch after it, so every deferred proc due in it has
 // fired whatever the order of actions at the same time.
 func stepPastBatch(sim *core.Simulation, wait time.Duration) {
-	at := sim.CurrentTime + wait + core.SpellBatchWindow
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: at + 1, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime <= at {
-		sim.Step()
-	}
+	core.StepTo(sim, sim.CurrentTime+wait+core.SpellBatchWindow+1)
 }
 
 // Remorseless Attacks hears the killing blow: a credited kill gives Sinister Strike the crit of the
@@ -269,20 +255,15 @@ func newTankSim(t *testing.T, talents string) (*core.Simulation, *Rogue, []*core
 		Name:          "Tank",
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
-		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		TalentsString: talents,
 		Spec:          DefaultOptions,
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid: core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter: &proto.Encounter{
-			Duration: core.LongDuration,
-			Targets:  []*proto.Target{core.NewDefaultTarget(), core.NewDefaultTarget()},
-		},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), &proto.Encounter{
+		Duration: core.LongDuration,
+		Targets:  []*proto.Target{core.NewDefaultTarget(), core.NewDefaultTarget()},
+	})
 
 	return sim, sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue(), sim.Encounter.AllTargetUnits
 }
@@ -302,11 +283,8 @@ func waitForGCD(t *testing.T, sim *core.Simulation, rogue *Rogue) {
 func stepPast(t *testing.T, sim *core.Simulation, d time.Duration) {
 	t.Helper()
 	until := sim.CurrentTime + d
-	sim.AddPendingAction(&core.PendingAction{NextActionAt: until + 1, OnAction: func(*core.Simulation) {}})
-	for sim.CurrentTime <= until {
-		if sim.Step() {
-			t.Fatalf("the sim ended before %v", until)
-		}
+	if !core.StepTo(sim, until+1) {
+		t.Fatalf("the sim ended before %v", until)
 	}
 }
 
@@ -617,17 +595,12 @@ func TestShankRollsTheOffHandPoison(t *testing.T) {
 		Name:        "Rogue",
 		Race:        proto.Race_RaceHuman,
 		Class:       proto.Class_ClassRogue,
-		Equipment:   core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:   core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		Consumables: &proto.ConsumesSpec{OhWeaponImbueId: 8985}, // Deadly Poison IV
 		Spec:        DefaultOptions,
 		Rotation:    &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}})
 	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
 	target := sim.Encounter.AllTargetUnits[0]
 	if rogue.DeadlyPoison == nil {
@@ -654,7 +627,7 @@ func TestShankRollsTheOffHandPoison(t *testing.T) {
 // Mutilate, whose off-hand strike adds no roll. A landed off-hand white swing never rolls it.
 func TestShankRollsWindfuryTotem(t *testing.T) {
 	// Hand of Justice's extra attack is a main-hand swing, which rolls the totem, so it comes off.
-	equipment := core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet
+	equipment := core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet
 	for i, item := range equipment.Items {
 		if item.Id == 11815 {
 			equipment.Items[i] = &proto.ItemSpec{}
@@ -669,12 +642,7 @@ func TestShankRollsWindfuryTotem(t *testing.T) {
 		Spec:          DefaultOptions,
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}),
-		Encounter:  &proto.Encounter{Duration: 1800, Targets: []*proto.Target{core.NewDefaultTarget()}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{WindfuryTotem: true}, &proto.Debuffs{}), &proto.Encounter{Duration: 1800, Targets: []*proto.Target{core.NewDefaultTarget()}})
 	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
 	target := sim.Encounter.AllTargetUnits[0]
 	windfury := rogue.GetSpell(core.ActionID{SpellID: 10610})
@@ -702,12 +670,8 @@ func TestShankRollsWindfuryTotem(t *testing.T) {
 		hitsBefore, landedBefore := hits(), landed()
 		for range casts {
 			spell.SkipCastAndApplyEffects(sim, target)
-			next := sim.CurrentTime + 200*time.Millisecond
-			sim.AddPendingAction(&core.PendingAction{NextActionAt: next, OnAction: func(*core.Simulation) {}})
-			for sim.CurrentTime < next {
-				if sim.Step() {
-					t.Fatal("the sim ended between casts")
-				}
+			if !core.StepTo(sim, sim.CurrentTime+200*time.Millisecond) {
+				t.Fatal("the sim ended between casts")
 			}
 		}
 		n := landed() - landedBefore
@@ -748,18 +712,13 @@ func TestShankPutsVenomUpBeforeItsPoisonProcs(t *testing.T) {
 		Name:          "Rogue",
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
-		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		TalentsString: venomFlashOfSteelTalents,
 		Consumables:   &proto.ConsumesSpec{OhWeaponImbueId: 8928}, // Instant Poison VI
 		Spec:          DefaultOptions,
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}})
 	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
 	target := sim.Encounter.AllTargetUnits[0]
 	if rogue.InstantPoison == nil {
@@ -801,10 +760,7 @@ func TestShankPutsVenomUpBeforeItsPoisonProcs(t *testing.T) {
 // Mutilate's strikes take the poison bonus from the target's poisons at the cast. On a clean target, a Deadly Poison
 // either strike puts up raises neither strike. On a target poisoned before the cast, both strikes take the bonus.
 func TestMutilateTakesThePoisonBonusFromThePoisonsAtTheCast(t *testing.T) {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 2632 // Curved Dagger
 	items[proto.ItemSlot_ItemSlotOffHand].Id = 18392 // Distracting Dagger
 	player := &proto.Player{
@@ -817,12 +773,7 @@ func TestMutilateTakesThePoisonBonusFromThePoisonsAtTheCast(t *testing.T) {
 		Spec:          DefaultOptions,
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}})
 	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
 	target := sim.Encounter.AllTargetUnits[0]
 	if rogue.Mutilate == nil || rogue.DeadlyPoison == nil {
@@ -924,17 +875,12 @@ func TestColdBloodCritsBothMutilateStrikes(t *testing.T) {
 		Name:          "Rogue",
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
-		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		TalentsString: "00530311231251031-32030302020103-001",
 		Spec:          DefaultOptions,
 		Rotation:      &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), &proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget()}})
 	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
 	target := sim.Encounter.AllTargetUnits[0]
 	if rogue.Mutilate == nil || rogue.ColdBlood == nil {
@@ -1099,10 +1045,7 @@ func newRogueWearing(t *testing.T, worn map[proto.ItemSlot]int32) (*core.Simulat
 // The same rogue with the consumables, in a fight of the duration in seconds.
 func newRogueWearingWith(t *testing.T, worn map[proto.ItemSlot]int32, consumes *proto.ConsumesSpec, duration float64) (*core.Simulation, *Rogue, *core.Unit) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	for slot, id := range worn {
 		items[slot].Id = id
 	}
@@ -1115,12 +1058,7 @@ func newRogueWearingWith(t *testing.T, worn map[proto.ItemSlot]int32, consumes *
 		Spec:        DefaultOptions,
 		Rotation:    &proto.APLRotation{},
 	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  &proto.Encounter{Duration: duration, Targets: []*proto.Target{core.NewDefaultTarget()}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), &proto.Encounter{Duration: duration, Targets: []*proto.Target{core.NewDefaultTarget()}})
 	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
 	target := sim.Encounter.AllTargetUnits[0]
 	rogue.AutoAttacks.CancelAutoSwing(sim)
@@ -1315,22 +1253,17 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 		Name:          "Rogue",
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
-		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		TalentsString: "00530320201-3200132202012321551",
 		Spec:          DefaultOptions,
 		Rotation:      &proto.APLRotation{},
 	}
 	unarmored := core.FreshDefaultTargetConfig()
 	unarmored.Stats = stats.Stats{}.ToProtoArray()
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  &proto.Encounter{Duration: 1800, Targets: []*proto.Target{core.NewDefaultTarget(), unarmored}},
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), &proto.Encounter{Duration: 1800, Targets: []*proto.Target{core.NewDefaultTarget(), unarmored}})
 	rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
 	first, second := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargetUnits[1]
-	copied := rogue.GetSpell(core.ActionID{SpellID: 22482})
+	copied := rogue.GetSpell(core.ActionID{SpellID: 1230700})
 	if rogue.BladeFlurryAura == nil || copied == nil || rogue.SinisterStrike == nil {
 		t.Fatal("the rogue lacks Blade Flurry, its copy or Sinister Strike")
 	}
@@ -1362,7 +1295,7 @@ func TestPoisedReturnsWhenEnergyRefillsBeforeThePull(t *testing.T) {
 	player := &proto.Player{
 		Race:          proto.Race_RaceHuman,
 		Class:         proto.Class_ClassRogue,
-		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets", "muti").GearSet,
+		Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
 		TalentsString: "00530320201-3200132202012321551",
 		Spec:          DefaultOptions,
 		Rotation: &proto.APLRotation{PrepullActions: []*proto.APLPrepullAction{{

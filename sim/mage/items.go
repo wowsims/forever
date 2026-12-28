@@ -3,7 +3,6 @@ package mage
 import (
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/core/stats"
 )
@@ -63,17 +62,11 @@ var ItemSetFrostfireRegalia = core.NewItemSet(core.ItemSet{
 				return aura.AttachProcTrigger(consume)
 			})
 
-			// PROC_FLAG_DEAL_HARMFUL_SPELL decodes to the cast, which names no target. The debuff goes
-			// on the one a damage spell landed on, the tooltip's "your damage spells".
 			trigger := spelldata.ProcTrigger(character, frostfireVulnerability,
 				func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 					debuffs.Get(result.Target).Activate(sim)
 				})
 			trigger.Name = "Frostfire Regalia - 6PC"
-			trigger.Callback = core.CallbackOnSpellHitDealt
-			trigger.Outcome = core.OutcomeLanded
-			trigger.RequireDamageDealt = false
-			trigger.RequireDamageComponent = true
 
 			setBonusAura.AttachProcTrigger(trigger)
 		},
@@ -122,14 +115,8 @@ var ItemSetFrostfireRegalia = core.NewItemSet(core.ItemSet{
 			// It listens to landed damage spells for the consume's reason, so the hit that procs it
 			// keeps its threat and the next one loses it.
 			trigger := spelldata.ProcTrigger(character, frostfireNotThere,
-				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-					buff.Activate(sim)
-				})
+				core.ActivateAura(buff))
 			trigger.Name = "Frostfire Regalia - 8PC"
-			trigger.Callback = core.CallbackOnSpellHitDealt
-			trigger.Outcome = core.OutcomeLanded
-			trigger.RequireDamageDealt = false
-			trigger.RequireDamageComponent = true
 
 			setBonusAura.AttachProcTrigger(trigger)
 		},
@@ -146,16 +133,9 @@ var (
 
 // Tier 1
 var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
-	ID:   2098,
-	Name: "Manaflare Regalia",
-	Slots: []proto.ItemSlot{
-		proto.ItemSlot_ItemSlotHead,
-		proto.ItemSlot_ItemSlotShoulder,
-		proto.ItemSlot_ItemSlotChest,
-		proto.ItemSlot_ItemSlotHands,
-		proto.ItemSlot_ItemSlotLegs,
-		proto.ItemSlot_ItemSlotFeet,
-	},
+	ID:    2098,
+	Name:  "Manaflare Regalia",
+	Slots: shared.SixPieceSlots,
 	Bonuses: map[int32]core.ApplySetBonus{
 		2: shared.ParsedSetBonus(manaflareHit),
 		3: shared.ParsedSetBonus(manaflareCounterspell),
@@ -171,7 +151,7 @@ var ItemSetManaflareRegalia = core.NewItemSet(core.ItemSet{
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			mage := agent.(MageAgent).GetMage()
 			spelldata.ParseEffects(&mage.Character, setBonusAura, manaflareFiveSet, spelldata.Effects(1, 2))
-			mage.manaflareAura = setBonusAura
+			mage.manaflareAura = setBonusAura.ExposeToAPL(manaflareFiveSet.ID)
 		},
 	},
 })
@@ -185,15 +165,9 @@ var ItemSetIllusionistsAttire = core.NewItemSet(core.ItemSet{
 	Name: "Illusionist's Attire",
 	ID:   482,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, illusionistSpellDamage)
-		},
+		2: shared.ParsedSetBonus(illusionistSpellDamage),
 		3: shared.ParsedSetBonus(spelldata.MustFind(24489)), // Decreases the mana cost of Arcane Intellect and Arcane Brilliance by 5%.
-		5: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, illusionistFlamestrike)
-		},
+		5: shared.ParsedSetBonus(illusionistFlamestrike),
 	},
 })
 
@@ -210,21 +184,16 @@ var ItemSetEnigmaVestments = core.NewItemSet(core.ItemSet{
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			mage := agent.(MageAgent).GetMage()
 
-			answer := mage.RegisterAura(spelldata.AuraConfig(enigmaAnswer))
-			spelldata.ParseEffects(&mage.Character, answer, enigmaAnswer)
+			answer := spelldata.RegisterBuff(&mage.Character, enigmaAnswer)
 
-			// The spell fires on every harmful spell, which decodes to the cast. Its tooltip names
-			// a resisted spell, an outcome the mask has no bit for and one only the hit knows. A
-			// resisted spell deals nothing, so the listener does not ask for damage.
+			// The tooltip names a resisted spell, an outcome the mask has no bit for.
 			trigger := spelldata.ProcTrigger(&mage.Character, enigmaResistProc,
 				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
 					answer.Activate(sim)
 					answer.AddStack(sim)
 				})
 			trigger.Name = "Enigma Vestments - 5PC"
-			trigger.Callback = core.CallbackOnSpellHitDealt
 			trigger.Outcome = core.OutcomeMiss
-			trigger.RequireDamageDealt = false
 
 			setBonusAura.AttachProcTrigger(trigger)
 		},
@@ -242,18 +211,9 @@ var ItemSetArcanistRegalia = core.NewItemSet(core.ItemSet{
 	Name: "Arcanist Regalia",
 	ID:   201,
 	Bonuses: map[int32]core.ApplySetBonus{
-		3: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, arcanistSpellDamage)
-		},
-		5: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, arcanistPiercing)
-		},
-		8: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, arcanistThreat)
-		},
+		3: shared.ParsedSetBonus(arcanistSpellDamage),
+		5: shared.ParsedSetBonus(arcanistPiercing),
+		8: shared.ParsedSetBonus(arcanistThreat),
 	},
 })
 
@@ -279,8 +239,7 @@ var ItemSetNetherwindRegalia = core.NewItemSet(core.ItemSet{
 			// The spells the buff makes instant, which are also the ones whose cast uses it.
 			instant := netherwindFocusBuff.EffectN(1).ClassFlags
 
-			buff := mage.RegisterAura(spelldata.AuraConfig(netherwindFocusBuff))
-			spelldata.ParseEffects(&mage.Character, buff, netherwindFocusBuff)
+			buff := spelldata.RegisterBuff(&mage.Character, netherwindFocusBuff)
 
 			buff.AttachProcTrigger(core.ProcTrigger{
 				Name:               "Netherwind Focus - Consume",
@@ -297,10 +256,12 @@ var ItemSetNetherwindRegalia = core.NewItemSet(core.ItemSet{
 			// TODO: the game files state a 10 s cooldown beside no proc cooldown; whether it gates the
 			// proc waits on a log.
 			trigger := spelldata.ProcTrigger(&mage.Character, netherwindFocusProc,
-				func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-					buff.Activate(sim)
-				})
+				core.ActivateAura(buff))
 			trigger.Name = "Netherwind Regalia - 8PC"
+			// TODO: Ingame test needed -- whether the bonus rolls on the cast, as here, or on the landing
+			// its harmful-spell mask decodes to.
+			trigger.Callback = core.CallbackOnCastComplete
+			trigger.Outcome = core.OutcomeEmpty
 			trigger.ExtraCondition = func(_ *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 				return spellData.ArcaneMissiles.Contains(spell) || spellData.Fireball.Contains(spell) ||
 					spellData.Frostbolt.Contains(spell)
@@ -321,10 +282,6 @@ var ItemSetZanzilsConcentration = core.NewItemSet(core.ItemSet{
 	Name: "Zanzil's Concentration",
 	ID:   462,
 	Bonuses: map[int32]core.ApplySetBonus{
-		2: func(agent core.Agent, setBonusAura *core.Aura) {
-			mage := agent.(MageAgent).GetMage()
-			spelldata.ParseEffects(&mage.Character, setBonusAura, zanzilSpellHit)
-			spelldata.ParseEffects(&mage.Character, setBonusAura, zanzilSpellDamage)
-		},
+		2: shared.ParsedSetBonus(zanzilSpellHit, zanzilSpellDamage),
 	},
 })

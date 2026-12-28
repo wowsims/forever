@@ -157,10 +157,7 @@ func runCat(t *testing.T, request *proto.RaidSimRequest) *proto.UnitMetrics {
 }
 
 func catPowershiftRequest(talents string, rotation *proto.APLRotation, cannotShred bool) *proto.RaidSimRequest {
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotMainHand+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 1613
 	return &proto.RaidSimRequest{
 		SimOptions: &proto.SimOptions{RandomSeed: 1, Iterations: 1, IsTest: true},
@@ -483,10 +480,7 @@ func TestAdaptiveMcpReturnsToMainWeapon(t *testing.T) {
 		mainID := p.Equipment.Items[proto.ItemSlot_ItemSlotMainHand].Id
 		p.EnableItemSwap = selected
 		if selected {
-			items := make([]*proto.ItemSpec, 17)
-			for i := range items {
-				items[i] = &proto.ItemSpec{}
-			}
+			items := core.EmptyItemSpecs()
 			items[proto.ItemSlot_ItemSlotMainHand] = &proto.ItemSpec{Id: 9449, Enchant: 1896}
 			p.ItemSwap = &proto.ItemSwap{Items: items}
 			p.Consumables = googleProto.Clone(p.Consumables).(*proto.ConsumesSpec)

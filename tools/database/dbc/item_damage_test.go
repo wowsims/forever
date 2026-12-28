@@ -7,15 +7,22 @@ import (
 	"testing"
 
 	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/stats"
 	"google.golang.org/protobuf/encoding/protojson"
 	googleProto "google.golang.org/protobuf/proto"
 )
 
-func TestUnroundedDPS(t *testing.T) {
+// Puts an empty DBC in place of the loaded one for the test.
+func withEmptyDBC(t *testing.T) {
+	t.Helper()
 	once.Do(func() {})
 	previous := dbcInstance
 	dbcInstance = NewDBC()
 	t.Cleanup(func() { dbcInstance = previous })
+}
+
+func TestUnroundedDPS(t *testing.T) {
+	withEmptyDBC(t)
 	for name, value := range map[string]float64{
 		"ItemDamageOneHand": 14.695897, "ItemDamageTwoHand": 19.808466,
 		"ItemDamageOneHandCaster": 9.63904, "ItemDamageTwoHandCaster": 11.927145,
@@ -87,10 +94,7 @@ func TestUnroundedDPS(t *testing.T) {
 
 func TestWeaponDPSIsZeroWhenSourceTableIsMissing(t *testing.T) {
 	// Given
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	item := Item{ItemClass: ITEM_CLASS_WEAPON, InventoryType: INVTYPE_WEAPON, OverallQuality: 2, ItemLevel: 18}
 	// When
 	row := item.ToUIItem().ScalingOptions[0]
@@ -103,10 +107,7 @@ func TestWeaponDPSIsZeroWhenSourceTableIsMissing(t *testing.T) {
 // A healing weapon adds 3.76 healing and a third of that as spell damage per point of the level 60 rare
 // budget's first column, rounded down, and a spell power weapon 2 spell power per point.
 func TestCasterWeaponSpellPower(t *testing.T) {
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	dbcInstance.RandomPropertiesByIlvl[60] = RandomPropAllocationMap{proto.ItemQuality_ItemQualityRare: {100, 80, 60, 50, 40}}
 
 	for _, tc := range []struct {
@@ -135,10 +136,7 @@ func TestCasterWeaponSpellPower(t *testing.T) {
 // A weapon skill stat is budgeted like the other stats and rounded to nearest, and it goes to the item's
 // weapon skills, never its stats. An id between them that no item states raises nothing.
 func TestWeaponSkillStats(t *testing.T) {
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	dbcInstance.RandomPropertiesByIlvl[60] = RandomPropAllocationMap{proto.ItemQuality_ItemQualityRare: {10, 10, 10, 10, 10}}
 
 	item := Item{Id: 1, ItemClass: ITEM_CLASS_WEAPON, ItemSubClass: ITEM_SUBCLASS_WEAPON_MACE, InventoryType: INVTYPE_WEAPON,
@@ -166,10 +164,7 @@ func TestWeaponSkillStats(t *testing.T) {
 // against a creature type raises ranged attack power too, and every stat against one creature type shares
 // its entry. An id between them that no item states raises nothing.
 func TestCreatureTypeAndHP5Stats(t *testing.T) {
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	dbcInstance.RandomPropertiesByIlvl[60] = RandomPropAllocationMap{proto.ItemQuality_ItemQualityRare: {10, 10, 10, 10, 10}}
 
 	item := Item{Id: 1, ItemClass: ITEM_CLASS_ARMOR, InventoryType: INVTYPE_FINGER, ItemLevel: 60, OverallQuality: RARE,
@@ -177,10 +172,9 @@ func TestCreatureTypeAndHP5Stats(t *testing.T) {
 			ITEM_MOD_HEALTH_REGEN, 138},
 		StatAlloc: []float64{10000, 20000, 5000, 30000, 10000}}
 
-	ap, rap, sd := int32(proto.Stat_StatAttackPower), int32(proto.Stat_StatRangedAttackPower), int32(proto.Stat_StatSpellDamage)
 	want := []*proto.MobTypeStats{
-		{MobTypes: []proto.MobType{proto.MobType_MobTypeUndead}, Stats: map[int32]float64{ap: 10, rap: 10, sd: 5}},
-		{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}, Stats: map[int32]float64{ap: 20, rap: 20}},
+		{MobTypes: []proto.MobType{proto.MobType_MobTypeUndead}, UnitStats: stats.Stats{stats.AttackPower: 10, stats.RangedAttackPower: 10, stats.SpellDamage: 5}.ToUnitStatsProto()},
+		{MobTypes: []proto.MobType{proto.MobType_MobTypeBeast}, UnitStats: stats.Stats{stats.AttackPower: 20, stats.RangedAttackPower: 20}.ToUnitStatsProto()},
 	}
 	if got := item.GetMobTypeStats(item.ItemLevel); !slices.EqualFunc(got, want, func(a, b *proto.MobTypeStats) bool { return googleProto.Equal(a, b) }) {
 		t.Errorf("mob type stats %v, want %v", got, want)
@@ -193,12 +187,24 @@ func TestCreatureTypeAndHP5Stats(t *testing.T) {
 	}
 }
 
+// A negative allocation takes the stat away, half a point rounding away from zero.
+func TestNegativeStats(t *testing.T) {
+	withEmptyDBC(t)
+	dbcInstance.RandomPropertiesByIlvl[60] = RandomPropAllocationMap{proto.ItemQuality_ItemQualityRare: {10, 10, 10, 10, 10}}
+
+	item := Item{Id: 1, ItemClass: ITEM_CLASS_ARMOR, InventoryType: INVTYPE_FINGER, ItemLevel: 60, OverallQuality: RARE,
+		BonusStat: []int{ITEM_MOD_STRENGTH, ITEM_MOD_SPIRIT, ITEM_MOD_STAMINA, ITEM_MOD_EXTRA_ARMOR},
+		StatAlloc: []float64{8000, -9999, -10500, -90000}}
+	want := map[int32]float64{int32(proto.Stat_StatStrength): 8, int32(proto.Stat_StatSpirit): -10,
+		int32(proto.Stat_StatStamina): -11, int32(proto.Stat_StatBonusArmor): -90}
+	if got := item.GetStats(item.ItemLevel).ToProtoMap(); !maps.Equal(got, want) {
+		t.Errorf("stats %v, want %v", got, want)
+	}
+}
+
 // Bonus armor in R-0052.
 func TestBonusArmorFromExtraArmorStatOnly(t *testing.T) {
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	dbcInstance.RandomPropertiesByIlvl[60] = RandomPropAllocationMap{proto.ItemQuality_ItemQualityRare: {10, 10, 10, 10, 10}}
 
 	for _, tc := range []struct {
@@ -223,10 +229,7 @@ func TestBonusArmorFromExtraArmorStatOnly(t *testing.T) {
 // The tables state 33 DPS one-handed and 39 two-handed. The variance is 0.4, so the range is
 // DPS x speed x 0.8 to 1.2, low floored and high rounded.
 func TestWeaponDamageRange(t *testing.T) {
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	for name, dps := range map[string]float64{
 		"ItemDamageOneHand": 33, "ItemDamageOneHandCaster": 33, "ItemDamageTwoHand": 39, "ItemDamageTwoHandCaster": 39,
 	} {
@@ -260,10 +263,7 @@ func TestWeaponDamageRange(t *testing.T) {
 // it a second range: the share of the table cell, floored and rounded as the game shows it, with the
 // item's own variance.
 func TestReducedCasterWeaponDPS(t *testing.T) {
-	once.Do(func() {})
-	previous := dbcInstance
-	dbcInstance = NewDBC()
-	t.Cleanup(func() { dbcInstance = previous })
+	withEmptyDBC(t)
 	for name, dps := range map[string]float64{"ItemDamageOneHand": 30, "ItemDamageTwoHand": 39} {
 		dbcInstance.ItemDamageTable[name] = map[int]ItemDamageTable{50: {Quality: []float64{0, 0, 0, dps, 0, 0, 0}}}
 	}

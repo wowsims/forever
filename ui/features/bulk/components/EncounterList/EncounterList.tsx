@@ -1,17 +1,11 @@
 import { ConnectedEncounterCard } from '@features/encounter/components/EncounterCard';
-import { BulkEncounterRef } from '@generated/proto/ui';
+import { formatEncounterSummary } from '@features/encounter/model/encounter_list';
 import i18n from '@i18n/config';
 import { usePlayer } from '@sim/context/SimHostContext';
 import { useMemo } from 'react';
 
 import { useBulkEncounters } from '../../hooks/useBulkEncounters';
-import {
-	bulkEncounterList,
-	CURRENT_ENCOUNTER_REF,
-	currentEncounterChecked,
-	formatEncounterSummary,
-	setBulkEncounterChecked,
-} from '../../model/builds/encounters';
+import { bulkEncounterList, CURRENT_ENCOUNTER_REF, currentEncounterChecked, setBulkEncounterChecked } from '../../model/builds/encounters';
 import type { SavedRef } from '../../model/builds/saved_refs';
 import { BulkCheckList, type BulkCheckListProps, type BulkCheckRow } from '../BulkCheckList';
 
@@ -31,34 +25,29 @@ export const EncounterListView = ({ current, presets, saved, onCheckedChange }: 
 		presets={presets}
 		saved={saved}
 		onCheckedChange={onCheckedChange}
+		columns
 		testIds={{ list: 'bulk-encounters', row: 'bulk-encounter', current: 'bulk-encounter-current' }}
 	/>
 );
 
 export const EncounterList = () => {
 	const player = usePlayer();
-	const { current, entries, checked } = useBulkEncounters();
+	const { current, entries, checked, liveHealing } = useBulkEncounters();
 
 	const rows = useMemo(() => {
-		const list = bulkEncounterList(current, entries, checked).map((row): BulkCheckRow => ({
-			ref: row.ref,
+		const list = bulkEncounterList(current, entries, checked, liveHealing).map((row): BulkCheckRow => ({
+			ref: row,
 			name: row.name,
 			summary: formatEncounterSummary(row.encounter),
-			tooltip: <ConnectedEncounterCard name={row.name} source={row.ref.preset ? 'preset' : 'saved'} encounter={row.encounter} />,
+			tooltip: <ConnectedEncounterCard name={row.name} preset={row.preset} encounter={row.encounter} />,
 			checked: row.checked,
 			duplicate: false,
 			disabledReason: row.duplicateOf === null ? undefined : t('duplicate', { encounter: row.duplicateOf }),
 		}));
 		return { presets: list.filter(row => row.ref.preset), saved: list.filter(row => !row.ref.preset) };
-	}, [current, entries, checked]);
+	}, [current, entries, checked, liveHealing]);
 
-	const onCheckedChange = (ref: SavedRef, isChecked: boolean) =>
-		setBulkEncounterChecked(
-			player,
-			BulkEncounterRef.create({ name: ref.name, preset: ref.preset }),
-			isChecked,
-			entries.map(entry => entry.ref),
-		);
+	const onCheckedChange = (ref: SavedRef, isChecked: boolean) => setBulkEncounterChecked(player, ref, isChecked, entries);
 
 	return (
 		<EncounterListView

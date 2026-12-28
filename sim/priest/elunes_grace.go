@@ -6,8 +6,7 @@ import (
 )
 
 func (priest *Priest) registerElunesGrace(_ int32, rank *spelldata.Spell) {
-	aura := priest.RegisterAura(spelldata.AuraConfig(rank))
-	spelldata.ParseEffects(&priest.Character, aura, rank)
+	aura := spelldata.RegisterBuff(&priest.Character, rank)
 
 	// A miss is an outcome no proc mask states and deals no damage, so both are set here.
 	trigger := spelldata.ProcTrigger(&priest.Character, rank,

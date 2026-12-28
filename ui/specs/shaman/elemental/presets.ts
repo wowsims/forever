@@ -1,6 +1,5 @@
 import * as PresetUtils from '@app/preset_utils';
 import { Spec, Stat } from '@generated/proto/common';
-import { SavedTalents } from '@generated/proto/ui';
 import { Stats } from '@sim/proto/stats';
 
 import DefaultsJson from './defaults.siml';
@@ -40,7 +39,4 @@ export const DefaultEpWeights = PresetUtils.makePresetEpWeights(
 
 export const ManaTideTalents = PresetUtils.makePresetTalents('Mana Tide', Defaults.talents);
 
-export const ShamanisticFocusTalents = PresetUtils.makePresetTalents(
-	'Shamanistic Focus',
-	SavedTalents.create({ talentsString: '4500331023101351-05500001-053' }),
-);
+export const ShamanisticFocusTalents = PresetUtils.makePresetTalents('Shamanistic Focus', '4500331023101351-05500001-053');

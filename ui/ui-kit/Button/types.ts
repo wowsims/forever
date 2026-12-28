@@ -12,6 +12,8 @@ export type ButtonVariant =
 	| 'outline-secondary'
 	| 'outline-light'
 	| 'outline-cancel'
+	| 'field'
+	| 'outline-field'
 	| 'unstyled';
 
 /** `none` has no padding and keeps the button font. */

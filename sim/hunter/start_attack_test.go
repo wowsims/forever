@@ -6,42 +6,25 @@ import (
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
-	"github.com/wowsims/forever/sim/core/simsignals"
 )
 
 // A dual wielding hunter at 20 yd, one second into the fight, with a rotation that does nothing on
 // its own.
 func newStartAttackSim(t *testing.T, rotation *proto.APLRotation) (*core.Simulation, *Hunter, func(time.Duration)) {
 	t.Helper()
-	player := &proto.Player{
-		Name:               "Weaver",
-		Race:               proto.Race_RaceOrc,
-		Class:              proto.Class_ClassHunter,
-		Equipment:          core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_melee").GearSet,
-		TalentsString:      DefaultSVTalents,
-		Spec:               DefaultOptions,
-		Rotation:           rotation,
-		DistanceFromTarget: 20,
-	}
-	sim := core.NewSim(&proto.RaidSimRequest{
-		Raid:       core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
-		Encounter:  core.MakeSingleTargetEncounter(0),
-		SimOptions: &proto.SimOptions{RandomSeed: 1},
-	}, simsignals.CreateSignals())
-	sim.Reset()
+	sim, hunter := newHunterSim(func(p *proto.Player) {
+		p.Equipment = core.GetGearSet("../../ui/specs/hunter/dps/gear_sets", "prebis_melee").GearSet
+		p.Rotation = rotation
+		p.DistanceFromTarget = 20
+	})
 	sim.PrePull()
-	hunter := sim.Raid.Parties[0].Players[0].(*Hunter)
 	if !hunter.AutoAttacks.IsDualWielding {
 		t.Fatal("the prebis_melee hunter does not dual wield")
 	}
 	stepTo := func(at time.Duration) {
 		t.Helper()
-		sim.AddPendingAction(&core.PendingAction{NextActionAt: at, OnAction: func(*core.Simulation) {}})
-		for i := 0; sim.CurrentTime < at; i++ {
-			if i > 100000 {
-				t.Fatalf("the sim did not reach %v", at)
-			}
-			sim.Step()
+		if !core.StepTo(sim, at) {
+			t.Fatalf("the sim did not reach %v", at)
 		}
 	}
 	stepTo(time.Second)

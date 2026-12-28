@@ -1,9 +1,8 @@
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as OtherInputs from '@features/settings/model/other_inputs';
-import { APLGroup, APLListItem, APLRotation, APLValueVariable } from '@generated/proto/apl';
+import { APLGroup, APLRotation } from '@generated/proto/apl';
 import { Cooldowns, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { PaladinSeal, PaladinSealTwist } from '@generated/proto/paladin';
-import { PlayerClasses } from '@sim/player/classes';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import * as AplUtils from '@sim/proto/apl_utils';
@@ -24,7 +23,6 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 	spec: Spec.SpecRetributionPaladin,
 
 	className: 'retribution-paladin-sim-ui',
-	cssScheme: PlayerClasses.getCssScheme(PlayerClasses.Paladin),
 	// List any known bugs / issues here and they'll be shown on the site.
 	knownIssues: [],
 	consumableStats: [Stat.StatMana],
@@ -81,12 +79,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		...Presets.Defaults,
 		// Default EP weights for sorting gear in the gear picker.
 		epWeights: Presets.UnsealedWrathEpWeights.epWeights,
-		statCaps: (() => {
-			const hitCap = new Stats().withPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, 8);
-			const expCap = new Stats().withPseudoStat(PseudoStat.PseudoStatExpertisePercent, 6.5);
-
-			return hitCap.add(expCap);
-		})(),
+		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatMeleeHitPercent]: 8, [PseudoStat.PseudoStatExpertisePercent]: 6.5 }),
 		// The rotation a switch to APL starts from, since the defaults run the simple one.
 		aplRotation: Presets.DefaultAplPreset.rotation.rotation!,
 	},
@@ -116,15 +109,11 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 	],
 	rotationInputs: Inputs.RotationInputs,
 	rotationIconInputs: Inputs.RotationIconInputs,
-	// Inputs to include in the 'Other' section on the settings tab.
+	// Shown in the Character card's Other block, but for the tank inputs, which the Encounter card shows.
 	otherInputs: {
 		inputs: [OtherInputs.InputDelay, OtherInputs.TankAssignment, OtherInputs.InFrontOfTarget],
 	},
 	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
-	encounterPicker: {
-		// Whether to include 'Execute Duration (%)' in the 'Encounter' section of the settings tab.
-		showExecuteProportion: false,
-	},
 
 	presets: {
 		epWeights: [Presets.UnsealedWrathEpWeights, Presets.HolyShockEpWeights],
@@ -132,7 +121,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		// Preset talents that the user can quickly select.
 		talents: [Presets.UnsealedWrathTalents, Presets.HolyShockTalents],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.DefaultGearPreset, Presets.P1UnsealedWrathGearPreset, Presets.HolyShockGearPreset],
+		gear: [Presets.UnsealedWrathGearPreset, Presets.P1UnsealedWrathGearPreset, Presets.HolyShockGearPreset, Presets.P1HolyShockGearPreset],
 		settings: [Presets.DefaultSettings, Presets.HolyShockSettings],
 		builds: [Presets.DefaultBuild, Presets.HolyShockBuild],
 	},
@@ -162,9 +151,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		values['Use Seal of Command'] = String(sealOfCommand && (unsealedWrath || seal === PaladinSeal.SealOfCommand));
 		values['Use Seal of Righteousness'] = String(unsealedWrath || seal === PaladinSeal.SealOfRighteousness);
 
-		rotation.valueVariables = rotation.valueVariables.map(variable =>
-			variable.name in values ? APLValueVariable.fromJson({ name: variable.name, value: { const: { val: values[variable.name] } } }) : variable,
-		);
+		rotation.valueVariables = AplUtils.withConstVariables(rotation.valueVariables, values);
 
 		const groups: Record<string, APLGroup> = {};
 		if (aura) groups['Activate assigned aura'] = castGroup('Activate assigned aura', aura);
@@ -173,7 +160,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 
 		return APLRotation.create({
 			prepullActions: rotation.prepullActions,
-			priorityList: [...actions.map(action => APLListItem.create({ action })), ...rotation.priorityList],
+			priorityList: AplUtils.withActionsFirst(actions, rotation),
 			groups: rotation.groups,
 			valueVariables: rotation.valueVariables,
 		});

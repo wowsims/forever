@@ -21,9 +21,10 @@ reads the row. The cases name the spell and the numbers, so each one can be chec
   flags the hand config dropped.
 - **Slice and Dice:** the haste came from `EffectAt(2).FractionAt(2)`, a literal rank. `ParseEffects` on the
   rank already bound attaches it.
-- **Feral `comboPointCost`, `refundOnMiss`, Enrage's ticks:**
+- **Feral `comboPointCost`, a hand refund, Enrage's ticks:**
     - A loop over `rank.Powers` where `rank.Power(dbcenums.POWER_COMBO_POINTS)` answers.
-    - A second `RefundsOnMiss` check where `SpellConfig` already set the refund from `MissRefund()`.
+    - A second `RefundsOnMiss` check where `SpellConfig` already set the refund from `MissRefund()`. The
+      class calls `spell.RefundOnMiss(sim, result)` and nothing else.
     - A hand `PeriodicAction` where `spelldata.DotConfig(rank, periodic)` works out the ticks
       (`sim/common/shared/spell_data_energize.go` does it for an `A_PERIODIC_ENERGIZE` row).
 - **Rake, Pounce and Lacerate `OnTick`:** with an attack power coefficient of 0, each equals

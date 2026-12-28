@@ -7,14 +7,21 @@ import (
 
 func (druid *Druid) registerBalanceTalents() {
 	// Tier 1
-	druid.applyStarlightWrath()
-	druid.applyGenesis()
+	// The cast time of Wrath and Starfire, whose class flags the cast time effect names, and Wrath's mana cost.
+	spelldata.ParseStatic(&druid.Character, spellData.StarlightWrath.Rank(druid.Talents.StarlightWrath))
+	// Periodic damage and healing on the spells its class flags name, and Swiftmend's heal.
+	spelldata.ParseStatic(&druid.Character, spellData.Genesis.Rank(druid.Talents.Genesis))
 
 	// Tier 2
-	druid.applyMoonglow()
-	druid.applyMoonAndStars()
-	druid.applyNaturesMajesty()
-	druid.applyNaturesReach()
+	// The mana cost of the damaging spells.
+	spelldata.ParseStatic(&druid.Character, spellData.Moonglow.Rank(druid.Talents.Moonglow))
+	// Moonfire's crit chance, the damage of its hit and of its dot, and Starfire's chance not to be pushed
+	// back by a hit.
+	spelldata.ParseStatic(&druid.Character, spellData.MoonAndStars.Rank(druid.Talents.MoonAndStars))
+	// Nature's Majesty is spell and melee critical strike chance, in every form.
+	spelldata.ParseStatic(&druid.Character, spellData.NaturesMajesty.Rank(druid.Talents.NaturesMajesty))
+	// The range of the Balance spells, and spell and melee hit.
+	spelldata.ParseStatic(&druid.Character, spellData.NaturesReach.Rank(druid.Talents.NaturesReach))
 
 	// Tier 3
 	druid.applyImprovedEntanglingRoots()
@@ -22,8 +29,11 @@ func (druid *Druid) registerBalanceTalents() {
 
 	// Tier 4
 	druid.applyInsectSwarm()
-	druid.applyVengeance()
-	druid.applyImprovedStarfire()
+	// The crit damage bonus of the Arcane and Nature spells.
+	spelldata.ParseStatic(&druid.Character, spellData.Vengeance.Rank(druid.Talents.Vengeance))
+	// Starfire's chance to stun its target. Both effects are reported as skipped: a stun does nothing to
+	// the targets the sim fights.
+	spelldata.ParseStatic(&druid.Character, spellData.ImprovedStarfire.Rank(druid.Talents.ImprovedStarfire))
 
 	// Tier 5
 	druid.applyOvergrowth()
@@ -35,37 +45,6 @@ func (druid *Druid) registerBalanceTalents() {
 
 	// Tier 7
 	// Moonkin Form implemented in forms.go
-}
-
-// The cast time of Wrath and Starfire, whose class flags the cast time effect names, and Wrath's mana cost.
-func (druid *Druid) applyStarlightWrath() {
-	druid.parseTalent(druid.Talents.StarlightWrath, spellData.StarlightWrath)
-}
-
-// Periodic damage and healing on the spells its class flags name, and Swiftmend's heal.
-func (druid *Druid) applyGenesis() {
-	druid.parseTalent(druid.Talents.Genesis, spellData.Genesis)
-}
-
-// The mana cost of the damaging spells.
-func (druid *Druid) applyMoonglow() {
-	druid.parseTalent(druid.Talents.Moonglow, spellData.Moonglow)
-}
-
-// Moonfire's crit chance, the damage of its hit and of its dot, and Starfire's chance not to be pushed
-// back by a hit.
-func (druid *Druid) applyMoonAndStars() {
-	druid.parseTalent(druid.Talents.MoonAndStars, spellData.MoonAndStars)
-}
-
-// Nature's Majesty is spell and melee critical strike chance, in every form.
-func (druid *Druid) applyNaturesMajesty() {
-	druid.parseTalent(druid.Talents.NaturesMajesty, spellData.NaturesMajesty)
-}
-
-// The range of the Balance spells, and spell and melee hit.
-func (druid *Druid) applyNaturesReach() {
-	druid.parseTalent(druid.Talents.NaturesReach, spellData.NaturesReach)
 }
 
 // Entangling Roots' damage: the sim does not cast Entangling Roots, as the bosses it fights cannot be rooted.
@@ -88,17 +67,6 @@ func (druid *Druid) applyInsectSwarm() {
 	druid.registerInsectSwarmSpell()
 }
 
-// The crit damage bonus of the Arcane and Nature spells.
-func (druid *Druid) applyVengeance() {
-	druid.parseTalent(druid.Talents.Vengeance, spellData.Vengeance)
-}
-
-// Starfire's chance to stun its target. Both effects are reported as skipped: a stun does nothing to
-// the targets the sim fights.
-func (druid *Druid) applyImprovedStarfire() {
-	druid.parseTalent(druid.Talents.ImprovedStarfire, spellData.ImprovedStarfire)
-}
-
 // More targets for Entangling Roots, which the sim does not cast: the bosses it fights cannot be rooted.
 func (druid *Druid) applyOvergrowth() {
 }
@@ -112,13 +80,10 @@ func (druid *Druid) applyNaturesGrace() {
 		return
 	}
 
-	aura := druid.RegisterAura(spelldata.AuraConfig(naturesGraceBuff))
-	spelldata.ParseEffects(&druid.Character, aura, naturesGraceBuff)
+	aura := spelldata.RegisterBuff(&druid.Character, naturesGraceBuff)
 
 	trigger := spelldata.ProcTrigger(&druid.Character, spellData.NaturesGrace.Highest(),
-		func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-			aura.Activate(sim)
-		})
+		core.ActivateAura(aura))
 	// The tooltip's "cast" hint decodes to a cast trigger, but it asks for a crit, which is known
 	// only once the hit resolves. The direct hit and heal callbacks leave the periodic ones out. The
 	// buff comes a spell batch after the crit, so a cast that starts as the crit lands is not hasted. A

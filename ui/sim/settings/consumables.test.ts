@@ -1,6 +1,7 @@
 import {
 	Class,
 	ConsumableType,
+	ConsumesSpec,
 	CreatureFamily,
 	HandType,
 	ItemSlot,
@@ -11,6 +12,7 @@ import {
 	Race,
 	Stat,
 	Target,
+	UnitStats,
 	WeaponType,
 	ZoneStats,
 } from '@generated/proto/common';
@@ -33,6 +35,7 @@ import {
 	orderedByEp,
 	relevanceFor,
 	relevantConsumableIds,
+	withoutUnfitImbues,
 } from './consumables';
 
 vi.mock('@sim/workers/worker_pool', async () => (await import('@testing/sim/worker_pool')).idleWorkerPool());
@@ -91,7 +94,10 @@ describe('consumable relevance', () => {
 	const offered = (candidate: Consumable, player: ConsumableUser) => relevantConsumableIds([candidate], consumableSlot(candidate), player, db).length === 1;
 
 	it('keeps a consumable off a class, a profession or a race the game files do not allow it', () => {
-		const mightyRage = consumable({ classAllowlist: [Class.ClassWarrior, Class.ClassDruid], stats: stats({ [Stat.StatStrength]: 60 }) });
+		const mightyRage = consumable({
+			classAllowlist: [Class.ClassWarrior, Class.ClassDruid],
+			unitStats: UnitStats.create({ stats: stats({ [Stat.StatStrength]: 60 }) }),
+		});
 		expect(offered(mightyRage, user())).toBe(true);
 		expect(offered(mightyRage, user({ cls: Class.ClassRogue }))).toBe(false);
 
@@ -111,8 +117,11 @@ describe('consumable relevance', () => {
 	});
 
 	it('offers a stat consumable by a stat the spec weighs, Stamina bringing the resistances', () => {
-		const giants = consumable({ type: ConsumableType.ConsumableTypeElixir, stats: stats({ [Stat.StatStrength]: 25 }) });
-		const arthas = consumable({ type: ConsumableType.ConsumableTypeElixir, stats: stats({ [Stat.StatShadowResistance]: 10 }) });
+		const giants = consumable({ type: ConsumableType.ConsumableTypeElixir, unitStats: UnitStats.create({ stats: stats({ [Stat.StatStrength]: 25 }) }) });
+		const arthas = consumable({
+			type: ConsumableType.ConsumableTypeElixir,
+			unitStats: UnitStats.create({ stats: stats({ [Stat.StatShadowResistance]: 10 }) }),
+		});
 		expect(offered(giants, user())).toBe(true);
 		expect(offered(giants, user({ epStats: [Stat.StatIntellect] }))).toBe(false);
 		expect(offered(arthas, user())).toBe(false);
@@ -120,7 +129,10 @@ describe('consumable relevance', () => {
 	});
 
 	it('offers flat physical damage to a spec that weighs Attack Power', () => {
-		const frenzy = consumable({ type: ConsumableType.ConsumableTypePotion, stats: stats({ [Stat.StatPhysicalDamage]: 40 }) });
+		const frenzy = consumable({
+			type: ConsumableType.ConsumableTypePotion,
+			unitStats: UnitStats.create({ stats: stats({ [Stat.StatPhysicalDamage]: 40 }) }),
+		});
 		expect(offered(frenzy, user({ epStats: [Stat.StatAttackPower] }))).toBe(true);
 		expect(offered(frenzy, user({ epStats: [Stat.StatIntellect] }))).toBe(false);
 	});
@@ -129,10 +141,12 @@ describe('consumable relevance', () => {
 		// Elixir of the Mongoose 13452: A_MOD_CRIT_PCT 2, melee, ranged and spell crit alike.
 		const mongoose = consumable({
 			type: ConsumableType.ConsumableTypeElixir,
-			pseudoStats: pseudoStats({
-				[PseudoStat.PseudoStatMeleeCritPercent]: 2,
-				[PseudoStat.PseudoStatRangedCritPercent]: 2,
-				[PseudoStat.PseudoStatSpellCritPercent]: 2,
+			unitStats: UnitStats.create({
+				pseudoStats: pseudoStats({
+					[PseudoStat.PseudoStatMeleeCritPercent]: 2,
+					[PseudoStat.PseudoStatRangedCritPercent]: 2,
+					[PseudoStat.PseudoStatSpellCritPercent]: 2,
+				}),
 			}),
 		});
 		const rogue = user({ cls: Class.ClassRogue, epStats: [Stat.StatAgility], displayPseudoStats: [PseudoStat.PseudoStatMeleeCritPercent] });
@@ -199,6 +213,34 @@ describe('handTakesImbue', () => {
 	it('takes nothing on an empty hand', () => {
 		expect(handTakesImbue(oil, undefined)).toBe(false);
 	});
+
+	it('decides for each hand on its own which imbues withoutUnfitImbues leaves out', () => {
+		const imbues = new Map([
+			[1, sharpeningStone],
+			[2, coating],
+		]);
+		const sword = item(WeaponType.WeaponTypeSword);
+		const shield = item(WeaponType.WeaponTypeShield, HandType.HandTypeOffHand);
+		const holding = (mainHand: UIItem, offHand: UIItem) =>
+			({ getEquippedItem: (slot: ItemSlot) => ({ item: slot === ItemSlot.ItemSlotMainHand ? mainHand : offHand }) }) as never;
+		const db = { getConsumable: (id: number) => imbues.get(id) } as never;
+		const imbuesOf = (mh: number, oh: number) => {
+			const picked = ConsumesSpec.create({ foodId: 9, mhImbueId: mh, ohImbueId: oh, mhWeaponImbueId: mh, ohWeaponImbueId: oh });
+			Object.assign(picked, { swapMhImbueId: mh, swapOhImbueId: oh, swapMhWeaponImbueId: mh, swapOhWeaponImbueId: oh });
+			const kept = withoutUnfitImbues(picked, holding(sword, shield), holding(shield, sword), db);
+			return [
+				kept.foodId,
+				[kept.mhImbueId, kept.ohImbueId, kept.mhWeaponImbueId, kept.ohWeaponImbueId],
+				[kept.swapMhImbueId, kept.swapOhImbueId, kept.swapMhWeaponImbueId, kept.swapOhWeaponImbueId],
+			];
+		};
+		const [none, both] = [
+			[0, 0, 0, 0],
+			[1, 2, 1, 2],
+		];
+		expect(imbuesOf(1, 2)).toEqual([9, both, none]);
+		expect(imbuesOf(2, 1)).toEqual([9, none, [2, 1, 2, 1]]);
+	});
 });
 
 describe('relevanceFor', () => {
@@ -207,7 +249,7 @@ describe('relevanceFor', () => {
 		id: 4,
 		type: ConsumableType.ConsumableTypeElixir,
 		classAllowlist: [Class.ClassRogue],
-		stats: stats({ [Stat.StatAgility]: 5 }),
+		unitStats: UnitStats.create({ stats: stats({ [Stat.StatAgility]: 5 }) }),
 	});
 	const statsOf = (shown: Stat[]) => ({ stats: new Set(shown), pseudoStats: new Set<PseudoStat>() });
 
@@ -228,12 +270,12 @@ describe('relevanceFor', () => {
 		const slaying = consumable({
 			id: 5,
 			type: ConsumableType.ConsumableTypePotion,
-			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatAttackPower]: 20 } })],
+			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 20 }).toProto() })],
 		});
 		const natural = consumable({
 			id: 6,
 			type: ConsumableType.ConsumableTypeFlask,
-			zoneStats: [ZoneStats.create({ zoneIds: [101], stats: { [Stat.StatHitRating]: 20 } })],
+			zoneStats: [ZoneStats.create({ zoneIds: [101], unitStats: Stats.fromMap({ [Stat.StatHitRating]: 20 }).toProto() })],
 		});
 		let shown = statsOf([Stat.StatAttackPower, Stat.StatHitRating]);
 		const relevant = relevanceFor([slaying, natural], db, () => shown);
@@ -250,11 +292,18 @@ describe('consumableUniverse', () => {
 		const mongoose = consumable({
 			id: 5,
 			type: ConsumableType.ConsumableTypeElixir,
-			stats: stats({ [Stat.StatAgility]: 25 }),
-			pseudoStats: pseudoStats({ [PseudoStat.PseudoStatMeleeCritPercent]: 2 }),
+			unitStats: UnitStats.create({ stats: stats({ [Stat.StatAgility]: 25 }), pseudoStats: pseudoStats({ [PseudoStat.PseudoStatMeleeCritPercent]: 2 }) }),
 		});
-		const giants = consumable({ id: 6, type: ConsumableType.ConsumableTypeElixir, stats: stats({ [Stat.StatStrength]: 25 }) });
-		const moreAgility = consumable({ id: 8, type: ConsumableType.ConsumableTypeFood, stats: stats({ [Stat.StatAgility]: 10 }) });
+		const giants = consumable({
+			id: 6,
+			type: ConsumableType.ConsumableTypeElixir,
+			unitStats: UnitStats.create({ stats: stats({ [Stat.StatStrength]: 25 }) }),
+		});
+		const moreAgility = consumable({
+			id: 8,
+			type: ConsumableType.ConsumableTypeFood,
+			unitStats: UnitStats.create({ stats: stats({ [Stat.StatAgility]: 10 }) }),
+		});
 		const manaPotion = consumable({ id: 7, type: ConsumableType.ConsumableTypePotion, effectIds: [1] });
 		const keys = consumableUniverse([mongoose, giants, moreAgility, manaPotion], db).map(stat => stat.getKey());
 		expect(keys).toHaveLength(3);
@@ -265,12 +314,12 @@ describe('consumableUniverse', () => {
 		const slaying = consumable({
 			id: 9,
 			type: ConsumableType.ConsumableTypePotion,
-			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], stats: { [Stat.StatAttackPower]: 20 } })],
+			mobTypeStats: [MobTypeStats.create({ mobTypes: [MobType.MobTypeDemon], unitStats: Stats.fromMap({ [Stat.StatAttackPower]: 20 }).toProto() })],
 		});
 		const natural = consumable({
 			id: 10,
 			type: ConsumableType.ConsumableTypeFlask,
-			zoneStats: [ZoneStats.create({ zoneIds: [101], stats: { [Stat.StatHitRating]: 20 } })],
+			zoneStats: [ZoneStats.create({ zoneIds: [101], unitStats: Stats.fromMap({ [Stat.StatHitRating]: 20 }).toProto() })],
 		});
 		const keys = consumableUniverse([slaying, natural], db).map(stat => stat.getKey());
 		expect(new Set(keys)).toEqual(new Set(['StatAttackPower', 'StatHitRating']));
@@ -282,7 +331,7 @@ describe('isEnchantRelevantFor', () => {
 	const caster = { epStats: [Stat.StatIntellect, Stat.StatSpellDamage], epPseudoStats: [] };
 	const relevant = (enchant: UIEnchant, specConfig: { epStats: Stat[]; epPseudoStats: PseudoStat[] } = melee) =>
 		isEnchantRelevantFor(enchant, { ...specConfig, displayStats: [] });
-	const statEnchant = (effectId: number, stat: Stat) => UIEnchant.create({ effectId, stats: stats({ [stat]: 3 }) });
+	const statEnchant = (effectId: number, stat: Stat) => UIEnchant.create({ effectId, unitStats: UnitStats.create({ stats: stats({ [stat]: 3 }) }) });
 	const striking = UIEnchant.create({ effectId: 1897, weaponDamage: 5 });
 
 	it('keeps an enchant granting a stat the spec weighs and drops one granting only stats it does not', () => {
@@ -301,7 +350,7 @@ describe('isEnchantRelevantFor', () => {
 	});
 
 	it('keeps a percent the spec weighs', () => {
-		const dodge = UIEnchant.create({ effectId: 6, pseudoStats: pseudoStats({ [PseudoStat.PseudoStatDodgePercent]: 1 }) });
+		const dodge = UIEnchant.create({ effectId: 6, unitStats: UnitStats.create({ pseudoStats: pseudoStats({ [PseudoStat.PseudoStatDodgePercent]: 1 }) }) });
 		expect(relevant(dodge)).toBe(true);
 		expect(relevant(dodge, caster)).toBe(false);
 	});
@@ -313,8 +362,13 @@ describe('isEnchantRelevantFor', () => {
 });
 
 describe('orderedByEp', () => {
-	const strong = consumable({ id: 1, name: 'Strong', lvl: 10, stats: stats({ [Stat.StatStrength]: 10 }) });
-	const critical = consumable({ id: 2, name: 'Critical', lvl: 20, pseudoStats: pseudoStats({ [PseudoStat.PseudoStatMeleeCritPercent]: 1 }) });
+	const strong = consumable({ id: 1, name: 'Strong', lvl: 10, unitStats: UnitStats.create({ stats: stats({ [Stat.StatStrength]: 10 }) }) });
+	const critical = consumable({
+		id: 2,
+		name: 'Critical',
+		lvl: 20,
+		unitStats: UnitStats.create({ pseudoStats: pseudoStats({ [PseudoStat.PseudoStatMeleeCritPercent]: 1 }) }),
+	});
 	const proc = consumable({ id: 3, name: 'Proc', lvl: 60 });
 	const ids = (consumables: Array<Consumable>) => consumables.map(({ id }) => id);
 	const anywhere = (consumables: Array<Consumable>, weights: Stats) =>
@@ -368,10 +422,10 @@ describe('relevantConsumableIds', () => {
 	it('keeps the highest numeral of a name, and every consumable whose name has none', () => {
 		const agility = stats({ [Stat.StatAgility]: 5 });
 		const consumables = [
-			consumable({ id: 3012, name: 'Scroll of Agility', type: ConsumableType.ConsumableTypeScroll, stats: agility }),
-			consumable({ id: 1477, name: 'Scroll of Agility II', type: ConsumableType.ConsumableTypeScroll, stats: agility }),
-			consumable({ id: 10309, name: 'Scroll of Agility IV', type: ConsumableType.ConsumableTypeScroll, stats: agility }),
-			consumable({ id: 4425, name: 'Scroll of Agility III', type: ConsumableType.ConsumableTypeScroll, stats: agility }),
+			consumable({ id: 3012, name: 'Scroll of Agility', type: ConsumableType.ConsumableTypeScroll, unitStats: UnitStats.create({ stats: agility }) }),
+			consumable({ id: 1477, name: 'Scroll of Agility II', type: ConsumableType.ConsumableTypeScroll, unitStats: UnitStats.create({ stats: agility }) }),
+			consumable({ id: 10309, name: 'Scroll of Agility IV', type: ConsumableType.ConsumableTypeScroll, unitStats: UnitStats.create({ stats: agility }) }),
+			consumable({ id: 4425, name: 'Scroll of Agility III', type: ConsumableType.ConsumableTypeScroll, unitStats: UnitStats.create({ stats: agility }) }),
 			consumable({ id: 5633, name: 'Great Rage Potion', type: ConsumableType.ConsumableTypePotion, effectIds: [3] }),
 			consumable({ id: 13442, name: 'Mighty Rage Potion', type: ConsumableType.ConsumableTypePotion, effectIds: [3] }),
 		];

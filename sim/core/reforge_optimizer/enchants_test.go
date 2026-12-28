@@ -34,14 +34,14 @@ func TestApplyPseudoStatsFallsBackOnTheChannelsTheSpecShows(t *testing.T) {
 	rangedHitWeights.Stats[stats.HitRating] = 5
 	rangedHitWeights = setUnitStat(rangedHitWeights, stats.UnitStatFromPseudoStat(proto.PseudoStat_PseudoStatRangedHitPercent), 2)
 
-	// 2523 Biznicks 247x128 Accurascope's 3% ranged hit, a 1% hit that reaches melee and ranged attacks, and 2543
-	// Arcanum of Rapidity's 1% melee and ranged haste.
+	// 2523 Biznicks 247x128 Accurascope's 3% ranged hit, a 1% hit that reaches melee and ranged attacks, and a
+	// 1% haste that reaches them.
 	scope := pseudoStatsProto(map[proto.PseudoStat]float64{proto.PseudoStat_PseudoStatRangedHitPercent: 3}).PseudoStats
 	physicalHit := pseudoStatsProto(map[proto.PseudoStat]float64{
 		proto.PseudoStat_PseudoStatMeleeHitPercent:  1,
 		proto.PseudoStat_PseudoStatRangedHitPercent: 1,
 	}).PseudoStats
-	rapidity := pseudoStatsProto(map[proto.PseudoStat]float64{
+	physicalHaste := pseudoStatsProto(map[proto.PseudoStat]float64{
 		proto.PseudoStat_PseudoStatMeleeHastePercent:  1,
 		proto.PseudoStat_PseudoStatRangedHastePercent: 1,
 	}).PseudoStats
@@ -70,9 +70,9 @@ func TestApplyPseudoStatsFallsBackOnTheChannelsTheSpecShows(t *testing.T) {
 		{"scope on a warrior with a ranged hit weight", scope, rangedHitWeights, warrior, 3 * 2},
 		{"scope on Retribution with a ranged hit weight", scope, rangedHitWeights, meleeAndSpell, 3 * 2},
 		{"melee and ranged hit on a warrior", physicalHit, ratingWeights, warrior, core.HitRatingPerHitPercent * 5},
-		{"Arcanum of Rapidity on Elemental", rapidity, ratingWeights, elemental, 0},
-		{"Arcanum of Rapidity on Enhancement", rapidity, ratingWeights, meleeAndSpell, core.HasteRatingPerHastePercent * 2},
-		{"Arcanum of Rapidity on a hunter", rapidity, ratingWeights, hunter, core.HasteRatingPerHastePercent * 2},
+		{"melee and ranged haste on Elemental", physicalHaste, ratingWeights, elemental, 0},
+		{"melee and ranged haste on Enhancement", physicalHaste, ratingWeights, meleeAndSpell, core.HasteRatingPerHastePercent * 2},
+		{"melee and ranged haste on a hunter", physicalHaste, ratingWeights, hunter, core.HasteRatingPerHastePercent * 2},
 	} {
 		coeffs := map[string]float64{}
 		applyPseudoStats(coeffs, test.pseudoStats, test.weights, test.epChannels)

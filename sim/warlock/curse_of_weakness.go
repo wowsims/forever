@@ -43,23 +43,19 @@ func (warlock *Warlock) registerCurseOfWeakness() {
 
 	// Roll to hit, and apply in place of any other Curse: amplified if Amplify Curse is up, which a
 	// landed cast uses after its effects.
-	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, spell.OutcomeMagicHitNoHitCounter)
-		if result.Landed() {
-			warlock.deactivateOtherCurses(sim, spell, target)
+	config.ApplyEffects = landMagic(func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+		warlock.deactivateOtherCurses(sim, spell, target)
 
-			// The amplified array is only built with the talent. Without it, Get answers nil.
-			apply, replace := warlock.CurseOfWeaknessAuras.Get(target), warlock.CurseOfWeaknessAmpAuras.Get(target)
-			if replace != nil && warlock.AmplifyCurseAura.IsActive() {
-				apply, replace = replace, apply
-			}
-			if replace != nil {
-				replace.Deactivate(sim)
-			}
-			apply.Activate(sim)
+		// The amplified array is only built with the talent. Without it, Get answers nil.
+		apply, replace := warlock.CurseOfWeaknessAuras.Get(target), warlock.CurseOfWeaknessAmpAuras.Get(target)
+		if replace != nil && warlock.AmplifyCurseAura.IsActive() {
+			apply, replace = replace, apply
 		}
-		spell.DealOutcome(sim, result)
-	}
+		if replace != nil {
+			replace.Deactivate(sim)
+		}
+		apply.Activate(sim)
+	})
 
 	warlock.CurseOfWeakness = warlock.RegisterSpell(config)
 	warlock.Curses = append(warlock.Curses, warlock.CurseOfWeakness)

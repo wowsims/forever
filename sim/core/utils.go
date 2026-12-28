@@ -344,3 +344,9 @@ func SymmetricMultiplierFromPercent(percent float64) float64 {
 	}
 	return MultiplierFromPercent(percent)
 }
+
+// An empty message of the generated type M.
+func NewMessage[M googleproto.Message]() M {
+	var m M
+	return m.ProtoReflect().Type().New().Interface().(M)
+}

@@ -68,6 +68,9 @@ The table is append-only.
   table that means something else now. The exception is a name whose line the pull request adds to the record.
 - If a spell is registered no more and `HEAD`'s table lacks its name, the generator drops the name it added on its next
   run. So work in progress leaves no name behind once it is undone.
+- If a merge of master conflicts on the table, take master's (`git checkout --theirs sim/siml/names.json`) and run
+  `make siml-names`. It adds the branch's names and writes every spec list again. If the branch repinned a name, run
+  that `-repin` again. Master's table holds the old pin.
 
 In a `.siml` file, the SIML language server shows a spell's row on a hover over its name. The server is
 `wowsimcli siml lsp`, which `tools/vscode-apl` starts. `tools/spelldata -lsp` does the same in Go.

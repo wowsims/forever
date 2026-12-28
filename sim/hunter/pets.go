@@ -85,6 +85,11 @@ func (hunter *Hunter) NewHunterPet() *HunterPet {
 		StatInheritance: func(ownerStats stats.Stats) stats.Stats {
 			return hp.keepSummonStats(inherit(ownerStats))
 		},
+		// TODO: This follows the owner while the pet is out, where its plain attack power is kept from the summon
+		// (EV-0072). No count tells which of the two the game does.
+		VersusInheritance: func(versus stats.Stats) stats.Stats {
+			return stats.Stats{stats.AttackPower: inheritedAttackPower(versus)}
+		},
 		EnabledOnStart: true,
 		// Rapid Fire's melee haste reaches the pet this way, and the owner's ranged haste does not reach its swing (EV-0302).
 		HasDynamicMeleeSpeedInheritance: true,
@@ -137,7 +142,7 @@ func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 		return stats.Stats{
 			stats.Health:              ownerStats[stats.Stamina] * 2,
 			stats.Armor:               ownerStats[stats.Armor] * 0.3,
-			stats.AttackPower:         max(ownerStats[stats.AttackPower], ownerStats[stats.RangedAttackPower]) * 0.1,
+			stats.AttackPower:         inheritedAttackPower(ownerStats),
 			stats.PhysicalCritPercent: hunter.inheritedCrit(ownerStats),
 			// https://github.com/ClassicWoWCommunity/forever-bugs/issues/394#issuecomment-6302980919
 			// TODO: Not yet read on a pet sheet in game.
@@ -146,8 +151,16 @@ func (hunter *Hunter) makeStatInheritance() core.PetStatInheritance {
 			// 415429 effect 17 (A_MOD_COMBAT_RESULT_CHANCE2, misc 4) states expertise without an amount;
 			// the pet takes the owner's in full (EV-0074).
 			stats.ExpertisePercent: ownerStats[stats.ExpertisePercent],
+			// The swing takes the haste rating whole (EV-0302).
+			stats.HasteRating: ownerStats[stats.HasteRating],
 		}
 	}
+}
+
+// A tenth of the owner's higher attack power, and of its attack power against a mob type (EV-0336).
+// TODO: The count leans to a little under a tenth against a mob type.
+func inheritedAttackPower(ownerStats stats.Stats) float64 {
+	return max(ownerStats[stats.AttackPower], ownerStats[stats.RangedAttackPower]) * 0.1
 }
 
 // The higher of the melee and ranged crit the in-game character sheet shows, at least 0.
@@ -436,11 +449,7 @@ func (hp *HunterPet) registerDot(rank *spelldata.Spell) *core.Spell {
 	config := hp.spellConfig(rank, schoolOpt(rank))
 	config.Dot = spelldata.DotConfig(rank, rank.PeriodicEffect())
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		result := spell.CalcOutcome(sim, target, hitOutcome(spell, rank))
-		if result.Landed() {
-			spell.Dot(target).Apply(sim)
-		}
-		spell.DealOutcome(sim, result)
+		spell.CalcAndApplyDot(sim, target, hitOutcome(spell, rank))
 	}
 	return hp.RegisterSpell(config)
 }
@@ -533,11 +542,8 @@ func (hp *HunterPet) registerFuriousHowl(rank *spelldata.Spell) *core.Spell {
 // The pet runs to the enemy at three times its speed, and its next swing or ability takes the spell's
 // attack power. The stun the charge triggers changes nothing the sim measures.
 func (hp *HunterPet) registerCharge(rank *spelldata.Spell) *core.Spell {
-	buff := hp.RegisterAura(spelldata.AuraConfig(rank))
-	spelldata.ParseEffects(&hp.Character, buff, rank, spelldata.Effects(2))
-	buff.ApplyOnGain(func(aura *core.Aura, sim *core.Simulation) {
-		aura.SetStacks(sim, aura.MaxStacks)
-	})
+	buff := spelldata.RegisterBuff(&hp.Character, rank, spelldata.Effects(2))
+	buff.FillStacksOnGain()
 	spelldata.AttachChargeSpender(&hp.Character, buff, rank, "Charge - Spend")
 
 	config := hp.spellConfig(rank, spelldata.Flags(core.SpellFlagMovesToTarget))
@@ -552,13 +558,10 @@ func (hp *HunterPet) registerCharge(rank *spelldata.Spell) *core.Spell {
 
 // A buff on the pet whose effects the spell states.
 func (hp *HunterPet) registerSelfBuff(rank *spelldata.Spell) *core.Spell {
-	aura := hp.RegisterAura(spelldata.AuraConfig(rank))
-	spelldata.ParseEffects(&hp.Character, aura, rank)
+	aura := spelldata.RegisterBuff(&hp.Character, rank)
 
 	config := hp.spellConfig(rank)
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
+	config.ApplyEffects = aura.ActivateOnCast
 	return hp.RegisterSpell(config)
 }
 
@@ -568,8 +571,6 @@ func (hp *HunterPet) registerSprint(rank *spelldata.Spell) *core.Spell {
 	aura.NewActiveMovementSpeedEffect(rank.EffectN(1).Percent())
 
 	config := hp.spellConfig(rank)
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
-		aura.Activate(sim)
-	}
+	config.ApplyEffects = aura.ActivateOnCast
 	return hp.RegisterSpell(config)
 }

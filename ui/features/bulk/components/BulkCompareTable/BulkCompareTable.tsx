@@ -16,13 +16,16 @@ export interface BulkCompareTableColumn {
 }
 
 export interface BulkCompareTableCell {
-	/** The gain over the current gear in percent, signed, or the loss against the encounter's best set under `againstBest`. */
+	/**
+	 * The signed difference from the reference in percent, or the plain difference where the reference's value is 0. The
+	 * reference is the current gear, or the encounter's best set under `againstBest`.
+	 */
 	gain: string;
 	dps: string;
 	tint: GainTint;
-	/** The encounter's highest DPS. */
+	/** The encounter's best value of the ranked metric. */
 	best: boolean;
-	/** The rank, DPS, spread and gain, shown on hover and focus. */
+	/** The rank, the ranked metric, the spread and the difference, shown on hover and focus. */
 	tooltip: string;
 }
 

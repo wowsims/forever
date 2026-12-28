@@ -770,7 +770,8 @@ func (unitMetrics *UnitMetrics) ToProto() *proto.UnitMetrics {
 
 	protoMetrics.Resources = make([]*proto.ResourceMetrics, 0, len(unitMetrics.resources))
 	for _, resource := range unitMetrics.resources {
-		if resource.Events > 0 {
+		// Regen that crosses no tick gains with no event, and a run split into sims adds up only with its row.
+		if resource.Events > 0 || resource.Gain != 0 {
 			protoMetrics.Resources = append(protoMetrics.Resources, resource.ToProto())
 		}
 	}

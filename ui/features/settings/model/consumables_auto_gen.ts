@@ -423,6 +423,7 @@ export const ExplosiveRuneshard = { id: 276145 };
 export const ScrollOfImbueFrost = { id: 277485 };
 export const ScrollOfImbueBaleflame = { id: 277487 };
 export const ScrollOfImbueSpark = { id: 277489 };
+export const ScrollOfCatFamiliar = { id: 277493 };
 export const ScrollOfImbueAccuracy = { id: 277494 };
 export const ScrollOfImbueBalefrost = { id: 277496 };
 export const ScrollOfImbueFlame = { id: 277497 };

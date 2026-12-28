@@ -29,10 +29,7 @@ type onUseTrinket struct {
 // registered through its own constructor.
 func newSpeedOnUseSim(t *testing.T, class proto.Class, race proto.Race, trinkets map[int32]onUseTrinket) (*core.Simulation, *testCaster) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotTrinket2+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{}
-	}
+	items := core.EmptyItemSpecs()
 
 	slot := proto.ItemSlot_ItemSlotTrinket1
 	for id, trinket := range trinkets {

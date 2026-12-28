@@ -32,6 +32,7 @@ const INPUTS = (
 const IDENTITY_FLAGS = (
 	<>
 		<BooleanPicker id="story-target-bleed-immune" label="Immune to Bleeds" layout="inline" size="xs" reverse value={false} onChange={fn()} />
+		<BooleanPicker id="story-target-mounted" label="Mounted" layout="inline" size="xs" reverse value={false} onChange={fn()} />
 		<BooleanPicker id="story-target-apply-debuffs" label="Apply debuffs to adds" layout="inline" size="xs" reverse value onChange={fn()} />
 	</>
 );

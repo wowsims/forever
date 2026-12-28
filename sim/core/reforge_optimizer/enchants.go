@@ -14,10 +14,10 @@ import (
 // enchant) and a per-slot row allowing at most one of them.
 
 type enchantCandidate struct {
-	slot      proto.ItemSlot
-	enchant   core.Enchant
-	tieBreak  float64 // The candidate's share of enchantTieBreak.
-	weaponDps float64 // The enchant's weapon damage as bonus DPS on the slot's weapon.
+	slot        proto.ItemSlot
+	enchant     core.Enchant
+	tieBreak    float64 // The candidate's share of enchantTieBreak.
+	weaponSpeed float64 // The speed of the slot's item, 0 when it is no weapon.
 }
 
 // The objective bonus that breaks an EP tie toward giving a slot an enchant. The slot's equipped
@@ -76,7 +76,7 @@ func (o *reforgeOptimizer) enchantCandidates(gear *proto.EquipmentSpec) []enchan
 			case stays:
 				tieBreak = 0
 			}
-			candidates = append(candidates, enchantCandidate{slot: slot, enchant: row, tieBreak: tieBreak, weaponDps: weaponDamageDps(row, item)})
+			candidates = append(candidates, enchantCandidate{slot: slot, enchant: row, tieBreak: tieBreak, weaponSpeed: item.SwingSpeed})
 		}
 		if cleared && len(candidates) > first {
 			spec.Enchant = 0
@@ -91,8 +91,10 @@ func (o *reforgeOptimizer) buildEnchantModel(weights core.UnitStats) (*lpVariabl
 	for _, candidate := range o.candidates {
 		pseudoStats := make([]float64, stats.PseudoStatsLen)
 		copy(pseudoStats, candidate.enchant.PseudoStats)
-		if dpsStat, ok := weaponDpsPseudoStat[candidate.slot]; ok {
-			pseudoStats[dpsStat] += candidate.weaponDps
+		// Flat weapon damage adds its DPS at the hand's swing speed and the same damage to every hit.
+		if dps, averageHit, ok := core.WeaponDamagePseudoStats(candidate.slot); ok && candidate.weaponSpeed != 0 {
+			pseudoStats[dps] += candidate.enchant.WeaponDamage / o.swingSpeed(candidate)
+			pseudoStats[averageHit] += candidate.enchant.WeaponDamage
 		}
 
 		capDelta := core.NewUnitStats()
@@ -211,17 +213,11 @@ func percentRootRating(pseudoStat proto.PseudoStat) (ratingPercent, bool) {
 	return ratingPercent{}, false
 }
 
-var weaponDpsPseudoStat = map[proto.ItemSlot]proto.PseudoStat{
-	proto.ItemSlot_ItemSlotMainHand: proto.PseudoStat_PseudoStatMainHandDps,
-	proto.ItemSlot_ItemSlotOffHand:  proto.PseudoStat_PseudoStatOffHandDps,
-	proto.ItemSlot_ItemSlotRanged:   proto.PseudoStat_PseudoStatRangedDps,
-}
-
-// The enchant's weapon damage as bonus DPS on the weapon it sits on. A swing deals
-// weapon damage plus bonus DPS times the weapon's speed, so the two convert by the speed.
-func weaponDamageDps(enchant core.Enchant, item *core.Item) float64 {
-	if enchant.WeaponDamage == 0 || item.SwingSpeed == 0 {
-		return 0
+// The speed the candidate's weapon swings at. A swing deals weapon damage plus bonus DPS times this
+// speed, so the two convert by it. A druid's paw swings at the form's speed, whatever the weapon's.
+func (o *reforgeOptimizer) swingSpeed(candidate enchantCandidate) float64 {
+	if speed := o.baseStats.PseudoStats[proto.PseudoStat_PseudoStatMainHandWeaponSpeed]; candidate.slot == proto.ItemSlot_ItemSlotMainHand && speed != 0 {
+		return speed
 	}
-	return enchant.WeaponDamage / item.SwingSpeed
+	return candidate.weaponSpeed
 }

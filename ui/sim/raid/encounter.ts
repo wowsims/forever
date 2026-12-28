@@ -1,13 +1,15 @@
-import { AreaType, Encounter as EncounterProto, PresetEncounter, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
+import { AreaType, Encounter as EncounterProto, MobType, PresetEncounter, PresetTarget, Stat, Target as TargetProto } from '@generated/proto/common';
 
 import { ENCOUNTER_DEFAULTS } from '../constants/encounter';
 import { CURRENT_API_VERSION } from '../constants/other';
 import { UnitMetadataList } from '../player/player';
 import type { Database } from '../proto/database';
 import { raidTargetProto } from '../proto/sim_tables_auto_gen';
+import { targetMobType } from '../proto/target';
 import { Sim } from '../sim';
 import { batch } from '../state/batch';
-import { EncounterSlice, SimStore } from '../state/sim_store';
+import { EncounterSlice, patchSlice, SimStore } from '../state/sim_store';
+import { arrayEquals } from '../utils/collections';
 
 // An encounter's area types are a set: duplicates and Unknown drop, and the order is the enum order.
 const areaTypeSet = (areaTypes: ReadonlyArray<AreaType>): Array<AreaType> =>
@@ -29,6 +31,10 @@ export const encounterAreaTypes = ({
 	inWater,
 }: Pick<EncounterSlice, 'areaTypes' | 'timeOfDay' | 'season' | 'inWater'>): Array<AreaType> =>
 	areaTypeSet([...areaTypes, timeOfDay, season, ...(inWater ? [AreaType.AreaTypeWater] : [])]);
+
+/** Each mob type among the targets once, in enum order. */
+export const encounterMobTypes = ({ targets }: Pick<EncounterSlice, 'targets'>): Array<MobType> =>
+	[...new Set(targets.map(targetMobType))].filter(mobType => mobType !== MobType.MobTypeUnknown).sort((a, b) => a - b);
 
 // What applying a preset sets. A preset's target proto is owned by `sim.db` and shared by every encounter naming that
 // preset, so the targets are clones. The zone is the first target's NPC zone when that zone has area types.
@@ -63,7 +69,7 @@ export class Encounter {
 	}
 
 	private set(patch: Partial<EncounterSlice>) {
-		this.store.setState(s => ({ encounter: { ...s.encounter, ...patch } }));
+		patchSlice(this.store, 'encounter', patch);
 	}
 
 	// Read-only access. The returned protos are live objects — do NOT mutate
@@ -139,8 +145,7 @@ export class Encounter {
 	setAreaTypes(newAreaTypes: Array<AreaType>, zoneId = 0) {
 		const areaTypes = areaTypeSet(newAreaTypes);
 		const current = this.enc.areaTypes;
-		const sameSet = areaTypes.length == current.length && areaTypes.every((areaType, i) => areaType == current[i]);
-		if (sameSet && zoneId == this.enc.zoneId) return;
+		if (arrayEquals(areaTypes, current) && zoneId == this.enc.zoneId) return;
 		this.set({ areaTypes, zoneId });
 	}
 
@@ -227,7 +232,7 @@ export class Encounter {
 			this.setTimeOfDay(proto.timeOfDay);
 			this.setSeason(proto.season);
 			this.setInWater(proto.inWater);
-			// Clone so edits in the Advanced Encounter picker cannot mutate the
+			// Clone so edits on the Encounter card cannot mutate the
 			// saved entry's (or the config default's) own target protos.
 			this.setTargets(proto.targets.map(t => TargetProto.clone(t)));
 		});

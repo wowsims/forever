@@ -162,9 +162,7 @@ func registerSpellDataConsumable(itemID int32) {
 		config.Flags |= core.SpellFlagNoOnCastComplete | core.SpellFlagAPL
 		switch consumable.Type {
 		case proto.ConsumableType_ConsumableTypePotion:
-			// Encounter-only, so a prepull potion is one of the potion placeholders and the rotation
-			// cannot name one the consumes do not.
-			config.Flags |= core.SpellFlagEncounterOnly | core.SpellFlagPotion
+			config.Flags |= core.SpellFlagPotion
 		case proto.ConsumableType_ConsumableTypeConjured:
 			config.Flags |= core.SpellFlagConjured
 		}
@@ -217,7 +215,6 @@ func registerSpellDataConsumable(itemID int32) {
 			selfConfig := spelldata.SpellConfig(&character.Unit, row, spelldata.Magic(core.ProcMaskEmpty), spelldata.Proc())
 			selfConfig.ActionID = actionID
 			selfConfig.Flags &^= core.SpellFlagHelpful
-			selfConfig.DefenseType = damageDefenseType(selfConfig.DefenseType, selfConfig.SpellSchool, false)
 			selfDamage = registerCasterDamageSpell(character, selfConfig, parts.selfDamage)
 		}
 

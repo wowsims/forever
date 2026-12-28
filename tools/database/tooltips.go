@@ -442,7 +442,7 @@ func foldedEquipMobTypeStats(instance *dbc.DBC, id int32) map[int32]map[int32]fl
 			if folded[mobType] == nil {
 				folded[mobType] = map[int32]float64{}
 			}
-			for stat, value := range entry.Stats {
+			for stat, value := range stats.FromUnitStatsProto(entry.UnitStats).ToProtoMap() {
 				folded[mobType][stat] += value
 			}
 		}

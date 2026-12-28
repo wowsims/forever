@@ -18,9 +18,7 @@ func (mage *Mage) registerEvocation() {
 	config.Hot.SelfOnly = true
 	config.Hot.OnTick = func(_ *core.Simulation, _ *core.Unit, _ *core.Dot) {}
 
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
-		spell.SelfHot().Apply(sim)
-	}
+	config.ApplyEffects = core.ApplySelfHot
 
 	spell := mage.RegisterSpell(config)
 	spelldata.ParseEffects(&mage.Character, spell.SelfHot().Aura, evocationRank, spelldata.Effects(1, 2))

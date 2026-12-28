@@ -100,11 +100,7 @@ func (shaman *Shaman) registerLightningShieldSpell() func(sim *core.Simulation, 
 	orbConfig := spelldata.SpellConfig(&shaman.Unit, lightningShieldOrb,
 		spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered(), spelldata.Flags(SpellFlagShamanSpell))
 	orbConfig.ClassSpellMask = SpellMaskLightningShield
-	damage := lightningShieldOrb.DamageEffect()
-	orbConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		// The spell cannot crit.
-		spell.CalcAndDealDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHit)
-	}
+	orbConfig.ApplyEffects = spelldata.DealDamage(lightningShieldOrb)
 	orb := shaman.RegisterSpell(orbConfig)
 
 	shaman.LightningShieldAura = shaman.RegisterAura(spelldata.AuraConfig(lightningShieldRank))

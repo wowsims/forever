@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/spf13/cobra"
+	"github.com/wowsims/forever/sim/errorreport"
 )
 
 var rootCmd = &cobra.Command{
@@ -22,6 +23,7 @@ func Execute(version string) {
 
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		errorreport.Flush()
 		os.Exit(1)
 	}
 }

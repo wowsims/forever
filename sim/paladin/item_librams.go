@@ -69,9 +69,7 @@ func init() {
 			ActionID:       core.ActionID{SpellID: 449980},
 			Callback:       core.CallbackOnCastComplete,
 			ClassSpellMask: SpellMaskHolyShock | SpellMaskHolyShockHeal,
-			Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-				alacrity.Activate(sim)
-			},
+			Handler:        core.ActivateAura(alacrity),
 		})
 	})
 

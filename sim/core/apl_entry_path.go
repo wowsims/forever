@@ -50,6 +50,8 @@ func (rot *APLRotation) assignEntryPath(action *APLAction, entryPath string) {
 		assignSteps(impl.subactions, impl.subactionIdx)
 	case *APLActionStrictSequence:
 		assignSteps(impl.subactions, impl.subactionIdx)
+	case *APLActionSchedule:
+		rot.assignEntryPath(impl.innerAction, entryPath)
 	case *APLActionStrictMultidot:
 		for _, target := range impl.actions {
 			target.entryPath = entryPath

@@ -1,6 +1,7 @@
 package shaman
 
 import (
+	"cmp"
 	"time"
 
 	"github.com/wowsims/forever/sim/common/shared"
@@ -9,8 +10,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// Totem of the Storm's dummy 1291078: the share of Maelstrom Weapon's rate Lightning Bolt rolls at, 50.
-var totemOfTheStormShare = spelldata.MustFind(1291078).EffectN(1).Percent()
+// Totem of the Maelstrom's dummy 1291078: the share of Maelstrom Weapon's rate Lightning Bolt rolls at, 50.
+var totemOfTheMaelstromShare = spelldata.MustFind(1291078).EffectN(1).Percent()
 
 func init() {
 	// Totem of Thunder
@@ -31,6 +32,24 @@ func init() {
 			{ItemID: 22395, ItemName: "Totem of Rage"},
 		})
 
+	// Totem of Tides
+	// https://www.wowhead.com/forever/item=22345/totem-of-tides
+	//
+	// Reduces the Mana cost of Riptide by 5%.
+	shared.NewSpellDataEquipAura(shared.SpellDataProc{TriggerSpellID: 27797},
+		[]shared.ItemVariant{
+			{ItemID: 22345, ItemName: "Totem of Tides"},
+		})
+
+	// Totem of Ancestral Protection
+	// https://www.wowhead.com/forever/item=249443/totem-of-ancestral-protection
+	//
+	// Reduces the cooldown of Grounding Totem by 1 sec.
+	shared.NewSpellDataEquipAura(shared.SpellDataProc{TriggerSpellID: 1249011},
+		[]shared.ItemVariant{
+			{ItemID: 249443, ItemName: "Totem of Ancestral Protection"},
+		})
+
 	// Polished Driftwood Icon
 	// https://www.wowhead.com/forever/item=249398/polished-driftwood-icon
 	//
@@ -49,35 +68,47 @@ func init() {
 			{ItemID: 272431, ItemName: "Tidal Totem"},
 		})
 
-	// Totem of the Storm
-	// https://www.wowhead.com/forever/item=272432/totem-of-the-storm
+	// Totem of the Maelstrom
+	// https://www.wowhead.com/forever/item=272432/totem-of-the-maelstrom
 	//
 	// Your Lightning Bolt ability can now also trigger the Maelstrom Weapon talent, but with a 50%
 	// reduced chance.
 	//
-	// A landed Lightning Bolt rolls half the chance a main-hand hit rolls: half the talent's rate per
-	// minute, priced on the main hand's speed as the talent's tooltip prices it. The bolt's cast time
-	// does not change it. Item effects apply before the talents, so the buff is looked up when the
-	// bolt lands.
+	// A hardcast under 1.5 s is priced on its own time, with no floor (EV-0344).
+	// The cast time is read at cast end, since the next cast can start while the bolt is in flight. Item effects
+	// apply before the talents, so the buff is looked up when the bolt lands.
 	core.NewItemEffect(272432, func(agent core.Agent) {
 		shaman := agent.(ShamanAgent).GetShaman()
 		if shaman.Talents.MaelstromWeapon == 0 {
 			return
 		}
 
-		ppm := maelstromWeaponPPM(spellData.MaelstromWeapon.Rank(shaman.Talents.MaelstromWeapon)) * totemOfTheStormShare
+		ppm := maelstromWeaponPPM(spellData.MaelstromWeapon.Rank(shaman.Talents.MaelstromWeapon)) * totemOfTheMaelstromShare
+		castTimes := map[*core.SpellResult]time.Duration{}
+		core.MakePermanent(shaman.RegisterAura(core.Aura{
+			Label: "Totem of the Maelstrom Cast Times",
+			OnReset: func(_ *core.Aura, _ *core.Simulation) {
+				clear(castTimes)
+			},
+			OnCastResult: func(_ *core.Aura, _ *core.Simulation, spell *core.Spell, result *core.SpellResult) {
+				if spell.Matches(SpellMaskLightningBolt) {
+					castTimes[result] = cmp.Or(spell.CurCast.CastTime, core.GCDDefault)
+				}
+			},
+		}))
+
 		var maelstromAura *core.Aura
 		aura := shaman.MakeProcTriggerAura(core.ProcTrigger{
-			Name:           "Totem of the Storm",
+			Name:           "Totem of the Maelstrom",
 			ActionID:       core.ActionID{SpellID: 1291078},
 			Callback:       core.CallbackOnSpellHitDealt,
 			ProcMask:       core.ProcMaskSpellDamage,
 			Outcome:        core.OutcomeLanded,
 			ClassSpellMask: SpellMaskLightningBolt,
+			ExtraCondition: func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) bool {
+				return sim.Proc(ppm*castTimes[result].Minutes(), "Totem of the Maelstrom")
+			},
 			Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-				if !sim.Proc(ppm*shaman.AutoAttacks.MH().SwingSpeed/60, "Totem of the Storm") {
-					return
-				}
 				if maelstromAura == nil {
 					maelstromAura = shaman.GetAura(maelstromWeaponBuff.Name)
 				}
@@ -158,8 +189,6 @@ func init() {
 				fs.spell.Dot(result.Target).ExtendExpiry(sim, longer, fs.longest)
 			}
 		})
-		trigger.Callback = core.CallbackOnSpellHitDealt
-		trigger.Outcome = core.OutcomeLanded
 		trigger.RequireDamageDealt = true
 		trigger.ClassSpellMask = SpellMaskFireNova
 		shaman.ItemSwap.RegisterProc(278963, shaman.MakeProcTriggerAura(trigger))

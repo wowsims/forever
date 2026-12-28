@@ -14,18 +14,19 @@ the detail.
 
 ## Where things live
 
-| Path                                        | What it is                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------------ |
-| `sim/core/spelldata/resolve_proc.go`        | `ProcTrigger`, its `ProcOpt`s, `StatedChance`                                  |
-| `sim/core/spelldata/charges.go`             | `AttachChargeSpender`, the listener that uses a charged buff                   |
-| `sim/core/spelldata/item_proc.go`           | `ItemProcUnsupportedWithRate`: whether an item's rows say enough to build      |
-| `sim/core/proc_types.go`                    | `DecodeProcTypeMask` and the `ProcHint` bits                                   |
-| `sim/core/aura_helpers.go`                  | `core.ProcTrigger`, `MakeProcTriggerAura`, the roll, the ICD, `OncePerCast`    |
-| `sim/core/procs.go`                         | `DynamicProcManager` and the procs-per-minute managers                         |
-| `sim/core/buffs/drivers.go`                 | the Windfury Totem and Flametongue Totem procs                                 |
-| `sim/common/shared/`                        | the item, enchant and set proc builders (`NewSpellData*Proc`)                  |
-| `tools/database/overrides/weapon_procs.go`  | a chance-on-hit weapon's procs per minute, which the game files do not carry   |
-| `tools/database/overrides/enchant_procs.go` | a permanent enchant's rate where its spell states none or the 100/101 sentinel |
+| Path                                        | What it is                                                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `sim/core/spelldata/resolve_proc.go`        | `ProcTrigger`, its `ProcOpt`s, `StatedChance`                                                      |
+| `sim/core/spelldata/charges.go`             | `AttachChargeSpender`, the listener that uses a charged buff                                       |
+| `sim/core/spelldata/item_proc.go`           | `ItemProcUnsupportedWithRate`: whether an item's rows say enough to build                          |
+| `sim/core/proc_types.go`                    | `DecodeProcTypeMask` and the `ProcHint` bits                                                       |
+| `sim/core/aura_helpers.go`                  | `core.ProcTrigger`, `MakeProcTriggerAura`, the one-line handlers, the roll, the ICD, `OncePerCast` |
+| `sim/core/procs.go`                         | `DynamicProcManager` and the procs-per-minute managers                                             |
+| `sim/core/buffs/drivers.go`                 | the Windfury Totem and Flametongue Totem procs                                                     |
+| `sim/common/forever/item_procs.go`          | `registerItemProc` and `chanceOnHit`, for a hand-written item proc                                 |
+| `sim/common/shared/`                        | the item, enchant and set proc builders (`NewSpellData*Proc`)                                      |
+| `tools/database/overrides/weapon_procs.go`  | a chance-on-hit weapon's procs per minute, which the game files do not carry                       |
+| `tools/database/overrides/enchant_procs.go` | a permanent enchant's rate where its spell states none or the 100/101 sentinel                     |
 
 | You are…                                                                               | Open                                                                                    |
 | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -39,8 +40,11 @@ the detail.
 
 ## Building a trigger from a row
 
-What `ProcTrigger` fills and the Enrage example are in `procs.md`. What the page leaves to this skill:
+What `ProcTrigger` fills and the Elemental Devastation example are in `procs.md`. What the page leaves to this skill:
 
+- **A one-line handler is a core function**: `core.ActivateAura(aura)`, `CastAtTarget(spell)`, `CastOnSelf(spell)` or
+  `CastAtAttacker(spell)`. It binds its argument when the trigger is built, so register the spell or aura first. If a
+  field is set later, keep a closure, as Bloodthrill does with `OverpowerAura` (`sim/warrior/talents_arms.go`).
 - **Register it one of two ways**, name set first (see Traps). `unit.MakeProcTriggerAura(trigger)` gives it an aura
   of its own, up all fight. `buff.AttachProcTriggerCallback(&unit, trigger)` hears hits only while that buff is up.
 - **The ICD is the spell's** (`s.ICD()`). An ICD typed by hand where the game files state one is a defect.
@@ -49,8 +53,9 @@ What `ProcTrigger` fills and the Enrage example are in `procs.md`. What the page
   charge per cast however many targets the cast hits (`core.OncePerCast`). It uses a channel's charge once at the
   channel's end when the buff names its spells by class flags. A buff that names none is used by the first hit it
   hears, mid-channel too. An option's `ExtraCondition` narrows the spells that use it (Revelation turns melee and
-  ranged attacks away). A charge gained during a running channel that the buff's class flags name is still kept for
-  that channel's end. Without a spender one proc pays for every cast in the buff's duration.
+  ranged attacks away). If a miss, dodge or parry uses the charge too, pass `spelldata.SpentByAnyResult()`. A charge
+  gained during a running channel that the buff's class flags name is still kept for that channel's end. Without a
+  spender one proc pays for every cast in the buff's duration.
 - **An extra attack goes through `unit.ExtraAttackProc(&trigger, tagSpellID, count)`.** It sets `TriggerImmediately`
   itself and never hears its own swing. It swings once the triggering hit is dealt, and returns an `OnInit` for the
   proc's aura (`.ApplyOnInit`). The item shape is `shared.NewSpellDataExtraAttackProc`.
@@ -78,6 +83,20 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
   its mask is a main-hand special's. A `core.ProcTrigger` typed by hand on white hits does not hear it until it sets
   that field. A handler that tells swings apart by mask checks `core.SpellFlagCountsAsSwing` too.
   `docs/spell_data/procs.md` §The decoder and the tooltip hints has the rule and its exceptions.
+- **A damage proc's direct `E_SCHOOL_DAMAGE` hit with no defense type keeps none** (`procDamageSpell`). It rolls no
+  hit table and crits for 200% at the caster's class base spell crit alone (`OutcomeBaseSpellCrit`, EV-0324). Stratholme
+  Holy Water's hit, Fertile Bulb's Spore Burst and the Runes' damage to their user follow the rule too. No log has
+  measured Spore Burst (its row matches Holy Water's). The hits that an `A_PERIODIC_TRIGGER_SPELL` on the user casts
+  follow it as well, Cloak of Fire's among them (`periodicDamageSpell`). An `A_PROC_TRIGGER_DAMAGE` with none never
+  crits (EV-0296).
+- **A damage proc's damage over time with no defense type, and no direct hit, lands with no roll** (`procDamageSpell`,
+  EV-0326). Its ticks roll no hit. They crit for 150% at the class base spell crit alone where the spell states
+  Periodic Can Crit (`OutcomeTickBaseSpellCrit`), and never where it does not (`shared.NoDefenseTypeTickOutcome`).
+  Siphon Health follows it, Blood Siphon through `registerLeechDrain`, and 1300240, the debuff Chained Essence of
+  Eranikus's cloud puts on enemies, through the item's own tick (EV-0191). Any other damage with none takes the table
+  its school gives (`damageDefenseType`): weapon damage, an `E_HEALTH_LEECH`, a spell that deals a direct hit and
+  `A_PERIODIC_DAMAGE`, an on-use item's own spell and a consumable imbue's hit. No log has measured Linken's Boomerang,
+  Shard of the Fallen Star or Instant Toxin, which take it too.
 - **A spell's own proc mask decides which listeners hear it**, and the hit table decides the mask, not the school.
   The cases (a weapon proc's strike off either hand, oils) are in `references/rulings.md`.
 - **Suppress Caster Procs and Suppress Target Procs keep a spell's hits from `ProcTrigger` listeners on the side each
@@ -106,6 +125,12 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 
 `wowsims-consumables-items` says which builder an item effect routes to.
 
+- **A hand-written item proc in `sim/common/forever/` registers through `registerItemProc`.** It sets the listener's
+  name and the item's action, and keeps the proc live while the item is worn. Two listeners on one item need a name
+  each. For a "Chance on hit" effect, pass `chanceOnHit(itemID, ppm)` to `spelldata.ProcTrigger`. It rolls that rate on
+  the item's own weapon. `core.EntryPPM(effects, spellID)` reads the rate an item's entry states.
+- **If a built proc spell needs a second effect, add it with `shared.ThenApply(config, after)`.** It runs after the
+  config's own `ApplyEffects`.
 - **A rate the game files lack**: `wowsims-db-pipeline` `## Overrides`.
 - **A spell that deals, restores or procs N times as much against some creatures** names them only in its tooltip.
   Put its spell id, effect index and the mob types or creature families in `overrides.VersusBonuses`
@@ -134,6 +159,17 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
   second class to call the rate final.
 - **A missile proc whose failed outcomes log late reads its credit window off its landed outcomes** (owner ruling,
   2026-12-14, EV-0136 for Witchfury and Nightblade).
+- **Lone Shank units are an off-hand weapon's specials rate** (owner ruling, 2026-12-19). A lone unit is a rolling hit
+  with no other event of the wearer within the credit window's far edge either side. Shank rolls the off hand alone,
+  so it checks a weapon worn in the off hand that no one-hand white rate can check (EV-0136 for Frightalon).
+- **One warrior beside the shamans makes the second class** (owner ruling, 2026-12-19, EV-0221 for The Judge's Gavel).
+- **A chain proc's rate counts each chain once** (owner ruling, 2026-12-19, EV-0136 for Thornspike). Code that strikes
+  each enemy of the chain rolls that rate once.
+- **Spells a proc casts beside its own spell join its proc set** (owner ruling, 2026-12-19). They count with it as one
+  proc, and a unit that holds them stays lone (EV-0136 for Strike of the Hydra's two Hydra Strikes).
+- **A leech's heals on the wearer are no proc marks** (owner ruling, 2026-12-19). They log one a second while the
+  leech runs, with no tick flag, so they read as new procs. Counted as marks, they break lone units and stretch the
+  window (EV-0228 for Demonfork, EV-0321 for Spire of Hakkar).
 - **An unstated rate follows the carry-over ruling** in `references/rulings.md`. Its `Source` sets the rate's
   `ProcRateStatus` (`proto/ui.proto`, set by `rateOrigin` and `knownRates` in `tools/database/gen_effects.go`). The gear
   tab's notice shows the status (`ui/features/gear/item_notices.tsx`). The values of `Source`:
@@ -144,9 +180,10 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
     A hand-kept rate's `Source` is one of those four, and the generator refuses any other. A gear rate kept as a literal
     in the sim gets no notice.
 
-- **The gear tab states the rate the sim rolls** from the `proc_rate` `gen_db` writes on each item and enchant in
-  `db.json` and the database's `set_bonus_proc_rates` (`proto/ui.proto`). The sim never reads them. For hand-written
-  gear the generator reads the rate from its rows (`shippedRateInputs` and `knownRates` in
+- **The gear tab and the item tooltips state the rate the sim rolls** from the `proc_rate` `gen_db` writes on each item
+  and enchant in `db.json` and the database's `set_bonus_proc_rates` (`proto/ui.proto`). The sim never reads them. A
+  tooltip writes the rate after the line of each spell in the rate's `spells`, with its ICD and its factor. For
+  hand-written gear the generator reads the rate from its rows (`shippedRateInputs` and `knownRates` in
   `tools/database/gen_effects.go`). The proc rows are:
     - an item's chance-on-hit entry or equip spell with proc flags
     - an enchant's proc slot
@@ -158,7 +195,8 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
     - the row's procs per minute or chance
 
     A piece whose rows disagree or state none shows no rate. So does one whose tooltip prints the chance as a fraction
-    of the column (`${$h/2}%`, The Lion Horn of Stormwind).
+    of the column (`${$h/2}%`), unless its `gear_proc_rates.go` row states the rate (The Lion Horn of Stormwind).
+    If the rates' spells state different ICDs, the rate names no spells, and no tooltip line shows it.
 
 - **Hand-written code that rolls something the game files do not state takes a row** in
   `tools/database/overrides/gear_proc_rates.go`. The rows cover code that:
@@ -171,10 +209,13 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
     spell's one procs per minute rate (Highborne Research Tablet, Scented Runewood Brooch).
 
     A row with no `Kind` leaves the gear with no rate and may leave `Source` empty. A row with a `Kind` states its
-    `Rate`, with the status its `Source` gives (`tooltip` is the game files'). Gear listed unvalidated or missing its
-    effect still shows none. The test refuses a `Kind` on gear whose tooltip prints a fraction of the column. The row's
-    `Reason` names what the code rolls. Without the row the gear tab shows a number the sim does not roll, and no test
-    fails. `wowsims-review` step 4 checks for it.
+    `Rate`, with the status its `Source` gives (`tooltip` is the game files'). The comments on the `GearProcRate`
+    struct describe its other fields: `Spell`, `Versus` and `Area`.
+
+    Gear listed unvalidated still shows its unvalidated rate, with the row's factor where the two rates agree. Gear
+    missing its effect shows none. The test refuses a `Kind` with no factor on gear whose tooltip prints a fraction of
+    the column. The row's `Reason` names what the code rolls. Without the row the gear tab shows a number the sim does
+    not roll, and no test fails. `wowsims-review` step 4 checks for it.
 
 - **The class `.results` never move on a proc rate**: `wowsims-testing` `## Proving a claim at runtime`.
 - **A measured rate that disagrees with the tooltip** is decided by `wowsims-spells`
@@ -204,9 +245,12 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 - **A periodic listener built from a row never hears a bleed.** `DecodeProcTypeMask` files
   `PROC_FLAG_DEAL_HARMFUL_PERIODIC` under `ProcMaskSpellDamage`, and a bleed tick carries a melee mask. Set
   `trigger.ProcMask = core.ProcMaskUnknown` at the call site, as Thousand Cuts does (`sim/rogue/talents_subtlety.go`).
-- **A harmful-spell-only mask (0x10000) decodes to a cast trigger that ignores misses.** The decoder keeps that rule
-  for items. If a spell must land to proc, move it to the hit listener at its call site, as Nature's Grace does
-  (`sim/druid/talents_balance.go`, PR #382).
+- **A harmful-spell-only mask (0x10000) decodes to the spell's landing** (EV-0094, EV-0328). A miss or a resist
+  rolls nothing, and an area spell rolls once for each enemy it lands on, unless the trigger's ICD stops the rest.
+  `procs.md` §The decoder and the tooltip
+  hints has the rest. Missile Barrage is the measured exception: the talent rolls at the cast, a miss included, and
+  stays on the cast (EV-0330). Stormcaller's Garb's 3-piece and Netherwind Regalia's 8-piece set the cast at their
+  call sites, which no log has checked.
 - **Two triggers on one aura with the same callback keep only the last.** `AttachProcTriggerCallback`
   (`sim/core/aura_helpers.go`) assigns the aura's `OnCastComplete`, `OnSpellHitDealt` and the rest outright. So a
   second cast listener on a set bonus aura silently drops the first. Give each trigger its own callback or its own
@@ -233,6 +277,12 @@ The four `ProcChanceSource` shapes, the decoder, the proc-chance talents and eve
 - **A mask that pairs the harmful-spell bit with melee or ranged bits needs damage.** A debuff or a dot's application
   that lands for nothing rolls none of the three items measured with that shape. `DecodeProcTypeMask` applies the
   rule to every such mask (EV-0021, EV-0226). A mask of spell bits alone hears those landings.
+- **Some items roll on landings that deal no damage all the same.** Their mask is that one, or melee and ranged bits
+  alone, which needs damage too. No proc field tells them from the items that do not, so the rule is per item. If an
+  item's logs show it, give its trigger `spelldata.ZeroDamageLandings()`. Howling Hide (`shared.ProcTriggerExtras`),
+  Swine Fists (EV-0327) and Right Tusk of Umbrinoth (EV-0337) take it. Under the option, a melee or ranged hit that
+  deals no damage as part of another cast still rolls nothing. So Execute's cast attack leaves the roll to the damage
+  (EV-0155).
 
 ## Keeping this skill true
 

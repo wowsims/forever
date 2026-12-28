@@ -11,18 +11,14 @@ const meta = {
 	component: BulkItemPickerView,
 	tags: ['autodocs'],
 	decorators: [withSimHost({ player: { getSpec: () => 0 } })],
-	args: { slot: ItemSlot.ItemSlotMainHand, item: makeEquippedItem(), state: 'editable', onOpen: fn(), onRemove: fn() },
-	argTypes: { item: { control: false }, state: { control: 'select', options: ['frozen', 'equipped', 'editable'] } },
+	args: { slot: ItemSlot.ItemSlotMainHand, item: makeEquippedItem(), onOpen: fn(), onRemove: fn() },
+	argTypes: { item: { control: false } },
 } satisfies Meta<typeof BulkItemPickerView>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Editable: Story = {};
-
-export const Equipped: Story = { args: { state: 'equipped', onRemove: undefined } };
-
-export const Frozen: Story = { args: { state: 'frozen', onRemove: undefined } };
 
 /** A long name in a narrow row, with a warning (a random suffix not yet picked): the name truncates, the warning and ✕ stay inside. */
 export const LongNameWithWarning: Story = {
