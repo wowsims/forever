@@ -153,12 +153,35 @@ func (spell *Spell) payAndStartCooldowns(sim *Simulation) {
 		spell.ConsumeCharge(sim)
 	}
 
+	spell.startCooldowns(sim)
+}
+
+func (spell *Spell) startCooldowns(sim *Simulation) {
 	if spell.CD.Timer != nil || spell.rechargeTimer != nil {
 		spell.triggerCooldown(sim)
 	}
 
 	if spell.SharedCD.Timer != nil {
 		spell.SharedCD.Set(sim.CurrentTime + time.Duration(float64(spell.SharedCD.Duration)*spell.CooldownMultiplier()))
+	}
+}
+
+// The cooldowns run from the cast too, so an APL value reads the spell as ready under its buff only once a full cooldown
+// has passed since the cast, or a reset.
+func (spell *Spell) startCooldownsWhenBuffEnds() {
+	buff := spell.RelatedSelfBuff
+	if buff == nil {
+		panic("The cooldown of " + spell.ActionID.String() + " starts when its buff ends, and it has no RelatedSelfBuff")
+	}
+	buff.ApplyOnExpire(func(_ *Aura, sim *Simulation) {
+		spell.startCooldowns(sim)
+		if agent := sim.Raid.GetPlayerFromUnit(spell.Unit); agent != nil {
+			agent.GetCharacter().UpdateMajorCooldowns()
+		}
+	})
+	oldExtraCastCondition := spell.ExtraCastCondition
+	spell.ExtraCastCondition = func(sim *Simulation, target *Unit) bool {
+		return !buff.IsActive() && (oldExtraCastCondition == nil || oldExtraCastCondition(sim, target))
 	}
 }
 

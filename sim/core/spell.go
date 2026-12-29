@@ -427,6 +427,10 @@ func (unit *Unit) RegisterSpell(config SpellConfig) *Spell {
 		spell.ApplyEffects = func(*Simulation, *Unit, *Spell) {}
 	}
 
+	if spell.Flags.Matches(SpellFlagCooldownOnEvent) && spell.CD.Timer != nil {
+		spell.startCooldownsWhenBuffEnds()
+	}
+
 	// Range constraints are applied after generating the castFn for performance reasons, so that
 	// auto-attacks can be managed separately during movement actions rather than constantly
 	// polling range checks.
