@@ -407,6 +407,9 @@ func rowFlags(s *Spell) core.SpellFlag {
 	if s.TicksAreCasts() {
 		flags |= core.SpellFlagTicksAreCasts
 	}
+	if s.CooldownOnEvent() {
+		flags |= core.SpellFlagCooldownOnEvent
+	}
 	if s.PushedBack() {
 		flags |= core.SpellFlagPushback
 	}

@@ -20,8 +20,6 @@ func (mage *Mage) registerCombustionSpell() {
 	buffAura := mage.RegisterAura(spelldata.AuraConfig(combustionBuffRank, spelldata.Label("Combustion Crit")))
 	spelldata.ParseEffects(&mage.Character, buffAura, combustionBuffRank)
 
-	var combustionSpell *core.Spell
-
 	chargesConfig := spelldata.AuraConfig(combustionRank, spelldata.Label("Combustion"))
 
 	// Effect 2 casts 28682 on activation, so the crit starts at one stack before any Fire hit.
@@ -31,11 +29,8 @@ func (mage *Mage) registerCombustionSpell() {
 		buffAura.SetStacks(sim, 1)
 	}
 
-	// The spell is Disabled While Active (Attr0 0x2000000): the cooldown starts when the effect ends.
 	chargesConfig.OnExpire = func(aura *core.Aura, sim *core.Simulation) {
 		buffAura.Deactivate(sim)
-		combustionSpell.CD.Use(sim)
-		mage.UpdateMajorCooldowns()
 	}
 
 	// Area hits in EV-0197. Periodic damage never reaches OnSpellHitDealt, so DoT ticks and Ignite
@@ -61,11 +56,7 @@ func (mage *Mage) registerCombustionSpell() {
 		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagNoOnCastComplete), spelldata.SelfBuff(chargesAura))
 	config.ClassSpellMask = MageSpellCombustion
 
-	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
-		return !chargesAura.IsActive()
-	}
-
-	combustionSpell = mage.RegisterSpell(config)
+	combustionSpell := mage.RegisterSpell(config)
 
 	mage.AddMajorCooldown(core.MajorCooldown{
 		Spell: combustionSpell,

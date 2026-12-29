@@ -15,15 +15,7 @@ var presenceOfMindRank = spellData.PresenceOfMind.Highest()
 func (mage *Mage) registerPresenceOfMindSpell() {
 	castTimeEffect := presenceOfMindRank.EffectN(1)
 
-	var pomSpell *core.Spell
-
 	config := spelldata.AuraConfig(presenceOfMindRank)
-
-	// The spell is Disabled While Active (Attr0 0x2000000): the cooldown starts when the charge is used.
-	config.OnExpire = func(aura *core.Aura, sim *core.Simulation) {
-		pomSpell.CD.Use(sim)
-		mage.UpdateMajorCooldowns()
-	}
 
 	config.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
 		if spell.MatchesFlags(castTimeEffect.ClassFlags) && spell.DefaultCast.CastTime > 0 {
@@ -38,11 +30,7 @@ func (mage *Mage) registerPresenceOfMindSpell() {
 		spelldata.Flags(core.SpellFlagAPL|core.SpellFlagNoOnCastComplete), spelldata.SelfBuff(mage.PresenceOfMindAura))
 	spellConfig.ClassSpellMask = MageSpellPresenceOfMind
 
-	spellConfig.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
-		return !mage.PresenceOfMindAura.IsActive()
-	}
-
-	pomSpell = mage.RegisterSpell(spellConfig)
+	pomSpell := mage.RegisterSpell(spellConfig)
 
 	mage.AddMajorCooldown(core.MajorCooldown{
 		Spell: pomSpell,
