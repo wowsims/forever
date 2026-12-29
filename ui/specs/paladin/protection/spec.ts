@@ -4,7 +4,7 @@ import { APLRotation } from '@generated/proto/apl';
 import { ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
-import { StatCap, Stats, UnitStat } from '@sim/proto/stats';
+import { StatCap, UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
 
 import * as Presets from './presets';
@@ -92,7 +92,7 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 			}),
 		],
 		// Default EP weights for sorting gear in the gear picker.
-		epWeights: new Stats(),
+		epWeights: Presets.BalancedBisEpWeights.epWeights,
 	},
 
 	// IconInputs to include in the 'Player' section on the settings tab.
@@ -107,14 +107,14 @@ export default defineSpec<Spec.SpecProtectionPaladin>({
 	itemSwapSlots: [ItemSlot.ItemSlotMainHand, ItemSlot.ItemSlotOffHand],
 
 	presets: {
-		epWeights: [],
+		epWeights: [Presets.BalancedPreBisEpWeights, Presets.BalancedBisEpWeights],
 		// Preset talents that the user can quickly select.
 		talents: [Presets.DefaultTalents],
 		// Preset rotations that the user can quickly select.
 		rotations: [Presets.APL_PRESET],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.GEAR_BALANCED_BIS, Presets.GEAR_OFFENSIVE_BIS, Presets.GEAR_DEFAULT],
-		builds: [Presets.BalancedBisBuild, Presets.OffensiveBisBuild],
+		gear: [Presets.GEAR_BALANCED_PREBIS, Presets.GEAR_BALANCED_BIS, Presets.GEAR_OFFENSIVE_BIS, Presets.GEAR_DEFAULT],
+		builds: [Presets.BalancedPreBisBuild, Presets.BalancedBisBuild, Presets.OffensiveBisBuild],
 		encounters: [Presets.UmbrinothEncounter, Presets.OnyxiaEncounter],
 	},
 

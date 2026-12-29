@@ -1,19 +1,19 @@
 siml 1
 
-head       stalwart_helm + lesser_arcane_amalgamation_1503
-neck       orb_of_the_darkmoon + necklace_spell_power
-shoulder   soulforge_spaulders_ilvl65 + chromatic_mantle_of_the_dawn
-back       arcanoweave_cloak + cloak_agility
-chest      soulforge_chestguards + chest_major_stamina
-wrist      soulforge_wristguards + bracer_superior_deflection
-hands      soulforge_handguards + gloves_greater_agility
-waist      soulforge_waistguard
-legs       soulforge_legguards + lesser_arcane_amalgamation_1503
-feet       furbolg_berserkers_boots + boots_greater_stamina
-finger1    ring_of_awareness
-finger2    rune_band_of_wizardry
-trinket1   the_lion_horn_of_stormwind
-trinket2   adaptive_combat_assistant
-main_hand  sageblade + weapon_agility
-off_hand   the_immovable_object + shield_lesser_block
+head       justice_greathelm + lesser_arcane_amalgamation_1503
+neck       gorget_of_remorse + necklace_deflection
+shoulder   thundercrest_pauldrons + chromatic_mantle_of_the_dawn
+back       cloak_of_the_verdant_conclave + cloak_agility
+chest      justice_chestguard + wild_leather_armor_kit
+wrist      dream_prison_shackles + bracer_greater_spellpower
+hands      chillhowls_dominion + gloves_holy_power
+waist      primeval_beast_girdle
+legs       justice_legguards_ilvl65 + wild_leather_armor_kit
+feet       justice_sabatons_ilvl65 + wild_leather_armor_kit
+finger1    stalwart_watchers_signet_ilvl65
+finger2    signet_of_darkhallow
+trinket1   onyxia_blood_talisman
+trinket2   seed_of_eternity
+main_hand  sageblade + weapon_revelation
+off_hand   bulwark_of_lost_seasons + shield_excellent_stamina
 ranged     libram_of_fervor
