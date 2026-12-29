@@ -32,7 +32,9 @@ it.
 - Judgement: 552 of 553 casts healed. The row 9kVPfLt7jyBmhGMZ stands twice for its two wearers.
 - An avoided Judgement: the target avoided the damage of 4 casts, and all 4 healed.
 - Swift Judgement: 27 casts by 4 of the wearers, and none healed.
-- Targets: a proc healed 1 to 6 units, 5 of them on 373 of 554 procs. The party's pets are among them.
+- Targets: a proc healed 1 to 6 units, 5 of them on 373 of 554 procs. The party's pets are among them. Two of the
+  554 are not in the table: they healed 14 and 25 ms into a fight, too early for a
+  Judgement cast after the pull.
 - Amount: 2,583 heals, of which 452 crit. The normal heals run evenly from 23 to 27, and 34 are lower. The wearer's
   spell power adds nothing.
 
@@ -55,10 +57,15 @@ before and after the cast instead. Compare the casts under 15646 with the same c
 | Holy Shock 20930          |       325 |          292 |           158 |                    157 |          142 |
 | Holy Light 10329          |       580 |          551 |    407 to 408 |                    409 |          401 |
 
-- Order: the casts pay what is left of the base cost after the 150, times the caster's percentage. One cast of
-  1240827 paid 182, the figure for the other order.
-- Casts left out of the table: Healing Wave 8005 paid 158 of 340, Healing Wave 10396 paid 365 and 354 of 560, and Seal of
-  Wisdom 20357 paid 38 of 200. Each is below what the first order gives. What else lowered them was not looked into.
+- Reading error: a paid figure comes out low when the caster gains mana between the two readings, and never high. Without
+  the buff too, the same spells often read 10 to 20 mana below their usual figure.
+- Order: the two orders differ by 8 mana or more on 26 casts of the spells above and the three below. 23 of them paid more
+  than 150 off last allows, so the 150 comes off the base cost first.
+- The other three: Healing Wave 10396 paid 354 of 560 once, Prayer of Mending 1240827 paid 182 of 390 once, and Healing
+  Wave 8005 paid 158 of 340 once. Each is the figure for 150 off last or within 2 of it. The first two spells have
+  higher readings from the same casters, 365 and 203. The first order gives 171 for the third.
+- Casts left out of the table: those two Healing Waves, and Seal of Wisdom 20357, which paid 38 of 200 where the first
+  order gives 45 and the other 30.
 - Duration: the buff lasts 9.98 to 10.02 s and no cast ends it.
 
 ## Enamored Water Spirit

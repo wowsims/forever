@@ -74,8 +74,9 @@ func init() {
 		}
 
 		shaman.AddMajorCooldown(core.MajorCooldown{
-			Spell: shaman.RegisterSpell(config),
-			Type:  core.CooldownTypeMana,
+			Spell:          shaman.RegisterSpell(config),
+			Type:           core.CooldownTypeMana,
+			ShouldActivate: shaman.waterSlotOpenToAutocast,
 		})
 	})
 

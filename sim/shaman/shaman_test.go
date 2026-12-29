@@ -1145,9 +1145,9 @@ func TestChainHealPrefersLargerHealthDeficits(t *testing.T) {
 // An Elemental shaman with the talents and items, in a party with the buffs.
 func talentedShamanWearing(t *testing.T, talents string, worn map[proto.ItemSlot]int32, party *proto.PartyBuffs) (*core.Simulation, *shaman.Shaman) {
 	t.Helper()
-	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
-	for i := range items {
-		items[i] = &proto.ItemSpec{Id: worn[proto.ItemSlot(i)]}
+	items := core.EmptyItemSpecs()
+	for slot, id := range worn {
+		items[slot].Id = id
 	}
 	player := &proto.Player{
 		Name:          "Wearer",
@@ -1236,5 +1236,37 @@ func TestRestorativeTotemsRaisesEnamoredWaterSpirit(t *testing.T) {
 	want := spelldata.Scaled(mana, talent) * 2.5
 	if got := gain("--00000000005"); !core.WithinToleranceFloat64(want, got, 1e-6) || want <= gain("") {
 		t.Errorf("the spirit gives %v mana per 5 sec under the talent and %v without, want %v", got, gain(""), want)
+	}
+}
+
+// Autocast leaves Enamored Water Spirit and Mana Tide Totem standing: each waits for the other's totem to end, and
+// neither waits for a Mana Spring.
+func TestAutocastLeavesAWaterCooldownStanding(t *testing.T) {
+	const manaTideTalent = "--000000000001"
+	spirit, manaTide := core.ActionID{ItemID: 20503}, core.ActionID{SpellID: 1325256}
+	sim, sham := talentedShamanWearing(t, manaTideTalent, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 20503}, &proto.PartyBuffs{})
+	open := func(id core.ActionID) bool {
+		t.Helper()
+		cooldown := sham.GetInitialMajorCooldown(id)
+		if cooldown.Spell == nil {
+			t.Fatalf("%v is no major cooldown", id)
+		}
+		return cooldown.ShouldActivate(sim, &sham.Character)
+	}
+
+	sham.GetSpell(core.ActionID{SpellID: 10497}).SkipCastAndApplyEffects(sim, &sham.Unit)
+	if !open(spirit) || !open(manaTide) {
+		t.Errorf("over a Mana Spring the spirit is open to autocast: %v, Mana Tide: %v; want both", open(spirit), open(manaTide))
+	}
+	for _, order := range [][2]core.ActionID{{spirit, manaTide}, {manaTide, spirit}} {
+		standing := sham.GetSpell(order[0])
+		standing.SkipCastAndApplyEffects(sim, &sham.Unit)
+		if open(order[1]) {
+			t.Errorf("autocast may use %v while %v stands", order[1], order[0])
+		}
+		standing.RelatedSelfBuff.Deactivate(sim)
+		if !open(order[1]) {
+			t.Errorf("autocast may not use %v after %v ended", order[1], order[0])
+		}
 	}
 }
