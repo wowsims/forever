@@ -28,7 +28,7 @@ export const GEAR_BALANCED_PREBIS = PresetUtils.makePresetGear('Pre-BiS', Balanc
 
 export const GEAR_BALANCED_BIS = PresetUtils.makePresetGear('BiS', BalancedBisGear, {
 	group: 'Balanced',
-	tooltip: 'Phase 1 raid gear with 440 defense and 8% melee hit on a Human.',
+	tooltip: 'Phase 1 raid gear with 455 defense and 8.3% melee hit on a Human.',
 });
 
 export const GEAR_OFFENSIVE_BIS = PresetUtils.makePresetGear('BiS', OffensiveBisGear, {
@@ -45,7 +45,7 @@ export const UmbrinothDefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', { 
 export const DefaultTalents = PresetUtils.makePresetTalents('Default', Defaults.talents);
 
 // Measured on Umbrinoth with the default talents and rotation. Each set adds threat EP relative to Strength
-// and damage taken EP relative to Armor. Both sets have 8% melee hit, so hit measures the gain above it.
+// and damage taken EP relative to Armor. Both sets reach the melee hit cap, so hit measures the gain above it.
 export const BalancedPreBisEpWeights = PresetUtils.makePresetEpWeights(
 	'Pre-BiS - Balanced',
 	Stats.fromMap(
@@ -82,30 +82,30 @@ export const BalancedBisEpWeights = PresetUtils.makePresetEpWeights(
 	'BiS - Balanced',
 	Stats.fromMap(
 		{
-			[Stat.StatStamina]: 0.211,
+			[Stat.StatStamina]: 0.182,
 			[Stat.StatHP5]: 0,
-			[Stat.StatStrength]: 1.658,
-			[Stat.StatSpellDamage]: 4.876,
-			[Stat.StatHolyDamage]: 4.876,
-			[Stat.StatAgility]: 21.618,
-			[Stat.StatAttackPower]: 0.46,
-			[Stat.StatHitRating]: 1.037,
-			[Stat.StatHasteRating]: 4.843,
-			[Stat.StatCritRating]: 3.185,
-			[Stat.StatArmorPenetration]: 0.069,
-			[Stat.StatExpertiseRating]: 12.033,
-			[Stat.StatDefenseRating]: 44.365,
-			[Stat.StatBlockRating]: 21.367,
-			[Stat.StatBlockValue]: 16.735,
-			[Stat.StatDodgeRating]: 26.061,
-			[Stat.StatParryRating]: 21.325,
-			[Stat.StatArmor]: 0.997,
-			[Stat.StatBonusArmor]: 0.997,
-			[Stat.StatArmorNoMods]: 0.895,
+			[Stat.StatStrength]: 1.725,
+			[Stat.StatSpellDamage]: 4.888,
+			[Stat.StatHolyDamage]: 4.888,
+			[Stat.StatAgility]: 22.661,
+			[Stat.StatAttackPower]: 0.456,
+			[Stat.StatHitRating]: 1.548,
+			[Stat.StatHasteRating]: 5.321,
+			[Stat.StatCritRating]: 3.39,
+			[Stat.StatArmorPenetration]: 0.068,
+			[Stat.StatExpertiseRating]: 12.646,
+			[Stat.StatDefenseRating]: 45.773,
+			[Stat.StatBlockRating]: 24.147,
+			[Stat.StatBlockValue]: 19.534,
+			[Stat.StatDodgeRating]: 28.084,
+			[Stat.StatParryRating]: 23.256,
+			[Stat.StatArmor]: 0.998,
+			[Stat.StatBonusArmor]: 0.998,
+			[Stat.StatArmorNoMods]: 0.897,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 5.914,
-			[PseudoStat.PseudoStatMainHandWeaponSkill]: 5.898,
+			[PseudoStat.PseudoStatMainHandDps]: 5.866,
+			[PseudoStat.PseudoStatMainHandWeaponSkill]: 5.756,
 		},
 	),
 );
