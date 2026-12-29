@@ -1021,6 +1021,46 @@ func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 	}
 }
 
+// Death Mark's cap grows by the melee crit the character sheet shows, Elemental Sharpening Stone's included, which
+// adds to the attacks and not to PhysicalCritPercent.
+func TestDeathMarkCapTakesTheSheetsMeleeCrit(t *testing.T) {
+	markAtCap := func(imbueID int32) (payout, sheetCrit float64) {
+		player := &proto.Player{
+			Race:          proto.Race_RaceHuman,
+			Class:         proto.Class_ClassRogue,
+			Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
+			TalentsString: deathMarkTalents,
+			Spec:          DefaultOptions,
+			Consumables:   &proto.ConsumesSpec{MhImbueId: imbueID, OhImbueId: imbueID},
+			Rotation:      &proto.APLRotation{},
+		}
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
+		rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
+		target := rogue.CurrentTarget
+		rogue.AutoAttacks.CancelAutoSwing(sim)
+		target.PseudoStats.BaseDodgeChance = 0
+		rogue.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+
+		rogue.AddComboPoints(sim, target, 5, rogue.DeathMark.ComboPointMetrics())
+		if !rogue.DeathMark.Cast(sim, target) {
+			t.Fatal("Death Mark did not cast")
+		}
+		target.OnSpellHitTaken(sim, rogue.SinisterStrike, &core.SpellResult{Target: target, Damage: 1e7, Outcome: core.OutcomeHit})
+		rogue.DeathMark.Dot(target).TickOnce(sim)
+		return rogue.DeathMark.SpellMetrics[target.UnitIndex].TotalDamage, rogue.GetPseudoStatsProto()[proto.PseudoStat_PseudoStatMeleeCritPercent]
+	}
+
+	const elementalSharpeningStone = 18262
+	bare, bareCrit := markAtCap(0)
+	stoned, stonedCrit := markAtCap(elementalSharpeningStone)
+	if bare == 0 || stonedCrit <= bareCrit {
+		t.Fatalf("the bare mark pays %v and the stones move the sheet's melee crit from %v%% to %v%%, want a payout and more crit", bare, bareCrit, stonedCrit)
+	}
+	if want := bare * (100 + stonedCrit) / (100 + bareCrit); math.Abs(stoned-want) > 1e-6 {
+		t.Errorf("Death Mark's cap pays %.4f with the stones on, want %.4f, the bare %.4f raised by their crit", stoned, want, bare)
+	}
+}
+
 // Preparation finishes the cooldown of Shank with the other rogue abilities.
 func TestPreparationResetsShank(t *testing.T) {
 	sim, rogue, targets := newTankSim(t, deathMarkTalents)
