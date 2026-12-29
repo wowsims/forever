@@ -280,26 +280,49 @@ func TestRotationPicksAtCastEndBeforeLanding(t *testing.T) {
 			{"a Strict Sequence's first step", strictSequence(moveDuration, nuke), 1},
 			{"a Strict Sequence's next step", strictSequence(slow, moveDuration), 2},
 		} {
-			cb := newHardcastTest()
-			var walkAt []time.Duration
-			landed := 0
-			cb.fw.RegisterMovementCallback(func(sim *Simulation, _ float64, kind MovementUpdateType) {
-				if kind == MovementStart {
-					walkAt = append(walkAt, sim.CurrentTime)
-					landed = len(cb.slowAt)
+			for _, lookBefore := range []time.Duration{0, 300 * time.Millisecond} { // An event wakes the rotation then.
+				cb := newHardcastTest()
+				var walkAt []time.Duration
+				landed := 0
+				cb.fw.RegisterMovementCallback(func(sim *Simulation, _ float64, kind MovementUpdateType) {
+					if kind == MovementStart {
+						walkAt = append(walkAt, sim.CurrentTime)
+						landed = len(cb.slowAt)
+					}
+				})
+				walk := cb.rot.newAPLAction(line.action)
+				if reference, ok := walk.impl.(*APLActionGroupReference); ok {
+					reference.group = &APLGroup{name: "walks", referencedBy: reference, actions: []*APLAction{cb.rot.newAPLAction(move)}}
 				}
-			})
-			walk := cb.rot.newAPLAction(line.action)
-			if reference, ok := walk.impl.(*APLActionGroupReference); ok {
-				reference.group = &APLGroup{name: "walks", referencedBy: reference, actions: []*APLAction{cb.rot.newAPLAction(move)}}
-			}
-			cb.startEntries(newAPLActionEntry(nil, cb.slowAtPull()), walk, newAPLActionEntry(nil, cb.castOf(cb.slow)))
+				cb.startEntries(newAPLActionEntry(nil, cb.slowAtPull()), walk, newAPLActionEntry(nil, cb.castOf(cb.slow)))
 
-			castEnd := time.Duration(line.casts) * castEnd
-			cb.runUntil(castEnd)
-			if !slices.Equal(walkAt, []time.Duration{castEnd}) || landed != line.casts {
-				t.Errorf("%s should start a walk at the cast end at %v, after the cast lands, started at %v with %d of %d casts landed", line.name, castEnd, walkAt, landed, line.casts)
+				castEnd := time.Duration(line.casts) * castEnd
+				if lookBefore > 0 {
+					cb.runUntil(castEnd - lookBefore)
+					cb.fw.ReactToEvent(cb.sim, false, false)
+				}
+				cb.runUntil(castEnd)
+				if !slices.Equal(walkAt, []time.Duration{castEnd}) || landed != line.casts {
+					t.Errorf("%s should start a walk at the cast end at %v, after the cast lands, with a look %v before it, started at %v with %d of %d casts landed", line.name, castEnd, lookBefore, walkAt, landed, line.casts)
+				}
 			}
+		}
+	})
+
+	t.Run("a step that is ready only in a sequence, above a walk in its group, holds no pick back", func(t *testing.T) {
+		cb := newHardcastTest()
+		group := cb.rot.newAPLAction(&proto.APLAction{Action: &proto.APLAction_GroupReference{GroupReference: &proto.APLActionGroupReference{GroupName: "g"}}})
+		reference := group.impl.(*APLActionGroupReference)
+		changeTarget := cb.rot.newAPLAction(changeTargetTo(0))
+		walk := cb.rot.newAPLAction(&proto.APLAction{Action: &proto.APLAction_MoveDuration{MoveDuration: &proto.APLActionMoveDuration{Duration: constValue("1s")}}})
+		reference.group = &APLGroup{name: "g", referencedBy: reference, actions: []*APLAction{changeTarget, walk}}
+		sequence := &APLActionSequence{unit: &cb.fw.Unit, subactions: []*APLAction{group}}
+		beforeLanding := &gatedAction{APLActionImpl: cb.castOf(cb.slow), ready: func(*Simulation) bool { return len(cb.slowAt) == 0 }}
+		cb.start(cb.slowAtPull(), sequence, beforeLanding)
+
+		cb.runUntil(2 * castEnd)
+		if cb.fw.Moving || sequence.curIdx != 1 || !slices.Equal(cb.slowAt, []time.Duration{castEnd, 2 * castEnd}) {
+			t.Fatalf("the sequence should pass its Change Target and the pick at 2 s queue the slow cast below it, moving %t, at step %d, slow casts landed at %v", cb.fw.Moving, sequence.curIdx, cb.slowAt)
 		}
 	})
 

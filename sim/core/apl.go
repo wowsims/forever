@@ -757,6 +757,7 @@ func (apl *APLRotation) isMajorCooldown(sim *Simulation, action *APLAction) bool
 
 // Whether a ready action starts a walk: a Move, a Move Duration, or an action whose next step is one.
 func (apl *APLRotation) startsWalk(sim *Simulation, action *APLAction) bool {
+	defer func(inSequence bool) { apl.inSequence = inSequence }(apl.inSequence)
 	switch impl := action.impl.(type) {
 	case *APLActionMove, *APLActionMoveDuration:
 		return true
@@ -769,8 +770,10 @@ func (apl *APLRotation) startsWalk(sim *Simulation, action *APLAction) bool {
 			}
 		}
 	case *APLActionSequence:
+		apl.inSequence = true // As when the sequence asks whether its step is ready.
 		return apl.startsWalk(sim, impl.subactions[impl.curIdx])
 	case *APLActionStrictSequence:
+		apl.inSequence = true
 		return apl.startsWalk(sim, impl.current())
 	}
 	return false
