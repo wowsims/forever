@@ -6,7 +6,7 @@
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the reports each section names, boss fights only
 - Game build: 1.60.1.71346 to 1.60.1.71619 by report start. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-12-09 to 2026-12-24
-- Pull request: #0
+- Pull request: #1854
 
 ## Method
 
