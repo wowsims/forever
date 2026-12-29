@@ -58,7 +58,9 @@ func (shaman *Shaman) registerTotemicRecallSpell() {
 				continue
 			}
 			aura := totem.RelatedSelfBuff
-			baseCosts += totem.Cost.BaseCost
+			if totem.Cost != nil { // Enamored Water Spirit's totem costs nothing.
+				baseCosts += totem.Cost.BaseCost
+			}
 			aura.Deactivate(sim)
 			shaman.TotemExpirations[slot] = sim.CurrentTime
 		}

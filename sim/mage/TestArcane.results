@@ -244,6 +244,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestArcane-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 876.19662
+  tps: 676.73367
+ }
+}
+dps_results: {
  key: "TestArcane-AllItems-CannonballRunner-13382"
  value: {
   dps: 889.81225
@@ -1266,6 +1273,13 @@ dps_results: {
  value: {
   dps: 867.39887
   tps: 644.58768
+ }
+}
+dps_results: {
+ key: "TestArcane-AllItems-RobesofInsight-940"
+ value: {
+  dps: 874.26033
+  tps: 672.69651
  }
 }
 dps_results: {

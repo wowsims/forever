@@ -71,7 +71,8 @@ func TestOnUseThreatReductionIsNeverUsedOnItsOwn(t *testing.T) {
 }
 
 // The wearer's buff sorts the on-use: a block, dodge or parry chance or a damage shield makes it a
-// survival cooldown, spirit alone a mana cooldown, and a crit chance a DPS cooldown.
+// survival cooldown, spirit alone or a flat cut to the cost of spells a mana cooldown, and a crit chance a DPS
+// cooldown.
 func TestOnUseAuraCooldownTypeFollowsTheWearersBuff(t *testing.T) {
 	for i, tc := range []struct {
 		row  int32
@@ -83,6 +84,7 @@ func TestOnUseAuraCooldownTypeFollowsTheWearersBuff(t *testing.T) {
 		{19263, dbcenums.A_MOD_PARRY_PERCENT, core.CooldownTypeSurvival},
 		{chitinousSpikes, dbcenums.A_DAMAGE_SHIELD, core.CooldownTypeSurvival},
 		{1291103, dbcenums.A_MOD_STAT, core.CooldownTypeMana},
+		{15646, dbcenums.A_MOD_POWER_COST_SCHOOL, core.CooldownTypeMana},
 		{analyzingWeaknesses, dbcenums.A_MOD_CRIT_PCT, core.CooldownTypeDPS},
 	} {
 		row := spelldata.MustFind(tc.row)

@@ -319,6 +319,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestBalance-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 1012.41529
+  tps: 1030.40124
+  dtps: 6.8921
+ }
+}
+dps_results: {
  key: "TestBalance-AllItems-CadaverousGarb"
  value: {
   dps: 827.40304
@@ -1727,6 +1735,14 @@ dps_results: {
   dps: 994.87837
   tps: 973.99283
   dtps: 8.21995
+ }
+}
+dps_results: {
+ key: "TestBalance-AllItems-RobesofInsight-940"
+ value: {
+  dps: 999.29936
+  tps: 1017.40814
+  dtps: 7.63032
  }
 }
 dps_results: {

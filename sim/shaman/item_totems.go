@@ -2,10 +2,12 @@ package shaman
 
 import (
 	"cmp"
+	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
@@ -31,6 +33,51 @@ func init() {
 		[]shared.ItemVariant{
 			{ItemID: 22395, ItemName: "Totem of Rage"},
 		})
+
+	// Totem of Sustaining
+	// https://www.wowhead.com/forever/item=23200/totem-of-sustaining
+	//
+	// Increases the maximum number of charges on your Water Shield by 1.
+	//
+	// Charge counts in EV-0347.
+	shared.NewSpellDataEquipAura(shared.SpellDataProc{TriggerSpellID: 28856},
+		[]shared.ItemVariant{
+			{ItemID: 23200, ItemName: "Totem of Sustaining"},
+		})
+
+	// Enamored Water Spirit
+	// https://www.wowhead.com/forever/item=20503/enamored-water-spirit
+	//
+	// Use: Summons a Mana Spring Totem for 24 sec, restoring 33 Mana every 2 sec to party members within
+	// 30 yards. (10 Min Cooldown)
+	//
+	// A water totem, which Restorative Totems strengthens as it does Mana Spring (EV-0347).
+	// TODO: Verify in game whether it adds to another shaman's Mana Spring. The sim takes the larger of the two.
+	core.NewItemEffect(20503, func(agent core.Agent) {
+		shaman := agent.(ShamanAgent).GetShaman()
+		rank := spelldata.MustFind(24854)
+		effects := core.GetItemByID(20503).ItemEffects
+		onUse := effects[slices.IndexFunc(effects, func(effect *proto.ItemEffect) bool { return effect.GetOnUse() != nil })]
+
+		aura := shaman.RegisterAura(spelldata.AuraConfig(rank, spelldata.Label("Enamored Water Spirit")))
+		spelldata.ParseEffects(&shaman.Character, aura, rank.Refs()[0], spelldata.BuffAuras(),
+			spelldata.ScaledBy(spellData.RestorativeTotems.Rank(shaman.Talents.RestorativeTotems).EffectN(1)),
+			spelldata.ExclusivePerStat(buffs.ManaSpringTotemCategory))
+
+		config := shaman.newTotemSpellConfig(rank)
+		config.ActionID = core.ActionID{ItemID: 20503}
+		config.RelatedSelfBuff = aura
+		itemCast := shared.OnUseCast(&shaman.Character, onUse)
+		config.Cast.CD, config.Cast.SharedCD = itemCast.CD, itemCast.SharedCD
+		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+			shaman.dropTotem(sim, WaterTotem, spell, rank.Duration())
+		}
+
+		shaman.AddMajorCooldown(core.MajorCooldown{
+			Spell: shaman.RegisterSpell(config),
+			Type:  core.CooldownTypeMana,
+		})
+	})
 
 	// Totem of Tides
 	// https://www.wowhead.com/forever/item=22345/totem-of-tides

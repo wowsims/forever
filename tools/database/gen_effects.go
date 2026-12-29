@@ -2685,12 +2685,13 @@ func keepsAnEquipAura(row *spelldata.Spell) bool {
 
 // The auras an on-use alone is emitted as an aura for, beside equipAuraKinds: the spell modifiers, which
 // many equip spells state too (class necks, relics, PvP gloves) where the item aura shape is not wanted,
-// the attack speed an on-use slows an enemy by and the healing taken it raises.
+// the attack speed an on-use slows an enemy by, the healing taken it raises and the flat cost it takes off spells.
 var onUseAuraKinds = append(slices.Clone(equipAuraKinds),
 	dbcenums.A_ADD_FLAT_MODIFIER,
 	dbcenums.A_ADD_PCT_MODIFIER,
 	dbcenums.A_MOD_MELEE_RANGED_HASTE_2,
 	dbcenums.A_MOD_HEALING,
+	dbcenums.A_MOD_POWER_COST_SCHOOL,
 )
 
 func appliesAnItemAura(s *spelldata.Spell) bool {

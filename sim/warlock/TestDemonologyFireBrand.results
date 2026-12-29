@@ -271,6 +271,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 1140.79164
+  tps: 904.14243
+  dtps: 8.25216
+  hps: 2.87718
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-CannonballRunner-13382"
  value: {
   dps: 1141.07253
@@ -1582,6 +1591,15 @@ dps_results: {
   tps: 847.16907
   dtps: 7.77601
   hps: 1.0878
+ }
+}
+dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-RobesofInsight-940"
+ value: {
+  dps: 1111.96601
+  tps: 881.42527
+  dtps: 7.98113
+  hps: 1.86084
  }
 }
 dps_results: {

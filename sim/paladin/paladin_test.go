@@ -83,6 +83,12 @@ func paladinWearingAgainst(t *testing.T, worn map[proto.ItemSlot]int32, encounte
 // The same paladin with the raid's debuffs on the target.
 func paladinUnder(t *testing.T, worn map[proto.ItemSlot]int32, encounter *proto.Encounter, race proto.Race, debuffs *proto.Debuffs) (*core.Simulation, *paladin.Paladin, *core.Unit) {
 	t.Helper()
+	return paladinTalented(t, retributionTalents, worn, encounter, race, debuffs)
+}
+
+// The same paladin with the talents.
+func paladinTalented(t *testing.T, talents string, worn map[proto.ItemSlot]int32, encounter *proto.Encounter, race proto.Race, debuffs *proto.Debuffs) (*core.Simulation, *paladin.Paladin, *core.Unit) {
+	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for slot := range items {
 		items[slot] = &proto.ItemSpec{Id: worn[proto.ItemSlot(slot)]}
@@ -92,7 +98,7 @@ func paladinUnder(t *testing.T, worn map[proto.ItemSlot]int32, encounter *proto.
 		Race:          race,
 		Class:         proto.Class_ClassPaladin,
 		Equipment:     &proto.EquipmentSpec{Items: items},
-		TalentsString: retributionTalents,
+		TalentsString: talents,
 		Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
 			Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}},
 		}},
@@ -711,3 +717,48 @@ func TestLayOnHandsManaCountsForItsTarget(t *testing.T) {
 }
 
 // Runs the sim for d, failing the test if the encounter ends first.
+
+// Libram of Divinity 23201: a Judgement heals the paladin's party, one the target avoids included, and a Swift
+// Judgement does not.
+func TestLibramOfDivinityHealsOnJudgementAlone(t *testing.T) {
+	sim, pal, target := paladinTalented(t, "-0000000001", map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: 23201},
+		core.MakeSingleTargetEncounter(0), proto.Race_RaceHuman, &proto.Debuffs{})
+	seal := pal.GetSpell(core.ActionID{SpellID: paladin.SealOfRighteousnessRankMap.Highest().ID})
+	heal := pal.GetSpell(core.ActionID{SpellID: 1302540})
+	if seal == nil || heal == nil {
+		t.Fatalf("seal %v, heal %v; want both registered", seal, heal)
+	}
+	var swift *core.Spell
+	for _, spell := range pal.Spellbook {
+		if spell.Matches(paladin.SpellMaskSwiftJudgement) {
+			swift = spell
+		}
+	}
+	if swift == nil {
+		t.Fatal("the paladin has no Swift Judgement")
+	}
+
+	healed := func(judgement *core.Spell, spellHit float64) int32 {
+		t.Helper()
+		change := stats.Stats{stats.SpellHitPercent: spellHit, stats.PhysicalHitPercent: spellHit}
+		pal.AddStatsDynamic(sim, change)
+		defer pal.AddStatsDynamic(sim, change.Invert())
+		seal.SkipCastAndApplyEffects(sim, &pal.Unit)
+		judgement.CD.Reset()
+		before := heal.SpellMetrics[pal.UnitIndex].Casts
+		if !judgement.Cast(sim, target) {
+			t.Fatalf("%v could not be cast", judgement.ActionID)
+		}
+		core.StepFor(t, sim, 2*time.Second)
+		return heal.SpellMetrics[pal.UnitIndex].Casts - before
+	}
+	if got := healed(pal.Judgement, 100); got != 1 {
+		t.Errorf("a Judgement that lands heals the party %d times, want 1", got)
+	}
+	if got := healed(pal.Judgement, -1000); got != 1 {
+		t.Errorf("a Judgement the target avoids heals the party %d times, want 1", got)
+	}
+	if got := healed(swift, 100); got != 0 {
+		t.Errorf("a Swift Judgement heals the party %d times, want 0", got)
+	}
+}
