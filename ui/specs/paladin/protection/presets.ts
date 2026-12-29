@@ -28,7 +28,7 @@ export const GEAR_BALANCED_PREBIS = PresetUtils.makePresetGear('Pre-BiS', Balanc
 
 export const GEAR_BALANCED_BIS = PresetUtils.makePresetGear('BiS', BalancedBisGear, {
 	group: 'Balanced',
-	tooltip: 'Phase 1 raid gear with 452 defense and 8.3% melee hit on a Human.',
+	tooltip: 'Phase 1 raid gear with 440 defense and 8.3% melee hit on a Human.',
 });
 
 export const GEAR_OFFENSIVE_BIS = PresetUtils.makePresetGear('BiS', OffensiveBisGear, {
@@ -82,30 +82,30 @@ export const BalancedBisEpWeights = PresetUtils.makePresetEpWeights(
 	'BiS - Balanced',
 	Stats.fromMap(
 		{
-			[Stat.StatStamina]: 0.162,
+			[Stat.StatStamina]: 0.169,
 			[Stat.StatHP5]: 0,
-			[Stat.StatStrength]: 1.702,
-			[Stat.StatSpellDamage]: 4.852,
-			[Stat.StatHolyDamage]: 4.852,
-			[Stat.StatAgility]: 22.942,
+			[Stat.StatStrength]: 1.801,
+			[Stat.StatSpellDamage]: 4.596,
+			[Stat.StatHolyDamage]: 4.596,
+			[Stat.StatAgility]: 22.164,
 			[Stat.StatAttackPower]: 0.461,
-			[Stat.StatHitRating]: 1.117,
-			[Stat.StatHasteRating]: 4.969,
-			[Stat.StatCritRating]: 3.155,
+			[Stat.StatHitRating]: 1.05,
+			[Stat.StatHasteRating]: 5.453,
+			[Stat.StatCritRating]: 3.225,
 			[Stat.StatArmorPenetration]: 0.082,
-			[Stat.StatExpertiseRating]: 10.406,
-			[Stat.StatDefenseRating]: 45.78,
-			[Stat.StatBlockRating]: 22.555,
-			[Stat.StatBlockValue]: 20.393,
-			[Stat.StatDodgeRating]: 27.913,
-			[Stat.StatParryRating]: 23.19,
-			[Stat.StatArmor]: 0.997,
-			[Stat.StatBonusArmor]: 0.997,
-			[Stat.StatArmorNoMods]: 0.899,
+			[Stat.StatExpertiseRating]: 10.461,
+			[Stat.StatDefenseRating]: 46.062,
+			[Stat.StatBlockRating]: 22.405,
+			[Stat.StatBlockValue]: 19.455,
+			[Stat.StatDodgeRating]: 26.863,
+			[Stat.StatParryRating]: 21.991,
+			[Stat.StatArmor]: 0.998,
+			[Stat.StatBonusArmor]: 0.998,
+			[Stat.StatArmorNoMods]: 0.894,
 		},
 		{
-			[PseudoStat.PseudoStatMainHandDps]: 6.114,
-			[PseudoStat.PseudoStatMainHandWeaponSkill]: 7.012,
+			[PseudoStat.PseudoStatMainHandDps]: 6.106,
+			[PseudoStat.PseudoStatMainHandWeaponSkill]: 6.989,
 		},
 	),
 );
