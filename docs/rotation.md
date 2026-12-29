@@ -43,6 +43,11 @@ The cast-end pass asks the entries that can be a major cooldown:
 When none is ready, the queued pick goes off without a scan of the list. The pick itself never queues a major
 cooldown: every major cooldown decides at the cast end, with the outcome visible.
 
+The caster stands still until the cast has landed. If the first ready action is a Move or a Move Duration, the pick
+queues nothing. The walk starts in the cast-end pass, where a line above it can still go first. If the next step of a
+Schedule, a group reference, a Sequence or a Strict Sequence is a walk, the same holds. If the pick queues a cast from
+a line above the walk, the walk waits for that cast.
+
 A Sequence, Strict Sequence or Strict Multidot step queued by the pick lets a major cooldown go ahead
 of it in the same way. If a Strict Sequence's next step is a ready major cooldown or a spell off the GCD,
 the sequence keeps control through the pick. It casts that step in the cast-end pass.
@@ -108,7 +113,7 @@ If a line must re-queue the spell behind itself, leave it unguarded:
 
 - `sim/core/gcd.go`: `pickAtCastEnd` and `hardcastHoldsRotation`.
 - `sim/core/spell_queueing.go`: the spell queued after the hardcast, `queuedSpellDue` and `castDueQueuedSpell`.
-- `sim/core/apl.go`: the cast-end pass, `majorCooldownMayGo` and `isMajorCooldown`.
+- `sim/core/apl.go`: the cast-end pass, `majorCooldownMayGo`, `isMajorCooldown` and `startsWalk`.
 - `sim/core/apl_values_aura.go`: `readLanding`, the own dot and aura readings.
 - `sim/core/spell.go`: `rotationTimeToReady`, the own cooldown reading.
 - `sim/core/apl_values_spell.go`: `Spell Is Casting`.

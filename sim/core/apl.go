@@ -755,6 +755,27 @@ func (apl *APLRotation) isMajorCooldown(sim *Simulation, action *APLAction) bool
 	return false
 }
 
+// Whether a ready action starts a walk: a Move, a Move Duration, or an action whose next step is one.
+func (apl *APLRotation) startsWalk(sim *Simulation, action *APLAction) bool {
+	switch impl := action.impl.(type) {
+	case *APLActionMove, *APLActionMoveDuration:
+		return true
+	case *APLActionSchedule:
+		return apl.startsWalk(sim, impl.innerAction)
+	case *APLActionGroupReference:
+		for _, groupAction := range impl.group.actions {
+			if groupAction.IsReady(sim) {
+				return apl.startsWalk(sim, groupAction)
+			}
+		}
+	case *APLActionSequence:
+		return apl.startsWalk(sim, impl.subactions[impl.curIdx])
+	case *APLActionStrictSequence:
+		return apl.startsWalk(sim, impl.current())
+	}
+	return false
+}
+
 // Whether the rotation is currently parked in a controlling action that has set the rotation timer
 // to a specific wake time and must not be cut short by reaction-time-based shrinks (Wait, WaitUntil).
 // Cooperative controllers like StrictSequence return false.

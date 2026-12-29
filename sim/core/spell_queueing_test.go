@@ -256,6 +256,53 @@ func TestRotationPicksAtCastEndBeforeLanding(t *testing.T) {
 		}
 	})
 
+	t.Run("a walk above the pick starts at the cast end, once the cast has landed", func(t *testing.T) {
+		move := &proto.APLAction{Action: &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("20")}}}
+		moveDuration := &proto.APLAction{Action: &proto.APLAction_MoveDuration{MoveDuration: &proto.APLActionMoveDuration{Duration: constValue("1s")}}}
+		schedule := &proto.APLAction{Action: &proto.APLAction_Schedule{Schedule: &proto.APLActionSchedule{Schedule: "1s", InnerAction: moveDuration}}}
+		sequence := func(actions ...*proto.APLAction) *proto.APLAction {
+			return &proto.APLAction{Action: &proto.APLAction_Sequence{Sequence: &proto.APLActionSequence{Actions: actions}}}
+		}
+		strictSequence := func(actions ...*proto.APLAction) *proto.APLAction {
+			return &proto.APLAction{Action: &proto.APLAction_StrictSequence{StrictSequence: &proto.APLActionStrictSequence{Actions: actions}}}
+		}
+		slow, nuke := aplCast(910140), aplCast(910110)
+		for _, line := range []struct {
+			name   string
+			action *proto.APLAction
+			casts  int // The slow casts that land before the walk.
+		}{
+			{"a Move", move, 1},
+			{"a Move Duration", moveDuration, 1},
+			{"a Schedule", schedule, 1},
+			{"a group reference", &proto.APLAction{Action: &proto.APLAction_GroupReference{GroupReference: &proto.APLActionGroupReference{GroupName: "walks"}}}, 1},
+			{"a Sequence's next step", sequence(slow, moveDuration), 2},
+			{"a Strict Sequence's first step", strictSequence(moveDuration, nuke), 1},
+			{"a Strict Sequence's next step", strictSequence(slow, moveDuration), 2},
+		} {
+			cb := newHardcastTest()
+			var walkAt []time.Duration
+			landed := 0
+			cb.fw.RegisterMovementCallback(func(sim *Simulation, _ float64, kind MovementUpdateType) {
+				if kind == MovementStart {
+					walkAt = append(walkAt, sim.CurrentTime)
+					landed = len(cb.slowAt)
+				}
+			})
+			walk := cb.rot.newAPLAction(line.action)
+			if reference, ok := walk.impl.(*APLActionGroupReference); ok {
+				reference.group = &APLGroup{name: "walks", referencedBy: reference, actions: []*APLAction{cb.rot.newAPLAction(move)}}
+			}
+			cb.startEntries(newAPLActionEntry(nil, cb.slowAtPull()), walk, newAPLActionEntry(nil, cb.castOf(cb.slow)))
+
+			castEnd := time.Duration(line.casts) * castEnd
+			cb.runUntil(castEnd)
+			if !slices.Equal(walkAt, []time.Duration{castEnd}) || landed != line.casts {
+				t.Errorf("%s should start a walk at the cast end at %v, after the cast lands, started at %v with %d of %d casts landed", line.name, castEnd, walkAt, landed, line.casts)
+			}
+		}
+	})
+
 	t.Run("a major cooldown off the GCD goes at the cast end, ahead of the pick", func(t *testing.T) {
 		potion := &testCooldown{}
 		cb := newHardcastTest(potion)

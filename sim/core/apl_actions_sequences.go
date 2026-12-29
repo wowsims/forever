@@ -253,6 +253,10 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 		unit.CancelQueuedSpell(sim)
 	}
 	if nextAction.IsReady(sim) {
+		if action.unit.pickingAtCastEnd && action.unit.Rotation.startsWalk(sim, nextAction) {
+			// The step goes in the cast-end pass, once the hardcast has landed.
+			return nil
+		}
 		castReady := action.unit.GCD.IsReady(sim)
 		switch cast := nextAction.impl.(type) {
 		case *APLActionCastSpell:
