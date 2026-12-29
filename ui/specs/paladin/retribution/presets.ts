@@ -47,15 +47,13 @@ export const P1UnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 BiS', P1
 	tooltip: 'Phase 1 raid gear for a Human Retribution Paladin.',
 });
 
-// The best sets with five pieces of Justice Battlegear, nothing above item level 72 and at most two items from one raid
-// boss.
 export const P1RealisticHolyShockGearPreset = PresetUtils.makePresetGear('P1 Realistic', P1RealisticHolyShockGear, {
 	group: 'Holy Shock',
-	tooltip: 'Phase 1 gear for Holy Shock with the Justice Battlegear 5-piece, no item level 75 drops and at most two items per raid boss.',
+	tooltip: 'Phase 1 gear for Holy Shock with the Justice Battlegear 5-piece, nothing above item level 72 and at most two items per raid boss.',
 });
 export const P1RealisticUnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 Realistic', P1RealisticUnsealedWrathGear, {
 	group: 'Unsealed Wrath',
-	tooltip: 'Phase 1 gear for Unsealed Wrath with the Justice Battlegear 5-piece, no item level 75 drops and at most two items per raid boss.',
+	tooltip: 'Phase 1 gear for Unsealed Wrath with the Justice Battlegear 5-piece, nothing above item level 72 and at most two items per raid boss.',
 });
 
 // The Manual Crowd Pummeler, which the Holy Shock APL uses when item swap is on.
