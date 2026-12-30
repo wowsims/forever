@@ -14,26 +14,26 @@ settings:
   healing_settings(group_size=10)
 
 gear:
-  head       spiritcaller_crown + arcanum_of_rapidity
+  head       thaloruun_crown_of_the_wild_king + arcanum_of_rapidity
   neck       locket_of_forbidden_love + necklace_strength
   shoulder   spiritcaller_spaulders_ilvl65
-  back       astral_veil + cloak_agility
+  back       cloak_of_the_verdant_conclave + cloak_agility
   chest      spiritcaller_armor + chest_greater_stats
   wrist      destructive_bindings + bracer_greater_spellpower
-  hands      songwood_grasps + gloves_superior_strength
+  hands      spiritcaller_grips_ilvl65 + gloves_superior_strength
   waist      moonsplitter_cord
   legs       spiritcaller_leggings_ilvl65 + arcanum_of_rapidity
   feet       spiritcaller_treads_ilvl65 + boots_speed
   finger1    ring_of_violet_diamonds
-  finger2    ring_of_last_light
+  finger2    band_of_fallen_ambition
   trinket1   heart_of_wyrmthalak
-  trinket2   darkmoon_card_maelstrom
+  trinket2   prism_of_duality
   main_hand  wyrraendor_the_rotcleaver + enchant_2h_weapon_spellblasting
   ranged     totem_of_the_maelstrom
   bonus_stats()
 
 item_swap:
-  main_hand  the_unstoppable_force + enchant_2h_weapon_spellblasting
+  main_hand  the_blackrock_slicer + weapon_crusader
   prepull_bonus_stats()
 
 consumables:
