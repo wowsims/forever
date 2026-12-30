@@ -44,7 +44,7 @@ func (paladin *Paladin) registerOathOfLight() {
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		// One Oath per paladin: a new one replaces whatever was up.
 		oath.auras.DeactivateAll(sim)
-		oath.auras.Get(target).Activate(sim)
+		oath.auras.Get(paladin.allyTarget(target)).Activate(sim)
 	}
 	config.RelatedAuraArrays = oath.auras.ToMap()
 	paladin.RegisterSpell(config)
