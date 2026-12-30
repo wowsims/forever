@@ -465,12 +465,13 @@ func NewSpellDataFrostResistanceAura(unit *core.Unit, isPlayer bool, talentPoint
 var ShadowResistanceAuraCategory = "ShadowResistanceAura"
 var shadowResistanceAuraSpell = spelldata.MustFind(19896)
 var shadowResistanceAuraMeta = &Meta{
-	Label:          "Shadow Resistance Aura",
-	Spell:          shadowResistanceAuraSpell,
-	Category:       ShadowResistanceAuraCategory,
-	SharedCategory: PaladinAuraCategory,
-	SingleAura:     true,
-	SkipAuras:      []dbcenums.EffectAuraType{dbcenums.A_MOD_HEALING_PCT},
+	Label:            "Shadow Resistance Aura",
+	Spell:            shadowResistanceAuraSpell,
+	Category:         ShadowResistanceAuraCategory,
+	SharedCategory:   PaladinAuraCategory,
+	SingleAura:       true,
+	SkipAuras:        []dbcenums.EffectAuraType{dbcenums.A_MOD_HEALING_PCT},
+	StacksResistance: true,
 }
 
 func ShadowResistanceAuraValue(talentPoints int32) float64 {
