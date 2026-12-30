@@ -910,32 +910,86 @@ func TestRotationReadsOwnCastAsLanded(t *testing.T) {
 	})
 }
 
-// A walk needs no GCD, so a Strict Sequence starts it once under the GCD of the step before and goes on to the next.
-func TestStrictSequenceWalksOnceUnderTheGcd(t *testing.T) {
-	for name, walk := range map[string]*proto.APLAction{
-		"Move":          {Action: &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("2")}}},
-		"Move Duration": {Action: &proto.APLAction_MoveDuration{MoveDuration: &proto.APLActionMoveDuration{Duration: constValue("500ms")}}},
-	} {
-		cb := newHardcastTest()
-		var walkAt []time.Duration
-		cb.sim.aplActionExecuted = func(sim *Simulation, action *APLAction) {
-			switch action.impl.(type) {
-			case *APLActionMove, *APLActionMoveDuration:
-				walkAt = append(walkAt, sim.CurrentTime)
-			}
-		}
-		strictSequence := cb.rot.newActionStrictSequence(&proto.APLActionStrictSequence{Actions: []*proto.APLAction{
-			aplCast(cb.nuke.ActionID.SpellID), walk, aplCast(cb.short.ActionID.SpellID),
-		}})
-		cb.start(&gatedAction{APLActionImpl: strictSequence, ready: func(sim *Simulation) bool { return sim.CurrentTime == 0 }})
+// A Strict Sequence runs each step once and goes on, whether the step needs the GCD of the instant before it or not.
+// An event at 1.2 s has it look in that GCD's last 400 ms, when a cast is queued.
+func TestStrictSequenceRunsEachStepOnceUnderTheGcd(t *testing.T) {
+	entry := func(impl APLActionImpl) *APLAction { return newAPLActionEntry(nil, impl) }
+	gated := func(action *APLAction, ready func(sim *Simulation) bool) *APLAction {
+		return entry(&gatedAction{APLActionImpl: action.impl, ready: ready})
+	}
+	walk := func(cb *hardcastTest) *APLAction {
+		return cb.rot.newAPLAction(&proto.APLAction{Action: &proto.APLAction_MoveDuration{MoveDuration: &proto.APLActionMoveDuration{Duration: constValue("500ms")}}})
+	}
+	group := func(cb *hardcastTest, actions ...*APLAction) *APLAction {
+		reference := cb.rot.newActionGroupReference(&proto.APLActionGroupReference{GroupName: "g"}).(*APLActionGroupReference)
+		reference.group = &APLGroup{name: "g", referencedBy: reference, actions: actions}
+		return entry(reference)
+	}
+	afterGCD, afterTwoGCDs := GCDDefault+time.Second, 2*GCDDefault+time.Second
 
-		cb.runUntil(GCDDefault + time.Second + 1)
-		if !slices.Equal(walkAt, []time.Duration{0}) || len(cb.shortAt) != 1 {
-			t.Errorf("a %s step should start once, right after the instant at 0, and the 1 s cast after it land at 2.5 s, the walk started at %v, the cast landed at %v", name, walkAt, cb.shortAt)
-		}
-		if len(cb.rot.controllingActions) != 0 {
-			t.Errorf("the Strict Sequence with a %s step should hand the rotation back once its last step went off", name)
-		}
+	for _, step := range []struct {
+		name  string
+		lands time.Duration // When the 1 s cast after the step lands.
+		of    func(cb *hardcastTest) *APLAction
+	}{
+		{"Move", afterGCD, func(cb *hardcastTest) *APLAction {
+			return entry(cb.rot.newActionMove(&proto.APLActionMove{RangeFromTarget: constValue("2")}))
+		}},
+		{"Move Duration", afterGCD, walk},
+		{"Wait Until", afterGCD, func(cb *hardcastTest) *APLAction {
+			return entry(&APLActionWaitUntil{unit: &cb.fw.Unit, condition: cb.rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_Cmp{Cmp: &proto.APLValueCompare{
+				Op:  proto.APLValueCompare_OpGe,
+				Lhs: &proto.APLValue{Value: &proto.APLValue_CurrentTime{CurrentTime: &proto.APLValueCurrentTime{}}},
+				Rhs: constValue("0.5s"),
+			}}})})
+		}},
+		{"Change Target", afterGCD, func(cb *hardcastTest) *APLAction { return cb.rot.newAPLAction(changeTargetTo(0)) }},
+		{"Cancel Aura", afterGCD, func(cb *hardcastTest) *APLAction { return entry(&APLActionCancelAura{aura: cb.buff}) }},
+		{"Activate Aura", afterGCD, func(cb *hardcastTest) *APLAction { return entry(&APLActionActivateAura{aura: cb.slowAura}) }},
+		{"Start Attack", afterGCD, func(cb *hardcastTest) *APLAction { return entry(&APLActionStartAttack{aa: &cb.fw.AutoAttacks}) }},
+		{"Schedule of a walk", afterGCD, func(cb *hardcastTest) *APLAction {
+			return entry(&APLActionSchedule{innerAction: walk(cb), timings: []time.Duration{0}})
+		}},
+		{"Sequence of a spell off the GCD", afterGCD, func(cb *hardcastTest) *APLAction {
+			return entry(&APLActionSequence{unit: &cb.fw.Unit, subactions: []*APLAction{entry(cb.castOf(cb.offGCD))}})
+		}},
+		{"group with a walk as its first ready action", afterGCD, func(cb *hardcastTest) *APLAction {
+			return group(cb, entry(cb.castOf(cb.shock)), walk(cb))
+		}},
+		{"group with another action ready once its cast is queued", afterTwoGCDs, func(cb *hardcastTest) *APLAction {
+			return group(cb, entry(cb.castOf(cb.shock)), gated(walk(cb), func(sim *Simulation) bool { return sim.CurrentTime > 0 }))
+		}},
+		{"Strict Sequence of an instant", afterTwoGCDs, func(cb *hardcastTest) *APLAction {
+			return entry(&APLActionStrictSequence{unit: &cb.fw.Unit, subactions: []*APLAction{entry(cb.castOf(cb.shock))}})
+		}},
+		{"Strict Multidot of a 2 s cast", GCDDefault + 3*time.Second, func(cb *hardcastTest) *APLAction {
+			return entry(cb.rot.newActionStrictMultidot(&proto.APLActionStrictMultidot{SpellId: cb.dotCast.ActionID.ToProto(), MaxDots: 1}))
+		}},
+	} {
+		t.Run(step.name, func(t *testing.T) {
+			cb := newHardcastTest()
+			action := step.of(cb)
+			var ranAt []time.Duration
+			cb.sim.aplActionExecuted = func(sim *Simulation, executed *APLAction) {
+				if executed == action {
+					ranAt = append(ranAt, sim.CurrentTime)
+				}
+			}
+			strictSequence := &APLActionStrictSequence{unit: &cb.fw.Unit, subactions: []*APLAction{entry(cb.castOf(cb.nuke)), action, entry(cb.castOf(cb.short))}}
+			cb.start(&gatedAction{APLActionImpl: strictSequence, ready: func(sim *Simulation) bool { return sim.CurrentTime == 0 }})
+			action.impl.Reset(cb.sim)
+			cb.buff.Activate(cb.sim)
+
+			cb.runUntil(1200 * time.Millisecond)
+			cb.fw.ReactToEvent(cb.sim, false, false)
+			cb.runUntil(step.lands + 1)
+			if len(ranAt) != 1 || len(cb.shortAt) != 1 {
+				t.Errorf("the step should run once and the 1 s cast after it land at %v, the step ran at %v, the cast landed at %v", step.lands, ranAt, cb.shortAt)
+			}
+			if len(cb.rot.controllingActions) != 0 {
+				t.Errorf("the Strict Sequence should hand the rotation back once its last step went off")
+			}
+		})
 	}
 }
 

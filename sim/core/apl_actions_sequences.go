@@ -161,6 +161,8 @@ type APLActionStrictSequence struct {
 	hookedQueueAction *PendingAction
 	hookedOnAction    func(*Simulation)
 
+	stepQueued bool // Whether the last look ran the step to queue its cast.
+
 	gate APLValue // A Strict Multidot's conditions; the sequence ends when it is false as its next cast can go out.
 }
 
@@ -192,6 +194,7 @@ func (action *APLActionStrictSequence) PostFinalize(rot *APLRotation) {
 }
 func (action *APLActionStrictSequence) Reset(*Simulation) {
 	action.curIdx = 0
+	action.stepQueued = false
 	action.unhookQueueAction()
 	action.unit.Rotation.inSequence = false
 }
@@ -252,17 +255,23 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 		(nextAction.heldByQueuedSpell(sim) || (unit.queuedSpellDue(sim) && !unit.Rotation.isMajorCooldown(sim, nextAction))) {
 		unit.CancelQueuedSpell(sim)
 	}
-	if nextAction.IsReady(sim) {
+	// Once a group's cast is queued, the group may have another action ready. The step runs only one.
+	castQueued := action.stepQueued && !action.unit.CanQueueSpell(sim)
+	action.stepQueued = false
+	if !castQueued && nextAction.IsReady(sim) {
 		castReady := action.unit.GCD.IsReady(sim)
-		switch cast := nextAction.impl.(type) {
+		switch cast := nextAction.resolve(sim).impl.(type) {
 		case *APLActionCastSpell:
 			castReady = cast.spell.CanCast(sim, cast.target.Get())
 		case *APLActionCastFriendlySpell:
 			castReady = cast.spell.CanCast(sim, cast.target.Get())
 		case *APLActionChannelSpell:
 			castReady = cast.spell.CanCast(sim, cast.target.Get())
-		case *APLActionWait, *APLActionItemSwap, *APLActionMove, *APLActionMoveDuration:
-			castReady = true // Goes at once, whatever the GCD.
+		case *APLActionWait, *APLActionWaitUntil, *APLActionItemSwap, *APLActionMove, *APLActionMoveDuration,
+			*APLActionChangeTarget, *APLActionStartAttack, *APLActionPetAttack, *APLActionCancelAura,
+			*APLActionActivateAura, *APLActionActivateAuraWithStacks, *APLActionActivateAllStatBuffProcAuras,
+			*APLActionTriggerICD, *APLActionResetSequence, *APLActionStrictSequence, *APLActionStrictMultidot:
+			castReady = true // Casts nothing itself, so it goes at once, whatever the GCD.
 		}
 		if action.curIdx > 0 && action.gate != nil {
 			// A queued cast fires without the gate read again, so a gated cast waits until it can go out.
@@ -278,6 +287,7 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 			action.advanceSequence()
 		} else {
 			// Do not advance the sequence. The action will be queued if it can be
+			action.stepQueued = true
 		}
 
 		return nextAction
