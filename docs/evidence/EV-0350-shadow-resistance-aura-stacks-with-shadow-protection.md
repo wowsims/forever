@@ -53,3 +53,6 @@ Shadow Protection for the single buff or the prayer.
 - Shadow Resistance Aura and Mark of the Wild: together they resist more than either alone.
 - Shadow Protection and Mark of the Wild: together they resist about what Shadow Protection does alone, with the aura or
   without it.
+- One buff or none: a player with none of these buffs in the log still resists 4.9%, and Shadow Resistance Aura alone reads
+  above Shadow Protection alone, though both give 60. Take these rows as rough, since a buff missing from the log raises
+  them.

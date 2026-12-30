@@ -233,18 +233,20 @@ func TestGeneratedGreaterBlessingOfKingsMultipliesEveryStat(t *testing.T) {
 	}
 }
 
-// Two sources of shadow resistance compete for the school, so the stronger one
+// A character with only these raid buffs, and its stats with them up.
+func measureRaidBuffs(raid *proto.RaidBuffs) (*core.Character, stats.Stats) {
+	char := core.NewGeneratedBuffTestCharacter()
+	core.ApplyBuffEffects(char, raid, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
+	char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
+	return char, char.GetStats()
+}
+
+// Mark of the Wild and Shadow Protection compete for shadow resistance, so the stronger one
 // holds it alone, while Mark of the Wild keeps everything else it grants.
 func TestGeneratedResistancesCompeteAcrossBuffs(t *testing.T) {
-	measure := func(raid *proto.RaidBuffs) (*core.Character, stats.Stats) {
-		char := core.NewGeneratedBuffTestCharacter()
-		core.ApplyBuffEffects(char, raid, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
-		char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
-		return char, char.GetStats()
-	}
-	_, markOnly := measure(&proto.RaidBuffs{MarkOfTheWild: true})
-	_, protectionOnly := measure(&proto.RaidBuffs{ShadowProtection: true})
-	char, both := measure(&proto.RaidBuffs{MarkOfTheWild: true, ShadowProtection: true})
+	_, markOnly := measureRaidBuffs(&proto.RaidBuffs{MarkOfTheWild: true})
+	_, protectionOnly := measureRaidBuffs(&proto.RaidBuffs{ShadowProtection: true})
+	char, both := measureRaidBuffs(&proto.RaidBuffs{MarkOfTheWild: true, ShadowProtection: true})
 
 	for _, stat := range []stats.Stat{stats.ShadowResistance, stats.FrostResistance, stats.ArmorNoMods, stats.Stamina} {
 		if markOnly[stat] <= 0 {
@@ -278,14 +280,11 @@ func TestGeneratedResistancesCompeteAcrossBuffs(t *testing.T) {
 	}
 }
 
-// Shadow Resistance Aura adds to Shadow Protection and to Mark of the Wild, which still compete with
-// each other beside it (EV-0350).
+// Shadow Resistance Aura adds to the stronger of Shadow Protection and Mark of the Wild (EV-0350).
 func TestGeneratedShadowResistanceAuraAddsToTheOtherBuffs(t *testing.T) {
 	shadowResistance := func(raid *proto.RaidBuffs) float64 {
-		char := core.NewGeneratedBuffTestCharacter()
-		core.ApplyBuffEffects(char, raid, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
-		char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
-		return char.GetStats()[stats.ShadowResistance]
+		_, measured := measureRaidBuffs(raid)
+		return measured[stats.ShadowResistance]
 	}
 	aura := shadowResistance(&proto.RaidBuffs{ShadowResistanceAura: true})
 	protection := shadowResistance(&proto.RaidBuffs{ShadowProtection: true})
@@ -305,6 +304,20 @@ func TestGeneratedShadowResistanceAuraAddsToTheOtherBuffs(t *testing.T) {
 	} {
 		if got := shadowResistance(tc.raid); got != tc.want {
 			t.Errorf("the aura beside %s gives %v shadow resistance, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// The raid's Shadow Resistance Aura and the paladin's own, at the top rank and a lower one, count once.
+func TestGeneratedShadowResistanceAuraCopiesCountOnce(t *testing.T) {
+	for _, rank := range []buffs.PaladinAuraRank{{SpellID: 19876, Rank: 1}, {SpellID: 19896, Rank: 3}} {
+		char := core.NewGeneratedBuffTestCharacter()
+		core.ApplyBuffEffects(char, &proto.RaidBuffs{ShadowResistanceAura: true}, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
+		own := buffs.NewSpellDataShadowResistanceAuraRank(char, rank)
+		own.BuildPhase = core.CharacterBuildPhaseBuffs
+		char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
+		if got, want := char.GetStats()[stats.ShadowResistance], buffs.ShadowResistanceAuraValue(0); got != want {
+			t.Errorf("the raid's aura beside the paladin's rank %d gives %v shadow resistance, want the stronger one's %v", rank.Rank, got, want)
 		}
 	}
 }

@@ -59,6 +59,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatShadowResistance,
 		},
 	},
+	// TODO: In-game testing required: whether the fire and frost auras add to Mark of the Wild as the shadow one does.
 	{
 		Field:          "fire_resistance_aura",
 		SpellID:        19900,
