@@ -8,7 +8,7 @@
 - Game build: 1.60.1.71542 (62 reports) and 1.60.1.71619 (90 reports), dated by each report's start and region. The hotfix
   each player ran is not recorded.
 - Date: 2026-12-18 to 2026-12-30
-- Pull request: #PRNUM
+- Pull request: #1865
 
 Count the share of damage a player resists on partly resistible Shadow spells of raid enemies, and average it over the
 hits. Count hits and ticks of 100 or more before the resist from these spells:
