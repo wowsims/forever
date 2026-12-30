@@ -2,7 +2,8 @@
 
 - Claim: resistance R left after the caster's Spell Piercing resists 0.75R / 5L of a spell's damage on average, L being
   the caster's level, for mobs' spells on players, players' spells on mobs and Goblin Sapper Charge on its user. A spell
-  with no defense type that targets its own caster loses no damage to resistance and takes no Spell Piercing bonus.
+  with no defense type that targets its own caster loses no damage to resistance and takes no Spell Piercing bonus, Shadow
+  Word: Death's hit on the priest (1309598) excepted.
 - Sources: Warcraft Logs raid and dungeon reports of Forever, and combat logs of one character from level 21 to 60 whose
   StatLedger sheet states the resistance:
     - §Mobs' spells on players: 755 reports, among them DZhmbgWXykTNqv8Q, k3wqN1bnJTxY9Mfg, bQN7qz42CFapx8hr,
@@ -154,9 +155,9 @@ Resistance Aura or Totem besides where the table says so:
 
 Take reports that list a spell with no defense type or with Attributes[0] 0x20000000, or Goblin Sapper Charge, and a
 random sample of them for a spell in many reports. Most were picked for Satchel of Potions, Ez-Thro Dynamite Backfire and
-Curse of Thorns. Count direct hits as in §Damage players deal themselves, on players with resistance
-to the spell's school. The expected column is how many hits the roll of EV-0142 resists in part, around 0.75R / 5L at
-level 60. A report uploaded twice counts twice.
+Curse of Thorns. Count direct hits as in §Damage players deal themselves, on players with resistance to the spell's
+school. The expected column is how many hits the roll of EV-0142 resists in part, around 0.75R / 5L with L at 60 for
+every caster. A report uploaded twice counts twice.
 
 These spells have no defense type and one damage effect that targets their caster:
 
@@ -170,16 +171,17 @@ These spells have no defense type and one damage effect that targets their caste
 | Satchel of Potions 1309685      | Fire   |               25.2 |    342 |     227 |               0 |      141 |
 | Ez-Thro Dynamite Backfire 23001 | Fire   |               38.8 |    120 |      65 |               0 |       79 |
 
-These spells differ in one of the two:
+These spells differ in one of the two. Gravity Well is a mob's spell, counted on the players it hits:
 
-| Spell                      | Defense type | Target                       |   Hits | Partly resisted | Expected |
-| -------------------------- | ------------ | ---------------------------- | -----: | --------------: | -------: |
-| Goblin Sapper Charge 13241 | magic        | its caster                   | 59,285 |          40,518 |   39,826 |
-| Conflagration 16806        | none         | an area, its caster included | 42,410 |          32,386 |   24,694 |
-| Gravity Well 1294928       | none         | the mob's enemy              |  7,825 |           6,854 |    6,184 |
+| Spell                      | School | Defense type | Target                       | Average resistance |   Hits | Partly resisted | Expected |
+| -------------------------- | ------ | ------------ | ---------------------------- | -----------------: | -----: | --------------: | -------: |
+| Goblin Sapper Charge 13241 | Fire   | magic        | its caster                   |               41.0 | 59,285 |          40,518 |   39,826 |
+| Conflagration 16806        | Fire   | none         | an area, its caster included |               37.1 | 42,410 |          32,386 |   24,694 |
+| Gravity Well 1294928       | Shadow | none         | the mob's enemy              |               62.8 |  7,825 |           6,854 |    6,184 |
 
 - Cause: it takes both, no defense type and the caster as the effect's target. Conflagration's row counts only the hits
-  on the player it comes from, and those resist. So do Cloak of Fire's hits on enemies (EV-0324).
+  on the player it comes from. Cloak of Fire's hits on enemies resist too (EV-0324).
+- Conflagration: 31% more hits resist than expected. The cause is not found.
 - Attributes[0] 0x20000000: not the cause. Both runes set it, the other five spells of the first table do not. Gravity
   Well sets it and resists, as do Rootbound Agony 1270260 (3,197,091 of 4,286,649 hits) and Rime Slam 1302623 (20,711 of
   26,712), which have the magic defense type.

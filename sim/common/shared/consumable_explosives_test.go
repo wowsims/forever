@@ -363,7 +363,7 @@ func TestExplosiveNeedsTheProfessionItRequires(t *testing.T) {
 	}
 }
 
-// 13241 states the magic defense type, so its half on the thrower loses damage to the thrower's Fire resistance.
+// 13241 with the magic defense type: its half on the thrower loses damage to the thrower's Fire resistance.
 func TestSapperMeetsTheThrowersResistance(t *testing.T) {
 	const uses = 200
 	editRow(t, 13241, func(s *spelldata.Spell) { s.DefenseType = core.DefenseTypeMagic })
@@ -371,21 +371,14 @@ func TestSapperMeetsTheThrowersResistance(t *testing.T) {
 	caster.AddStatsDynamic(sim, stats.Stats{stats.FireResistance: 200})
 	sapper := onUseSpell(t, caster, goblinSapperID)
 	self := caster.GetSpell(core.ActionID{ItemID: goblinSapperID}.WithTag(1))
-	thrower := spelldata.MustFind(13241).CasterDamageEffect()
-	needAmount(t, "13241's damage to the thrower", thrower.Min())
 
-	lowered := 0
 	for range uses {
 		sapper.CD.Reset()
 		sapper.SharedCD.Reset()
-		health := caster.CurrentHealth()
 		sapper.Cast(sim, sim.Encounter.ActiveTargetUnits[0])
-		if health-caster.CurrentHealth() < thrower.Min() {
-			lowered++
-		}
 		caster.GainHealth(sim, caster.MaxHealth(), self.HealthMetrics(&caster.Unit))
 	}
-	if lowered == 0 {
+	if m := self.SpellMetrics[caster.UnitIndex]; m.ResistedHits+m.ResistedCrits == 0 {
 		t.Errorf("no hit of %d lost damage to the thrower's resistance", uses)
 	}
 }
