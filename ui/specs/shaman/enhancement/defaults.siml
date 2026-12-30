@@ -28,7 +28,7 @@ gear:
   finger2    band_of_fallen_ambition
   trinket1   heart_of_wyrmthalak
   trinket2   prism_of_duality
-  main_hand  wyrraendor_the_rotcleaver + enchant_2h_weapon_spellblasting
+  main_hand  wyrraendor_the_rotcleaver + weapon_crusader
   ranged     totem_of_the_storm
   bonus_stats()
 
