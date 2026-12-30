@@ -1041,7 +1041,7 @@ func TestStrictSequenceWaitsForItsOwnQueuedCast(t *testing.T) {
 		}
 	})
 
-	t.Run("a step after one that queued a cooldown and went on still runs", func(t *testing.T) {
+	t.Run("a step after stat buffs that waited still runs", func(t *testing.T) {
 		potion := &testCooldown{}
 		cb := newHardcastTest(potion)
 		potion.spell.CD.Set(200 * time.Millisecond)
@@ -1120,6 +1120,130 @@ func TestStrictSequenceWaitsForItsOwnQueuedCast(t *testing.T) {
 			t.Errorf("the cooldown and the instant should go at 2 s and the 1 s cast land at 4.5 s, went in the order %v, the cast landed at %v", cb.order, cb.shortAt)
 		}
 	})
+}
+
+// A class's own cast action, such as the warlock's assigned curse.
+type classCastAction struct {
+	defaultAPLActionImpl
+	spell *Spell
+}
+
+func (action *classCastAction) IsReady(sim *Simulation) bool {
+	return action.spell.CanCastOrQueue(sim, action.spell.Unit.CurrentTarget)
+}
+func (action *classCastAction) Execute(sim *Simulation) {
+	action.spell.CastOrQueue(sim, action.spell.Unit.CurrentTarget)
+}
+func (action *classCastAction) GetSpellFromAction(*Simulation) *Spell { return action.spell }
+func (action *classCastAction) String() string                        { return "class cast test action" }
+
+// A class cast with 0.2 s left on its cooldown is only queued at 0, with the GCD ready. The sequence stays on it until it
+// goes off, so the 1 s cast after it is not skipped.
+func TestStrictSequenceKeepsAClassCastThatIsOnlyQueued(t *testing.T) {
+	cb := newHardcastTest()
+	cb.shock.SharedCD.Set(200 * time.Millisecond)
+	cb.start(atPull(cb.strictSequenceOf(newAPLActionEntry(nil, &classCastAction{spell: cb.shock}), newAPLActionEntry(nil, cb.castOf(cb.short))).impl))
+
+	lands := 200*time.Millisecond + GCDDefault + time.Second
+	cb.runUntil(lands + 2)
+	if len(cb.shortAt) != 1 || cb.shortAt[0] < lands {
+		t.Fatalf("the class cast should go at 0.2 s and the 1 s cast after it land at %v, landed at %v", lands, cb.shortAt)
+	}
+}
+
+// The buffs of a Cast All Stat Buff Cooldowns step go together, once the last of them can be cast, and the 1 s cast after
+// them follows. Each case runs without a look on the way and with one.
+func TestStrictSequenceCastsItsStatBuffsTogether(t *testing.T) {
+	const second = 200 * time.Millisecond // When the second buff's cooldown ends.
+	for _, tc := range []struct {
+		name          string
+		first, second time.Duration // When the buffs' cooldowns end.
+		shared        bool
+		lead          func(cb *hardcastTest) *Spell
+		lookAt        time.Duration
+		goAt          time.Duration
+	}{
+		{name: "one ready, one soon", second: second, lookAt: second / 2, goAt: second},
+		{name: "both soon", first: second / 2, second: second, lookAt: second * 3 / 4, goAt: second},
+		{name: "one ready, one soon, on a shared cooldown", second: second, shared: true, lookAt: second / 2, goAt: second},
+		{name: "after an instant", lead: func(cb *hardcastTest) *Spell { return cb.nuke }, lookAt: 1200 * time.Millisecond, goAt: GCDDefault},
+		{name: "after a 2 s cast", lead: func(cb *hardcastTest) *Spell { return cb.slow }, lookAt: 1800 * time.Millisecond, goAt: 2 * time.Second},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, look := range []bool{false, true} {
+				first, last := &testCooldown{}, &testCooldown{}
+				cb := newHardcastTest(first, last)
+				first.spell.CD.Set(tc.first)
+				last.spell.CD.Set(tc.second)
+				if tc.shared {
+					shared := Cooldown{Timer: cb.fw.NewTimer(), Duration: 20 * time.Second}
+					first.spell.SharedCD, last.spell.SharedCD = shared, shared
+				}
+				entry := func(spell *Spell) *APLAction { return newAPLActionEntry(nil, cb.castOf(spell)) }
+				steps := []*APLAction{newAPLActionEntry(nil, &APLActionCastAllStatBuffCooldowns{character: &cb.fw.Character, allSubactions: []*APLActionCastSpell{
+					cb.castOf(first.spell).(*APLActionCastSpell), cb.castOf(last.spell).(*APLActionCastSpell),
+				}}), entry(cb.short)}
+				if tc.lead != nil {
+					steps = append([]*APLAction{entry(tc.lead(cb))}, steps...)
+				}
+				cb.start(atPull(cb.strictSequenceOf(steps...).impl))
+
+				if look {
+					cb.runUntil(tc.lookAt)
+					cb.fw.ReactToEvent(cb.sim, false, false)
+				}
+				cb.runUntil(tc.goAt + time.Second + 1)
+				wantLast := []time.Duration{tc.goAt}
+				if tc.shared {
+					wantLast = nil // The first one's cast starts its cooldown.
+				}
+				if !slices.Equal(first.castAt, []time.Duration{tc.goAt}) || !slices.Equal(last.castAt, wantLast) || len(cb.shortAt) != 1 {
+					t.Errorf("with a look at %v (%t) the buffs should go at %v and the 1 s cast land 1 s later, the first at %v, the second at %v, landed at %v",
+						tc.lookAt, look, tc.goAt, first.castAt, last.castAt, cb.shortAt)
+				}
+			}
+		})
+	}
+}
+
+// While the stat buffs wait, no spell another line queued goes off: its GCD would hold them back.
+func TestStrictSequenceStatBuffsDropAnotherLinesQueuedSpell(t *testing.T) {
+	t.Run("an instant a lower line queued for the GCD's end", func(t *testing.T) {
+		potion := &testCooldown{}
+		cb := newHardcastTest(potion)
+		buffs := &APLActionCastAllStatBuffCooldowns{character: &cb.fw.Character, allSubactions: []*APLActionCastSpell{cb.castOf(potion.spell).(*APLActionCastSpell)}}
+		potion.spell.CD.Set(1700 * time.Millisecond)
+		sequence := &gatedAction{APLActionImpl: cb.strictSequenceOf(newAPLActionEntry(nil, buffs), newAPLActionEntry(nil, cb.castOf(cb.short))).impl, ready: func(sim *Simulation) bool {
+			return sim.CurrentTime >= 1400*time.Millisecond
+		}}
+		cb.start(sequence, cb.castOf(cb.nuke))
+
+		for _, look := range []time.Duration{1200 * time.Millisecond, 1400 * time.Millisecond} {
+			cb.runUntil(look)
+			cb.fw.ReactToEvent(cb.sim, false, false)
+		}
+		cb.runUntil(2700*time.Millisecond + 1)
+		if !slices.Equal(potion.castAt, []time.Duration{1700 * time.Millisecond}) || len(cb.nukeAt) != 1 || len(cb.shortAt) != 1 {
+			t.Fatalf("the buff should go at 1.7 s, without the instant queued for 1.5 s, and the 1 s cast land at 2.7 s, the buff at %v, instants at %v, landed at %v", potion.castAt, cb.nukeAt, cb.shortAt)
+		}
+	})
+}
+
+// A group step runs one action. Once its cast is queued at a cast end, its stat buffs do not hold the sequence back, and
+// the 1 s cast after the group follows.
+func TestStrictSequenceStatBuffsInAGroupLeaveItsQueuedCast(t *testing.T) {
+	potion := &testCooldown{}
+	cb := newHardcastTest(potion)
+	buff := potion.spell
+	buff.CD.Set(2200 * time.Millisecond)
+	entry := func(spell *Spell) *APLAction { return newAPLActionEntry(nil, cb.castOf(spell)) }
+	buffs := newAPLActionEntry(nil, &APLActionCastAllStatBuffCooldowns{character: &cb.fw.Character, allSubactions: []*APLActionCastSpell{cb.castOf(buff).(*APLActionCastSpell)}})
+	cb.start(atPull(cb.strictSequenceOf(entry(cb.slow), cb.groupReferenceOf(entry(cb.blast), buffs), entry(cb.short)).impl))
+
+	cb.runUntil(5*time.Second + 1)
+	if len(cb.blastAt) != 1 || len(cb.shortAt) != 1 {
+		t.Fatalf("the group's 2 s cast should land at 4 s and the 1 s cast after it at 5 s, landed at %v and %v", cb.blastAt, cb.shortAt)
+	}
 }
 
 // Inside a sequence a major cooldown is queued for the GCD's end, after a step that is a sequence of its own too.
