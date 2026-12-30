@@ -57,7 +57,9 @@ func NewSpellDataBattleShoutAura(unit *core.Unit, isPlayer bool, talentPoints in
   0 points is the full amount.
 
 `newBuff` adds `SchoolResistances` and, where `Category` is set, `Exclusive(Category, true)` for a
-`SingleAura` row or `ExclusivePerStat(Category)` for any other. Where the manifest row names an
+`SingleAura` row or `ExclusivePerStat(Category)` for any other. A row with `StacksResistance` leaves
+`SchoolResistances` out, so its resistance adds to the school's other sources. Shadow Resistance Aura
+is the one such row (EV-0350). Where the manifest row names an
 `ElixirCategory`, it adds `Overwrites(ElixirCategory)`. Arcane Intellect, Prayer of Spirit and Power Word:
 Fortitude bid their stat in the elixirs' `ElixirStat` category without counting there. So the elixirs and
 scrolls that grant no more add nothing (R-0054).
@@ -436,7 +438,7 @@ left without a category, so the hunter port has to choose.
 The priest's three prayers (`registerPrayer` in `sim/priest/priest.go`) bid without `SingleAura`:
 
 - Prayer of Fortitude and Prayer of Spirit bid each stat on its own in `StatBuff`, with Arcane Intellect.
-- Prayer of Shadow Protection bids in the shadow resistance category every buff joins.
+- Prayer of Shadow Protection bids in the shadow resistance category, which every buff but Shadow Resistance Aura joins.
 
 A priest's own prayer and the raid's `power_word_fortitude`, `prayer_of_spirit` or `shadow_protection`
 count once. Mark of the Wild and Blood Pact still add their Stamina on top. Prayer of Fortitude and

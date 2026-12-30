@@ -278,6 +278,37 @@ func TestGeneratedResistancesCompeteAcrossBuffs(t *testing.T) {
 	}
 }
 
+// Shadow Resistance Aura adds to Shadow Protection and to Mark of the Wild, which still compete with
+// each other beside it (EV-0350).
+func TestGeneratedShadowResistanceAuraAddsToTheOtherBuffs(t *testing.T) {
+	shadowResistance := func(raid *proto.RaidBuffs) float64 {
+		char := core.NewGeneratedBuffTestCharacter()
+		core.ApplyBuffEffects(char, raid, &proto.PartyBuffs{}, &proto.IndividualBuffs{})
+		char.ApplyBuildPhaseAuras(core.CharacterBuildPhaseBuffs)
+		return char.GetStats()[stats.ShadowResistance]
+	}
+	aura := shadowResistance(&proto.RaidBuffs{ShadowResistanceAura: true})
+	protection := shadowResistance(&proto.RaidBuffs{ShadowProtection: true})
+	mark := shadowResistance(&proto.RaidBuffs{MarkOfTheWild: true})
+	if aura <= 0 || protection <= 0 || mark <= 0 {
+		t.Fatalf("alone the aura gives %v, Shadow Protection %v and Mark of the Wild %v, want some from each", aura, protection, mark)
+	}
+
+	for _, tc := range []struct {
+		name string
+		raid *proto.RaidBuffs
+		want float64
+	}{
+		{"Shadow Protection", &proto.RaidBuffs{ShadowResistanceAura: true, ShadowProtection: true}, aura + protection},
+		{"Mark of the Wild", &proto.RaidBuffs{ShadowResistanceAura: true, MarkOfTheWild: true}, aura + mark},
+		{"both", &proto.RaidBuffs{ShadowResistanceAura: true, ShadowProtection: true, MarkOfTheWild: true}, aura + max(protection, mark)},
+	} {
+		if got := shadowResistance(tc.raid); got != tc.want {
+			t.Errorf("the aura beside %s gives %v shadow resistance, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
 // A paladin aura holds its own slot and joins the shared one that stops a paladin from having two of
 // them up. Only the player's own copy joins it.
 func TestGeneratedPaladinAuraJoinsTheSharedCategoryOnThePlayerCopyOnly(t *testing.T) {

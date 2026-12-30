@@ -44,6 +44,8 @@ type Meta struct {
 	FullComboPoints bool
 	// The mana regen percent is Innervate's multiplier on the mana regen.
 	AllManaRegen bool
+	// The school resistance adds to the school's other sources and bids in Category alone.
+	StacksResistance bool
 }
 
 // The parse options the row states, for a caster with these talent points.
@@ -134,9 +136,9 @@ func (m *Meta) actionID(isPlayer bool) core.ActionID {
 // The aura a generated buff registers on a player: labelled and tagged by label and actionID, with
 // Tag set to the category, MaxStacks the spell's own stacks (not its charges), the external copy in
 // CharacterBuildPhaseBuffs, and the effects read by spelldata.ParseEffects with Options plus
-// SchoolResistances, and where Category is set, Exclusive(Category, true) for a single-aura one or
-// ExclusivePerStat(Category) for any other, plus Overwrites(ElixirCategory) where that is set. Only
-// the player's own copy joins SharedCategory.
+// SchoolResistances unless StacksResistance is set, and where Category is set, Exclusive(Category, true)
+// for a single-aura one or ExclusivePerStat(Category) for any other, plus Overwrites(ElixirCategory)
+// where that is set. Only the player's own copy joins SharedCategory.
 func newBuff(unit *core.Unit, m *Meta, isPlayer bool, talentPoints int32) *core.Aura {
 	return m.buff(unit, isPlayer, m.label(isPlayer), talentPoints, m.Options(talentPoints))
 }
@@ -153,7 +155,9 @@ func newItemCountBuff(unit *core.Unit, m *Meta, isPlayer bool, count float64) *c
 }
 
 func (m *Meta) buff(unit *core.Unit, isPlayer bool, label string, talentPoints int32, opts []spelldata.ParseOpt) *core.Aura {
-	opts = append(opts, spelldata.SchoolResistances())
+	if !m.StacksResistance {
+		opts = append(opts, spelldata.SchoolResistances())
+	}
 	if m.Category != "" {
 		if m.SingleAura {
 			opts = append(opts, spelldata.Exclusive(m.Category, true))

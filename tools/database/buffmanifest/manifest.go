@@ -139,6 +139,9 @@ type BuffSpec struct {
 	// The row's mana regen percent is Innervate's multiplier on the mana regen, where it otherwise
 	// multiplies the Spirit regen only.
 	AllManaRegen bool
+	// The row's school resistance adds to the school's other sources, where only the strongest of them
+	// otherwise counts.
+	StacksResistance bool
 }
 
 // One state of a rank select, whose aura bids in the row's categories. SpellID and CastID mean what
