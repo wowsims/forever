@@ -177,8 +177,8 @@ func TestPartialResistStopsAt75PercentAndBinaryResistsWhole(t *testing.T) {
 		t.Errorf("200 fully resisted binary hits added %d misses, %d hits, %d crits and %d resisted hits, want 200 misses only",
 			after.Misses-before.Misses, after.Hits-before.Hits, after.Crits-before.Crits, after.ResistedHits-before.ResistedHits)
 	}
-	if got := expected(); got > 1e-6 {
-		t.Errorf("the expected damage of a binary hit against a resistance of 1e12 is %v, want 0 up to the average resist left", got)
+	if got := expected(); got != 0 {
+		t.Errorf("the expected damage of a binary hit against a resistance of 1e12 is %v, want 0", got)
 	}
 }
 
@@ -190,7 +190,7 @@ func TestExpectedDamageUsesTheRollsMeanWithoutRolling(t *testing.T) {
 	attackTable := NewAttackTable(attacker, defender)
 	spell := &Spell{Unit: attacker, SpellSchool: SpellSchoolShadow, SchoolIndex: stats.SchoolIndexShadow}
 
-	for _, resistance := range []float64{150, 300, 1500, 5000, -100} {
+	for _, resistance := range []float64{150, 300, 340, 1500, -100} {
 		defender.stats[stats.ShadowResistance] = max(resistance, 0)
 		attacker.stats[stats.SpellPiercing] = 0
 		if resistance < 0 {

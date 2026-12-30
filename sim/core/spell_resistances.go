@@ -71,10 +71,9 @@ func resistedShare(tenths int) float64 {
 	return min(0.1*float64(tenths), 0.75)
 }
 
-// The average share of a spell's damage the target resists. The resistance R left after Spell Piercing gives
-// 0.75R / 5L, L being the caster's level (EV-0352). Piercing p beyond the resistance makes the share negative,
-// -p / (p + 8L + 19), and the roll pays it out as bonus damage (EV-0142). A target above the caster's level resists
-// no more for its level.
+// The average share of a spell's damage the target resists, from the resistance left after Spell Piercing and the
+// caster's level (EV-0352). Piercing beyond the resistance makes the share negative, and the roll pays it out as
+// bonus damage (EV-0142). A target above the caster's level resists no more for its level.
 func (unit *Unit) averageResist(spell *Spell, attacker *Unit, isPeriodic bool) float64 {
 	resistance := unit.resistanceAfterPiercing(spell, attacker)
 	if resistance == 0 {

@@ -91,9 +91,10 @@ and half-range, 493 ± 22 s, for its uniform duration roll.
   and 167.5 in the sim.
 - Across 120 runs with the same tank setup and seeds, the Rain channel reduced boss swing attempts from 199.3 to
   168.3 per pull. Full periodic resistance reduced the average Rain hit from 406 to 298 at 209 Fire resistance.
-- Resistance: the table's sim columns were run with an average resist of R / (R + 523). On the line of EV-0352 the
-  fixture's 209 Fire resistance takes 50% off Rain of Chaos and that curve 29%. The logged 292 a hit fits about 125 Fire
-  resistance in Defensive Stance. Run the fixture again at the tanks' own resistance before reading the spell rows.
+- Resistance: the sim numbers above and in the Warrior audit were run with an average resist of R / (R + 523). On the
+  line of EV-0352 the fixture's 209 Fire resistance takes 50% off Rain of Chaos and that curve 29%. The six Warriors'
+  logged 303 a hit fits about 115 Fire resistance in Defensive Stance. Run the fixture again at the tanks' own
+  resistance before reading the spell rows.
 - Rain of Chaos and the Mark of Chaos ground flames read 464 and 344 before mitigation. Rain partial resists
   reached 60%. The tank receives ground ticks and dispel splash at the observed rates. Mark of Doom's splash reads
   2,304 to 2,532 before mitigation.

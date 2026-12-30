@@ -51,15 +51,18 @@ func TestAverageResistFollowsTheCastersLevel(t *testing.T) {
 		{60, 0.30},
 		{63, 0.75 * 120 / 315},
 	} {
-		player := &Unit{Type: PlayerUnit, Level: 60}
-		player.stats[stats.ShadowResistance] = 120
-		mob := &Unit{Type: EnemyUnit, Level: 60}
-		mob.stats[stats.ShadowResistance] = 120
-		if got := player.averageResist(spell, &Unit{Type: EnemyUnit, Level: tc.casterLevel}, false); math.Abs(got-tc.want) > 1e-12 {
-			t.Errorf("a player's average resist at 120 against a level %d mob = %v, want %v", tc.casterLevel, got, tc.want)
-		}
-		if got := mob.averageResist(spell, &Unit{Type: PlayerUnit, Level: tc.casterLevel}, false); math.Abs(got-tc.want) > 1e-12 {
-			t.Errorf("a mob's average resist at 120 against a level %d player = %v, want %v", tc.casterLevel, got, tc.want)
+		for _, side := range []struct {
+			name           string
+			target, caster UnitType
+		}{
+			{"player", PlayerUnit, EnemyUnit},
+			{"mob", EnemyUnit, PlayerUnit},
+		} {
+			target := &Unit{Type: side.target, Level: 60}
+			target.stats[stats.ShadowResistance] = 120
+			if got := target.averageResist(spell, &Unit{Type: side.caster, Level: tc.casterLevel}, false); math.Abs(got-tc.want) > 1e-12 {
+				t.Errorf("a %s's average resist at 120 against a level %d caster = %v, want %v", side.name, tc.casterLevel, got, tc.want)
+			}
 		}
 	}
 }

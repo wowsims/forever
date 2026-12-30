@@ -30,7 +30,7 @@ Leave out the binary spells, which took none before the hotfix:
 So the hotfix does not touch the fit.
 
 The row near level 38 is the only one of mobs on players, whose resistance is above 0. It read the same hyperbola and lies
-under the line of EV-0352, for a cause not found.
+under the line of EV-0352, for a cause not found. The chi-squared row counts it.
 
 | Level                      | Measured K       | 8L + 19                 | 9L   | ArmorConstant × 0.088 |
 | -------------------------- | ---------------- | ----------------------- | ---- | --------------------- |

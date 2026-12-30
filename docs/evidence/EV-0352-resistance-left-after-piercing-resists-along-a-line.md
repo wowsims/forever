@@ -1,15 +1,19 @@
 # EV-0352: Resistance left after Spell Piercing resists 0.75R / 5L of a spell
 
-- Claim: a target with resistance R left after the caster's Spell Piercing resists 0.75R / 5L of a spell's damage on
-  average, L being the caster's level. Mobs' spells on players follow it from level 50 to 63. Players' spells on mobs lose
-  that share for each point of resistance a curse takes off.
-- Sources: 755 Warcraft Logs raid and dungeon reports of Forever, among them DZhmbgWXykTNqv8Q, k3wqN1bnJTxY9Mfg,
-  bQN7qz42CFapx8hr, Lv4mVf3M8htWcgyx, 4kjh1y3MACn6FdQ9, FfkTQxHjMJPRy4wY, NYzJA8QPvC19LMx7 and DqQzGXpdvcNwgmMB. Combat
-  logs of one character, levels 21 to 60, whose StatLedger sheet states the resistance. For
-  §Curse of the Elements on mobs, 283 reports, among them VXqBMPrbWwKfQ3Fg, 6xaCH9J3rZDQpM8Y, gBjhn7F18kpAMRaD and
-  ja6Wf4AMmP3gvnNH. For §Spell Piercing on mobs, 241 reports from 2026-12-16 on
-- Game build: the reports on 1.60.1.71427 (16), 1.60.1.71542 (293) and 1.60.1.71619 (446), by their region and start
-  time. Those of §Curse of the Elements on mobs on the same builds (49, 93 and 141). The combat logs run from 1.60.1.70862 to 1.60.1.71542. The hotfix each player ran is not recorded
+- Claim: resistance R left after the caster's Spell Piercing resists 0.75R / 5L of a spell's damage on average, L being
+  the caster's level, for mobs' spells on players, players' spells on mobs and Goblin Sapper Charge on its user.
+- Sources: Warcraft Logs raid and dungeon reports of Forever, and combat logs of one character from level 21 to 60 whose
+  StatLedger sheet states the resistance:
+    - §Mobs' spells on players: 755 reports, among them DZhmbgWXykTNqv8Q, k3wqN1bnJTxY9Mfg, bQN7qz42CFapx8hr,
+      Lv4mVf3M8htWcgyx, 4kjh1y3MACn6FdQ9, FfkTQxHjMJPRy4wY, NYzJA8QPvC19LMx7 and DqQzGXpdvcNwgmMB
+    - §Curse of the Elements on mobs: 283 reports, among them VXqBMPrbWwKfQ3Fg, 6xaCH9J3rZDQpM8Y, gBjhn7F18kpAMRaD and
+      ja6Wf4AMmP3gvnNH
+    - §Damage players deal themselves: 2,026 reports, among them nmTNjxCRG19f2ApD, JyLznw1RMFx4Pv2g, D2WvrJPgwx7TA4Y8 and
+      41A738NjfkBRbdLY
+- Game build: 1.60.1.71427, 1.60.1.71542 and 1.60.1.71619, by the reports' region and start time. That is 16, 293 and 446
+  reports of §Mobs' spells on players, 49, 93 and 141 of §Curse of the Elements on mobs, and 361, 707 and 958 of §Damage
+  players deal themselves. The combat logs run from 1.60.1.70862 to 1.60.1.71542. The hotfix each player ran is not
+  recorded
 - Date: 2026-12-16 to 2026-12-30 for the reports, 2026-11-08 to 2026-12-18 for the combat logs
 - Pull request: #1873
 
@@ -99,18 +103,49 @@ share per curse at caster level 60, which is 0.250 per point of resistance.
 
 ## Spell Piercing on mobs
 
-Compare casters of one class on the same mob and school in the same report, by
-their Spell Piercing from gear, enchants, sets and Arcane Subtlety. Count mobs that resist 20% or more. The line takes
-0.250 points off the share per point of piercing at level 60, and R / (R + 499) about 0.07.
+Compare casters of one class on the same mob and school in the same report, by their Spell Piercing from gear, enchants
+and sets. Hold the curse as in §Curse of the Elements on mobs, and compare mages with the same rank of Arcane Subtlety
+only. Count mobs that resist 20 to 65%. The line takes 0.250 points off the share per point of piercing at level 60, and
+R / (R + 499) about 0.07.
 
-| Hits                        |   Hits | Reports | Points per point of piercing (95% interval) |
-| --------------------------- | -----: | ------: | ------------------------------------------- |
-| all casters                 | 50,429 |     241 | 0.284 [0.249, 0.322]                        |
-| mages                       | 17,356 |     118 | 0.366 [0.305, 0.448]                        |
-| other classes               | 33,073 |     188 | 0.216 [0.177, 0.253]                        |
-| mobs that resist 20 to 40%  | 12,791 |     117 | 0.303 [0.237, 0.358]                        |
-| mobs that resist 40% and up | 37,638 |     221 | 0.278 [0.235, 0.325]                        |
+| Hits                             |   Hits | Reports | Points per point of piercing (95% interval) |
+| -------------------------------- | -----: | ------: | ------------------------------------------- |
+| all casters                      | 47,068 |     237 | 0.259 [0.234, 0.283]                        |
+| mages with Arcane Subtlety 2/2   | 14,922 |     111 | 0.289 [0.244, 0.324]                        |
+| other classes                    | 32,141 |     184 | 0.245 [0.219, 0.276]                        |
+| other classes, under 10 piercing | 25,830 |     165 | 0.252 [0.196, 0.315]                        |
+| mobs that resist 20 to 40%       | 12,365 |     128 | 0.287 [0.230, 0.345]                        |
+| mobs that resist 40 to 65%       | 34,703 |     213 | 0.252 [0.223, 0.281]                        |
 
-- Shape: the slope at 40% and up is no smaller than at 20 to 40%, as on a line. R / (R + 499) would fall from 0.090 to
-  0.065.
-- Mages: they read above the line, for a cause not found.
+- Arcane Subtlety 2/2: at equal gear, mages lose 3.72 points less [3.50, 3.95] than the other classes on the same mob,
+  over 51,041 hits in 313 reports. The line gives 3.75 for its 15 resistance.
+- First points: within the target's resistance they count as much as later ones. The 1% cut of EV-0142 holds only beyond
+  it.
+
+## Damage players deal themselves
+
+Take hits whose source and target are the same player, all by level 60 casters. Add up the resistance as in §Mobs'
+spells on players, and leave out hits within 0.5 s of a change of a resistance buff.
+
+Goblin Sapper Charge (13241), on players whose Fire resistance comes from gear and Mark of the Wild, and from one Fire
+Resistance Aura or Totem besides where the table says so:
+
+| Buffs               | Resistance |  Hits | Reports | Average resist (95% interval) | 0.75R / 5L at 60 | R / (R + 499) |
+| ------------------- | ---------: | ----: | ------: | ----------------------------- | ---------------: | ------------: |
+| Mark                |       27.0 | 1,004 |     209 | 7.18% [6.52, 7.82]            |            6.75% |         5.13% |
+| Mark                |       31.9 |   197 |      42 | 6.95% [5.68, 8.34]            |            7.98% |         6.01% |
+| Mark                |       35.0 | 1,855 |     301 | 8.99% [8.54, 9.43]            |            8.75% |         6.55% |
+| Mark                |       40.5 | 2,311 |     368 | 10.22% [9.77, 10.76]          |           10.12% |         7.51% |
+| Mark                |       49.5 | 3,166 |     438 | 12.66% [12.21, 13.13]         |           12.37% |         9.02% |
+| Mark                |       66.5 |    58 |      22 | 16.21% [13.45, 20.00]         |           16.63% |        11.76% |
+| Mark, aura or totem |       87.0 |    68 |      44 | 20.74% [17.94, 23.46]         |           21.75% |        14.85% |
+| Mark, aura or totem |       94.7 |   157 |     114 | 21.97% [20.30, 23.68]         |           23.68% |        15.95% |
+| Mark, aura or totem |      105.8 |   525 |     226 | 24.95% [23.71, 26.23]         |           26.44% |        17.49% |
+
+- Shape: the best R / k has k = 386 [380, 390] with Mark alone and 398 [382, 408] with an aura or totem, where 5 × 60 /
+  0.75 is 400.
+- No resistance counted: 2,746 hits on players with no resistance buff in the log lose 10.07%, so the log misses some
+  buffs.
+- Demonic Rune (16666) and Dark Rune (27869): none of 43,138 hits loses anything, 40,725 of them on players with Shadow
+  resistance. No defense type is not the cause, since Cloak of Fire has none and takes partial resists (EV-0324). The sim
+  resists them.
