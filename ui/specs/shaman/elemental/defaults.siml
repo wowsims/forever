@@ -103,9 +103,10 @@ priority:
   cast elemental_mastery if $use_cooldowns
   cast blood_fury if $use_cooldowns
   cast berserking if $use_cooldowns
+  // A spell can be picked 400 ms before its cooldown ends, so without the check the player stands idle for it.
   cast chain_lightning
       if $multi_target
-      or not aura(elemental_mastery).is_active(include_reaction_time=true)
+      or not aura(elemental_mastery).is_active(include_reaction_time=true) and spell(chain_lightning).time_to_ready <= 0ms
   cast fire_nova if $multi_target
   multidot(flame_shock, max_dots=3, max_overlap=0ms)
   cast lightning_bolt_rank8 if current_mana_percent < 20%
