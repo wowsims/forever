@@ -261,6 +261,8 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 			castReady = cast.spell.CanCast(sim, cast.target.Get())
 		case *APLActionChannelSpell:
 			castReady = cast.spell.CanCast(sim, cast.target.Get())
+		case *APLActionWait, *APLActionItemSwap, *APLActionMove, *APLActionMoveDuration:
+			castReady = true // Goes at once, whatever the GCD.
 		}
 		if action.curIdx > 0 && action.gate != nil {
 			// A queued cast fires without the gate read again, so a gated cast waits until it can go out.
@@ -273,10 +275,6 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 			}
 		}
 		if castReady {
-			action.advanceSequence()
-		} else if _, ok := nextAction.impl.(*APLActionWait); ok {
-			action.advanceSequence()
-		} else if _, ok := nextAction.impl.(*APLActionItemSwap); ok {
 			action.advanceSequence()
 		} else {
 			// Do not advance the sequence. The action will be queued if it can be

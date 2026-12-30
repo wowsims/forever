@@ -302,6 +302,30 @@ func TestRotationPicksAtCastEndBeforeLanding(t *testing.T) {
 		}
 	})
 
+	t.Run("a scheduled major cooldown goes at the cast end, ahead of the pick or in its place", func(t *testing.T) {
+		scheduled := func(cb *hardcastTest, cooldown *testCooldown) APLActionImpl {
+			return cb.rot.newActionSchedule(&proto.APLActionSchedule{Schedule: "0s", InnerAction: aplCast(cooldown.spell.ActionID.SpellID)})
+		}
+		potion := &testCooldown{}
+		cb := newHardcastTest(potion)
+		cb.start(scheduled(cb, potion), cb.slowAtPull(), cb.castOf(cb.nuke))
+
+		cb.runUntil(castEnd)
+		if !slices.Equal(potion.castAt, []time.Duration{castEnd}) || !slices.Equal(cb.nukeAt, []time.Duration{castEnd}) ||
+			!slices.Equal(cb.order, []string{"cooldown", "nuke"}) {
+			t.Fatalf("the scheduled potion, ready from 1.5 s, should go at the 2 s cast end ahead of the instant picked there, the potion at %v, instant at %v, in the order %v", potion.castAt, cb.nukeAt, cb.order)
+		}
+
+		onGCD := &testCooldown{gcd: GCDDefault}
+		cb = newHardcastTest(onGCD)
+		cb.start(scheduled(cb, onGCD), cb.slowAtPull(), cb.castOf(cb.nuke))
+
+		cb.runUntil(castEnd + GCDDefault + 1)
+		if !slices.Equal(onGCD.castAt, []time.Duration{castEnd}) || !slices.Equal(cb.nukeAt, []time.Duration{castEnd + GCDDefault}) {
+			t.Fatalf("the scheduled cooldown on the GCD should go at the 2 s cast end in place of the picked instant, which goes when its GCD ends at 3.5 s, the cooldown at %v, instant at %v", onGCD.castAt, cb.nukeAt)
+		}
+	})
+
 	t.Run("the pick leaves a major cooldown on the GCD to the cast end, where it takes the pick's place", func(t *testing.T) {
 		onGCD := &testCooldown{gcd: GCDDefault}
 		cb := newHardcastTest(onGCD)
@@ -884,6 +908,35 @@ func TestRotationReadsOwnCastAsLanded(t *testing.T) {
 			t.Fatalf("once the cast pays at 2 s mana should read as it is, %.1f, read %.1f", ct.fw.CurrentMana(), mana.GetFloat(ct.sim))
 		}
 	})
+}
+
+// A walk needs no GCD, so a Strict Sequence starts it once under the GCD of the step before and goes on to the next.
+func TestStrictSequenceWalksOnceUnderTheGcd(t *testing.T) {
+	for name, walk := range map[string]*proto.APLAction{
+		"Move":          {Action: &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("2")}}},
+		"Move Duration": {Action: &proto.APLAction_MoveDuration{MoveDuration: &proto.APLActionMoveDuration{Duration: constValue("500ms")}}},
+	} {
+		cb := newHardcastTest()
+		var walkAt []time.Duration
+		cb.sim.aplActionExecuted = func(sim *Simulation, action *APLAction) {
+			switch action.impl.(type) {
+			case *APLActionMove, *APLActionMoveDuration:
+				walkAt = append(walkAt, sim.CurrentTime)
+			}
+		}
+		strictSequence := cb.rot.newActionStrictSequence(&proto.APLActionStrictSequence{Actions: []*proto.APLAction{
+			aplCast(cb.nuke.ActionID.SpellID), walk, aplCast(cb.short.ActionID.SpellID),
+		}})
+		cb.start(&gatedAction{APLActionImpl: strictSequence, ready: func(sim *Simulation) bool { return sim.CurrentTime == 0 }})
+
+		cb.runUntil(GCDDefault + time.Second + 1)
+		if !slices.Equal(walkAt, []time.Duration{0}) || len(cb.shortAt) != 1 {
+			t.Errorf("a %s step should start once, right after the instant at 0, and the 1 s cast after it land at 2.5 s, the walk started at %v, the cast landed at %v", name, walkAt, cb.shortAt)
+		}
+		if len(cb.rot.controllingActions) != 0 {
+			t.Errorf("the Strict Sequence with a %s step should hand the rotation back once its last step went off", name)
+		}
+	}
 }
 
 // A rotation with a move keeps looking through the GCD once an event wakes it: after an event at 0.5 s under the

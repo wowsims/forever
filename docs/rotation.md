@@ -36,6 +36,7 @@ The cast-end pass asks the entries that can be a major cooldown:
 
 - Autocast Other Cooldowns.
 - A Cast Spell or Channel Spell of a spell flagged as a major cooldown.
+- A Schedule of a major cooldown.
 - A Sequence whose next step is a major cooldown.
 - A Strict Sequence whose first step is a major cooldown.
 - A group reference holding any of these.
