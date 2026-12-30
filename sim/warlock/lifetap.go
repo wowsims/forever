@@ -6,9 +6,8 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
-// Converts the spell's amount + Spirit of health into as much mana, 1:1. Improved Life Tap and Demonheart Raiment's
-// 5pc raise the mana alone, and the two multiply (EV-0349). Improved Life Tap's effect is a dummy only this formula
-// reads, so the talent is read here.
+// Converts the spell's amount + Spirit of health into as much mana, which Improved Life Tap and Demonheart Raiment's 5pc
+// each multiply (EV-0349). Improved Life Tap's effect is a dummy only this formula reads.
 func (warlock *Warlock) registerLifeTap() {
 	rankedSpell := spellData.LifeTap.ByID(11689)
 	baseAmount := rankedSpell.EffectN(1).Average()

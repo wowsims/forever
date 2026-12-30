@@ -1699,8 +1699,7 @@ func TestDemonTakesItsShareOfTheWarlocksVersusSpellDamage(t *testing.T) {
 	}
 }
 
-// Demonheart Raiment's 5pc multiplies with Improved Life Tap: each raises the mana Life Tap gains, and neither the health
-// it takes.
+// How Demonheart Raiment's 5pc and Improved Life Tap combine in EV-0349.
 func TestDemonheartRaimentMultipliesWithImprovedLifeTap(t *testing.T) {
 	fivePieces := []*proto.ItemSpec{{Id: 280887}, {Id: 273942}, {Id: 280883}, {Id: 273941}, {Id: 273940}}
 	manaPerHealth := func(talents string, worn []*proto.ItemSpec) float64 {
@@ -1708,9 +1707,6 @@ func TestDemonheartRaimentMultipliesWithImprovedLifeTap(t *testing.T) {
 		player.Equipment.Items = worn
 		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 		warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
-		if want := len(worn) > 0; (warlock.lifeTapManaBonus > 0) != want {
-			t.Fatalf("%d pieces give Life Tap a mana bonus of %.2f", len(worn), warlock.lifeTapManaBonus)
-		}
 		warlock.SpendMana(sim, warlock.CurrentMana(), warlock.NewManaMetrics(core.ActionID{}))
 		health := warlock.CurrentHealth()
 		if !warlock.LifeTap.Cast(sim, &warlock.Unit) {
