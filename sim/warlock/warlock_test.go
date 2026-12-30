@@ -1723,11 +1723,10 @@ func TestDemonheartRaimentMultipliesWithImprovedLifeTap(t *testing.T) {
 	}
 }
 
-// Inferno puts the Infernal in the place of the demon out and keeps Demonic Sacrifice's effect. The Infernal leaves as
-// Subjugate Demon (20882) ends, or for the next demon summoned.
+// The Infernal takes the demon's place, keeps Demonic Sacrifice's effect and leaves with Subjugate Demon (20882).
 func TestInfernalTakesTheDemonsPlace(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
-	encounter.Duration = 2 * spelldata.MustFind(20882).Duration().Seconds()
+	encounter.Duration = 2 * subjugateDemonRow.Duration().Seconds()
 	const demonicSacrifice = "-0000000001"
 
 	sim, warlock := newWarlockSim(demonicSacrifice, &proto.WarlockOptions{Summon: proto.WarlockOptions_Succubus}, encounter)
@@ -1747,7 +1746,7 @@ func TestInfernalTakesTheDemonsPlace(t *testing.T) {
 	if !warlock.DemonicSacrificeAuras[proto.WarlockOptions_Imp].IsActive() {
 		t.Errorf("Inferno ended Demonic Sacrifice's effect")
 	}
-	core.StepFor(t, sim, spelldata.MustFind(20882).Duration()-time.Second)
+	core.StepFor(t, sim, subjugateDemonRow.Duration()-time.Second)
 	if !warlock.Infernal.IsEnabled() {
 		t.Errorf("the Infernal left before Subjugate Demon ended")
 	}

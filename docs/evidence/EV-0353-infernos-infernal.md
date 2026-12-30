@@ -8,7 +8,7 @@
 - Game build: 1.60.1.71619 (124 reports), 1.60.1.71542 (33) and 1.60.1.71427 (1), by report start. The reports are other
   players', so the hotfix each ran on is not recorded
 - Date: 2026-12-18 to 2026-12-30
-- Pull request: #PRNUM
+- Pull request: #1875
 
 ## Method
 
@@ -30,7 +30,7 @@
 | Swing timer           | 2.80 to 2.92 s on 10,619 of 11,620 gaps, 2.0 s once Subjugate Demon is off | 2.0 s, 43% longer under Subjugate Demon         |
 | First swing           | from 1.7 s after the summon, most often at 2.0 to 2.25 s                   | 2 s                                             |
 | Immolation (20153)    | 55, first 2.0 s after the summon, then every 2.0 s                         | the spells' amount and period                   |
-| Landing hit (22703)   | 200 on each of 878 hits, no crit                                           | the spell's amount                              |
+| Landing hit (22703)   | 200 on each of 439 hits, 27 misses, no crit                                | the spell's amount                              |
 | Inferno's hit (22699) | the warlock's, with crits, 200 plus the warlock's Fire spell power         | the spell's amount and coefficient of 1         |
 
 - Whole numbers: the game rounds damage down, so the sim's 377.2 reads about 376.7 in a log.
@@ -63,6 +63,8 @@ Per cent of swings and of Immolation's hits by the target's level.
   Demonologist's effect ends at the moment of the summon in 6.
 - Demonic Sacrifice: of 120 summons read from 5 minutes before to 5 minutes after, 29 show its effect up across the
   summon. None loses it at the summon.
+- Inferno's hit: it still has the bonuses of the demon it replaces. One warlock's hit read 974 with the Imp, Soul Link and
+  Touch of Fire up, and 748 with none of the three. Their 10%, 3% and 15% make 974.6 of 748. This is one pair of casts.
 - Next demon: in 2 of 2 summons of another demon, Subjugate Demon ends at that moment.
 
 Subjugate Demon went on 164 times over the 163 summons. How each of them ended:

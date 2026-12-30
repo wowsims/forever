@@ -25,7 +25,7 @@ var infernalStats = stats.Stats{
 	stats.PhysicalCritPercent: 5,
 }
 
-// The demon Inferno summons. It takes none of the warlock's stats, haste, talents or party buffs (EV-0353).
+// The demon Inferno summons. It takes none of the warlock's stats, haste or talents (EV-0353).
 type InfernalPet struct {
 	core.Pet
 }
@@ -68,9 +68,9 @@ func (warlock *Warlock) newInfernal() *InfernalPet {
 func (infernal *InfernalPet) Initialize() {
 	infernal.Pet.Initialize()
 
-	landing := infernal.registerAreaHit(infernalLandingRow)
+	landing := registerAreaHit(&infernal.Unit, infernalLandingRow)
 	burn := infernalImmolationRow.EffectN(1)
-	immolation := infernal.registerAreaHit(burn.Trigger())
+	immolation := registerAreaHit(&infernal.Unit, burn.Trigger())
 
 	subjugated := infernal.RegisterAura(spelldata.AuraConfig(subjugateDemonRow))
 	spelldata.ParseEffects(&infernal.Character, subjugated, subjugateDemonRow)
@@ -89,28 +89,25 @@ func (infernal *InfernalPet) Initialize() {
 	}
 }
 
-func (infernal *InfernalPet) registerAreaHit(row *spelldata.Spell) *core.Spell {
-	config := spelldata.SpellConfig(&infernal.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
+func registerAreaHit(unit *core.Unit, row *spelldata.Spell) *core.Spell {
+	config := spelldata.SpellConfig(unit, row, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
 	config.ApplyEffects = spelldata.DealAreaDamage(row)
-	return infernal.RegisterSpell(config)
+	return unit.RegisterSpell(config)
 }
 
-// The meteor's hit is the warlock's own. The Infernal takes the place of the demon out, and Demonic Sacrifice's effect
-// stays (EV-0353). It stays for all of Subjugate Demon, which can break early in game. The Infernal Stone the cast uses
-// is not counted, and the sim does not check that the fight is outdoors.
+// The Infernal takes the place of the demon out and leaves Demonic Sacrifice's effect up (EV-0353). In game Subjugate
+// Demon can break early, which the sim leaves out, as it does the Infernal Stone and the outdoors requirement.
 func (warlock *Warlock) registerInferno() {
 	row := spellData.Inferno.Highest()
-	impactRow := spellData.InfernoTriggered.ByID(22699)
-
-	impactConfig := spelldata.SpellConfig(&warlock.Unit, impactRow, spelldata.Magic(core.ProcMaskSpellDamage), spelldata.Proc(), spelldata.Triggered())
-	impactConfig.ApplyEffects = spelldata.DealAreaDamage(impactRow)
-	impact := warlock.RegisterSpell(impactConfig)
+	impact := registerAreaHit(&warlock.Unit, spellData.InfernoTriggered.ByID(22699))
 
 	config := spelldata.SpellConfig(&warlock.Unit, row, spelldata.Flags(core.SpellFlagAPL))
 	config.ProcMask = core.ProcMaskEmpty
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
+		// Before the dismissal, so the hit still has the demon's bonuses (EV-0353)
 		impact.Cast(sim, target)
 		warlock.dismissDemon(sim)
+		warlock.Infernal.CurrentTarget = target
 		warlock.Infernal.EnableWithTimeout(sim, warlock.Infernal, subjugateDemonRow.Duration())
 	}
 	warlock.Inferno = warlock.RegisterSpell(config)
