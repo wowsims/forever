@@ -62,6 +62,7 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 		? {
 				gear: currentGear,
 				dpsMetrics: first.result.referenceDpsMetrics,
+				otherMetrics: first.result.referenceOtherMetrics,
 				talents: first.talents,
 				rotation: first.rotation,
 				gearSetup: null,

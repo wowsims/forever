@@ -14,6 +14,8 @@ import UnsealedWrathGear from './gear_sets/default.gear.siml';
 import HolyShockGear from './gear_sets/holy_shock.gear.siml';
 import HolyShockItemSwapGear from './gear_sets/holy_shock_item_swap.gear.siml';
 import P1HolyShockGear from './gear_sets/p1_holy_shock.gear.siml';
+import P1RealisticHolyShockGear from './gear_sets/p1_realistic_holy_shock.gear.siml';
+import P1RealisticUnsealedWrathGear from './gear_sets/p1_realistic_unsealed_wrath.gear.siml';
 import P1UnsealedWrathGear from './gear_sets/p1_unsealed_wrath.gear.siml';
 
 // The spec's defaults, from defaults.siml.
@@ -43,6 +45,15 @@ export const P1HolyShockGearPreset = PresetUtils.makePresetGear('P1 BiS', P1Holy
 export const P1UnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 BiS', P1UnsealedWrathGear, {
 	group: 'Unsealed Wrath',
 	tooltip: 'Phase 1 raid gear for a Human Retribution Paladin.',
+});
+
+export const P1RealisticHolyShockGearPreset = PresetUtils.makePresetGear('P1 Realistic', P1RealisticHolyShockGear, {
+	group: 'Holy Shock',
+	tooltip: 'Phase 1 gear for Holy Shock with the Justice Battlegear 5-piece, nothing above item level 72 and at most two items per raid boss.',
+});
+export const P1RealisticUnsealedWrathGearPreset = PresetUtils.makePresetGear('P1 Realistic', P1RealisticUnsealedWrathGear, {
+	group: 'Unsealed Wrath',
+	tooltip: 'Phase 1 gear for Unsealed Wrath with the Justice Battlegear 5-piece, nothing above item level 72 and at most two items per raid boss.',
 });
 
 // The Manual Crowd Pummeler, which the Holy Shock APL uses when item swap is on.

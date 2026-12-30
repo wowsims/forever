@@ -30,6 +30,29 @@ func (action *APLAction) IsReady(sim *Simulation) bool {
 	return (action.condition == nil || action.condition.GetBool(sim)) && action.impl.IsReady(sim)
 }
 
+// The action that runs when this one does: a Schedule's inner action, a group's first ready one, a Sequence's
+// step, or this one itself.
+func (action *APLAction) resolve(sim *Simulation) *APLAction {
+	switch impl := action.impl.(type) {
+	case *APLActionSchedule:
+		return impl.innerAction.resolve(sim)
+	case *APLActionSequence:
+		if impl.curIdx < len(impl.subactions) {
+			return impl.subactions[impl.curIdx].resolve(sim)
+		}
+	case *APLActionGroupReference:
+		if impl.group == nil {
+			return action
+		}
+		for _, groupAction := range impl.group.actions {
+			if groupAction.IsReady(sim) {
+				return groupAction.resolve(sim)
+			}
+		}
+	}
+	return action
+}
+
 // Whether a queued spell holds back the action's cast, which is then not ready whatever its condition says.
 func (action *APLAction) heldByQueuedSpell(sim *Simulation) bool {
 	return action.spell != nil && action.spell.heldByQueuedSpell(sim)

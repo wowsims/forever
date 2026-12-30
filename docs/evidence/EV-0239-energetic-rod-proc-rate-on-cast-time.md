@@ -37,10 +37,10 @@ Scripts and inputs are in `forever-energetic-rod-1130`. `rod3d.py` counts the ro
 §Count of the 2026-12-01 to 2026-12-19 reports gives the rate. The paladin reads below and §Per spell come from this
 file's first count.
 
-Leave paladins out of the fit. Hammer of Justice and Judgement of Fury read as the other classes do:
+Leave paladins out of the fit. Hammer of Justice and a Judgement under Seal of Fury read as the other classes do:
 
 - Hammer of Justice: 1.95.
-- Judgement of Fury: 5.3 % a landing, 2.1 a minute on the 1.5 s floor.
+- Judgement under Seal of Fury: 5.3 % a landing, 2.1 a minute on the 1.5 s floor.
 
 Exorcism and Holy Wrath read apart (§Per spell), and Holy Strike, most of
 their landings, almost never rolls it.
@@ -74,8 +74,8 @@ Take cast time as the median measured from each cast's start. An instant or a ch
 
 Mind Flay, Insect Swarm, Shadow Word: Pain and Vampiric Embrace roll on the landing that applies them, which deals no
 damage. Chain Lightning and Holy Nova roll once for each target. Several procs land in one millisecond on a spell that
-hits several targets, so the proc has no ICD. The paladins' Judgement of Fury rolls it at 5.3 % a landing (374 of
-7,068).
+hits several targets, so the proc has no ICD. A Judgement under Seal of Fury rolls it at 5.3 % a landing (374 of
+7,068), and one under another seal rolls it too (EV-0094).
 
 Open: Earth Shock and Flame Shock read 9.0 % as instants, and Exorcism 2.66 a minute. Devouring Plague, Mind Blast,
 Holy Wrath and Faerie Fire read low. None of them is explained.
@@ -126,19 +126,19 @@ BNqap3DvXVn7jczb/2,6, Cpw8vMH4YzAGNJ3F/2, v2ZN96JqYj1DynTf/1, 9Ym4dWatnApTJDPb/1
   dates them; the build line below gives the reports' builds. The reports are other players', so the hotfix each player
   ran is not recorded
 - Date: 2026-12-01 to 2026-12-18
-- Pull request: #1720
+- Pull request: #1720, #1868 for the fit without wand Shoot
 
 The count is EV-0321 §Method, run on this item. Paladins stay out of the fit.
 
-2,831 procs on 49,403 rolls of 71 casters (druids, priests and shamans): 2.061 [1.983, 2.141] procs per minute on cast
+2,831 procs on 49,105 rolls of 71 casters (druids, priests and shamans): 2.072 [1.995, 2.153] procs per minute on cast
 time.
 
 - Rate: 2.05, measured, on cast time, which the lone casters agree with. The flat chance fits as well. The rate stays
   on cast time, as for the other harmful-spell triggers (EV-0219, EV-0297).
-- Lone casters: 2.122 [2.004, 2.246], 1,430 procs on 24,542 lone units, 71 wearers.
-- Flat chance: 5.73% [5.52, 5.93] a roll. Neither fits clearly better: the flat chance leads cast time by 11.6 [-4.5,
-  29.2] in log-likelihood.
-- All wearers: 2.049 [1.963, 2.128], 2,912 procs on 51,149 rolls, 76 wearers, with the hybrids and paladins.
+- Lone casters: 2.142 [2.023, 2.268], 1,430 procs on 24,292 lone units, 71 wearers.
+- Flat chance: 5.77% [5.57, 5.96] a roll. Neither fits clearly better: the flat chance leads cast time by 13.3 [-2.7,
+  30.7] in log-likelihood.
+- All wearers: 2.059 [1.977, 2.139], 2,912 procs on 50,851 rolls, 76 wearers, with the hybrids and paladins.
 - Window: [-20, 100] ms. After a lone landing the proc logs a median 18 ms later, 98th percentile 70 ms (53 procs).
 - Landings with no cast of their own, lone units: Lightning Bolt 0 of 4,116, Retribution Aura 0 of 490, Hurricane 0 of
   304, Lightning Shield 0 of 166, Fire Nova 0 of 75 and Flame Shock 0 of 68.
@@ -148,7 +148,7 @@ time.
 | ------------- | ------: | -----: | ----: | ---: |
 | Shaman        |      30 | 28,458 | 1,702 | 2.07 |
 | Druid         |      22 | 11,973 |   708 | 2.16 |
-| Priest        |      19 |  8,972 |   421 | 1.88 |
+| Priest        |      19 |  8,674 |   421 | 1.94 |
 | Hybrid shaman |       2 |  1,354 |    77 | 2.03 |
 | Paladin       |       3 |    392 |     4 | 0.40 |
 

@@ -1,6 +1,7 @@
 package paladin_test
 
 import (
+	"fmt"
 	"math"
 	"testing"
 	"time"
@@ -51,6 +52,9 @@ func init() {
 	})
 }
 
+// A Holy build with Holy Shock.
+var holyShockTalents = "55320015022101251-503020005001"
+
 // The Retribution suite's Unsealed Wrath build.
 var retributionTalents = "050250002-501-05233011201301351"
 
@@ -79,6 +83,12 @@ func paladinWearingAgainst(t *testing.T, worn map[proto.ItemSlot]int32, encounte
 // The same paladin with the raid's debuffs on the target.
 func paladinUnder(t *testing.T, worn map[proto.ItemSlot]int32, encounter *proto.Encounter, race proto.Race, debuffs *proto.Debuffs) (*core.Simulation, *paladin.Paladin, *core.Unit) {
 	t.Helper()
+	return paladinTalented(t, retributionTalents, worn, encounter, race, debuffs)
+}
+
+// The same paladin with the talents.
+func paladinTalented(t *testing.T, talents string, worn map[proto.ItemSlot]int32, encounter *proto.Encounter, race proto.Race, debuffs *proto.Debuffs) (*core.Simulation, *paladin.Paladin, *core.Unit) {
+	t.Helper()
 	items := make([]*proto.ItemSpec, proto.ItemSlot_ItemSlotRanged+1)
 	for slot := range items {
 		items[slot] = &proto.ItemSpec{Id: worn[proto.ItemSlot(slot)]}
@@ -88,7 +98,7 @@ func paladinUnder(t *testing.T, worn map[proto.ItemSlot]int32, encounter *proto.
 		Race:          race,
 		Class:         proto.Class_ClassPaladin,
 		Equipment:     &proto.EquipmentSpec{Items: items},
-		TalentsString: retributionTalents,
+		TalentsString: talents,
 		Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
 			Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}},
 		}},
@@ -464,6 +474,57 @@ func TestConsecrationCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	}
 }
 
+// A Judgement rolls Left Tusk of Umbrinoth 278990 once, and the seal's judgement never does (EV-0094).
+func TestJudgementRollsLeftTuskOfUmbrinothOnceUnderEachSeal(t *testing.T) {
+	const casts = 1000
+	chance := core.CastTimePPMChance(float64(spelldata.MustFind(1309320).RPPM), 0)
+	mean, deviation := chance*casts, math.Sqrt(chance*(1-chance)*casts)
+	for _, c := range []struct {
+		name   string
+		seal   *spelldata.Spell
+		misses int64 // The seal's judgement that misses, 0 where it lands.
+		swift  bool
+	}{
+		{"Fury", paladin.SealOfFuryRankMap.Highest(), 0, false},
+		{"Righteousness", paladin.SealOfRighteousnessRankMap.Highest(), 0, false},
+		{"Righteousness, by a Swift Judgement", paladin.SealOfRighteousnessRankMap.Highest(), 0, true},
+		{"Righteousness, whose judgement misses", paladin.SealOfRighteousnessRankMap.Highest(), paladin.SpellMaskJudgementOfRighteousness, false},
+		{"Command", paladin.SealOfCommandRankMap.Highest(), 0, false},
+		{"Wisdom", paladin.SealOfWisdomRankMap.Highest(), 0, false},
+		{"The Crusader", paladin.SealOfTheCrusaderRankMap.Highest(), 0, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			encounter := core.MakeSingleTargetEncounter(0)
+			encounter.Duration = casts
+			encounter.Targets[0].MobType = proto.MobType_MobTypeDemon
+			talents := retributionTalents
+			if c.swift {
+				talents = "-0000000001"
+			}
+			sim, pal, target := paladinTalented(t, talents, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 278990}, encounter, proto.Race_RaceHuman, &proto.Debuffs{})
+			judgement := pal.Judgement
+			if c.swift {
+				judgement = pal.GetSpell(core.ActionID{SpellID: 1310994})
+			}
+			damage := pal.GetSpell(core.ActionID{SpellID: 1309321})
+			seal := pal.GetSpell(core.ActionID{SpellID: c.seal.ID})
+			for _, spell := range pal.Spellbook {
+				if spell.Matches(c.misses) {
+					pal.AttackTables[target.UnitIndex].Hand(spell).BaseMissChance = 2
+				}
+			}
+			for range casts {
+				seal.SkipCastAndApplyEffects(sim, target)
+				judgement.SkipCastAndApplyEffects(sim, target)
+				core.StepFor(t, sim, spelldata.MustFind(1309320).ICD()+core.SpellBatchWindow)
+			}
+			if got := float64(damage.SpellMetrics[target.UnitIndex].Casts); math.Abs(got-mean) > 4*deviation {
+				t.Errorf("%d Judgements cast 1309321 %v times, want about %.0f", casts, got, mean)
+			}
+		})
+	}
+}
+
 // Landing procs in EV-0115.
 func TestConsecrationCastSetsOffNoTouchOfTheGrave(t *testing.T) {
 	const casts = 100
@@ -624,4 +685,127 @@ func TestLibramOfTheWildSkyCutsHolyStrike(t *testing.T) {
 	}
 }
 
+// The metrics of two paladins, the first of whom casts the spell whenever it can, at the target the JSON names.
+func paladinsCasting(t *testing.T, spellID int32, target string) []*proto.UnitMetrics {
+	t.Helper()
+	player := func(priorityList string) *proto.Player {
+		return &proto.Player{
+			Class:         proto.Class_ClassPaladin,
+			Race:          proto.Race_RaceHuman,
+			Equipment:     &proto.EquipmentSpec{},
+			TalentsString: holyShockTalents,
+			Spec: &proto.Player_RetributionPaladin{RetributionPaladin: &proto.RetributionPaladin{
+				Options: &proto.RetributionPaladin_Options{ClassOptions: &proto.PaladinOptions{}},
+			}},
+			Rotation: core.APLRotationFromJsonString(`{"type": "TypeAPL", "priorityList": [` + priorityList + `]}`),
+		}
+	}
+	raid := core.SinglePlayerRaidProto(player(fmt.Sprintf(`{"action": {"castSpell": {"spellId": {"spellId": %d}%s}}}`, spellID, target)), nil, nil, nil)
+	raid.Parties[0].Players = []*proto.Player{raid.Parties[0].Players[0], player("")}
+	result := core.RunRaidSim(&proto.RaidSimRequest{
+		Raid:       raid,
+		Encounter:  core.MakeSingleTargetEncounter(0),
+		SimOptions: &proto.SimOptions{Iterations: 1, RandomSeed: 1},
+	})
+	if result.Error != nil {
+		t.Fatal(result.Error.Message)
+	}
+	return result.RaidMetrics.Parties[0].Players
+}
+
+// A Cast Spell with no target aims at the enemy. A heal then goes to the paladin, its casts and presses included.
+func TestHealsAimedAtTheEnemyHealThePaladin(t *testing.T) {
+	for name, id := range map[string]int32{
+		"Holy Light":     paladin.HolyLightRankMap.Highest().ID,
+		"Flash of Light": paladin.FlashOfLightRankMap.Highest().ID,
+		"Holy Shock":     paladin.HolyShockRankMap.Highest().Refs()[1].ID,
+		"Lay on Hands":   paladin.LayOnHandsRankMap.Highest().ID,
+	} {
+		caster := paladinsCasting(t, id, "")[0]
+		healing := 0.0
+		for _, action := range caster.Actions {
+			if action.Id.GetSpellId() != id {
+				continue
+			}
+			for _, target := range action.Targets {
+				if target.UnitIndex == caster.UnitIndex {
+					healing += target.Healing
+				} else if target.Healing != 0 || target.Casts != 0 || target.ManualCasts != 0 {
+					t.Errorf("%s: %d casts, %d presses and %v healing on unit %d, want all of it on the paladin, unit %d",
+						name, target.Casts, target.ManualCasts, target.Healing, target.UnitIndex, caster.UnitIndex)
+				}
+			}
+		}
+		if healing == 0 {
+			t.Errorf("%s healed the paladin for nothing", name)
+		}
+	}
+}
+
+// The mana of Lay on Hands counts for the paladin who gets it. The caster's own entry holds the mana the cast drains.
+func TestLayOnHandsManaCountsForItsTarget(t *testing.T) {
+	rank := paladin.LayOnHandsRankMap.Highest()
+	mana := rank.EnergizeEffect().Average()
+	if mana == 0 {
+		t.Fatalf("Lay on Hands (%d) states no mana", rank.ID)
+	}
+	players := paladinsCasting(t, rank.ID, `, "target": {"type": "Player", "index": 1}`)
+	entry := func(player *proto.UnitMetrics) (events int32, gain float64) {
+		for _, resource := range player.Resources {
+			if resource.Id.GetSpellId() == rank.ID && resource.Type == proto.ResourceType_ResourceTypeMana {
+				events += resource.Events
+				gain += resource.Gain
+			}
+		}
+		return events, gain
+	}
+	if events, gain := entry(players[0]); events != 1 || gain >= 0 {
+		t.Errorf("the caster has %d mana events for %v, want the drain alone", events, gain)
+	}
+	if events, gain := entry(players[1]); events != 1 || gain != mana {
+		t.Errorf("the target has %d mana events for %v, want one for %v", events, gain, mana)
+	}
+}
+
 // Runs the sim for d, failing the test if the encounter ends first.
+
+// Libram of Divinity 23201: a Judgement heals the paladin, also when its seal's judgement misses, and a Swift
+// Judgement does not.
+func TestLibramOfDivinityHealsOnJudgementAlone(t *testing.T) {
+	sim, pal, target := paladinTalented(t, "-0000000001", map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: 23201},
+		core.MakeSingleTargetEncounter(0), proto.Race_RaceHuman, &proto.Debuffs{})
+	seal := pal.GetSpell(core.ActionID{SpellID: paladin.SealOfRighteousnessRankMap.Highest().ID})
+	unleashed := pal.GetSpell(core.ActionID{SpellID: 20286})
+	swift := pal.GetSpell(core.ActionID{SpellID: 1310994})
+	heal := pal.GetSpell(core.ActionID{SpellID: 1302540})
+	if seal == nil || unleashed == nil || swift == nil || heal == nil {
+		t.Fatalf("seal %v, its judgement %v, Swift Judgement %v, heal %v; want all registered", seal, unleashed, swift, heal)
+	}
+
+	strike, healing := &unleashed.SpellMetrics[target.UnitIndex], &heal.SpellMetrics[pal.UnitIndex]
+	for _, tc := range []struct {
+		name                 string
+		judgement            *core.Spell
+		missChance           float64
+		wantMisses, wantHeal int32
+	}{
+		{"a Judgement that lands", pal.Judgement, 0, 0, 1},
+		{"a Judgement whose seal's judgement misses", pal.Judgement, 1, 1, 1},
+		{"a Swift Judgement", swift, 0, 0, 0},
+	} {
+		pal.AttackTables[target.UnitIndex].Hand(unleashed).BaseMissChance = tc.missChance
+		seal.SkipCastAndApplyEffects(sim, &pal.Unit)
+		tc.judgement.CD.Reset()
+		misses, heals := strike.Misses, healing.Hits+healing.Crits
+		if !tc.judgement.Cast(sim, target) {
+			t.Fatalf("%s could not be cast", tc.name)
+		}
+		core.StepFor(t, sim, 2*time.Second)
+		if got := strike.Misses - misses; got != tc.wantMisses {
+			t.Fatalf("%s: the seal's judgement missed %d times, want %d", tc.name, got, tc.wantMisses)
+		}
+		if got := healing.Hits + healing.Crits - heals; got != tc.wantHeal {
+			t.Errorf("%s heals the paladin %d times, want %d", tc.name, got, tc.wantHeal)
+		}
+	}
+}

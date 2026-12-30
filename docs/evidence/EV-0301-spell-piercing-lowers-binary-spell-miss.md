@@ -151,9 +151,10 @@ Druids' binary rolls are Hurricane's.
 - Binary item procs: only the Ignition proc (1300782) has rolls enough, 2,656 from casters with piercing on most of
   them. It misses 30 times, against 32.2 with no extra hit and 29.5 with 0.17% per point, which tells the two apart by
   less than its noise.
-- Piercing within a resistance: Ras Frostwhisper resists 36.9% of single-effect frost damage, about 290 resistance.
+- Piercing within a resistance: Ras Frostwhisper resists 36.9% of single-effect frost damage, about 148 resistance (EV-0352).
   Mages' binary frost spells at 10 piercing or more miss him 20 times of 8,026, against 17.9 with the piercing taken
   off the resistance only and 3.6 with 0.17% of miss off per point as well.
-- The other 161 NPC-school pairs that partially resist 1% or more, on rolls whose resistance (499 × share / (1 − share))
-  tops the piercing by 5 or more: 2 misses of 17,756 at 10 piercing or more, against 10.7 and 0.9, and 15 of 7,315 at
+- The other 161 NPC-school pairs that partially resist 1% or more, on rolls picked where 499 × share / (1 − share) tops
+  the piercing by 5 or more. EV-0352 puts the resistance lower, at 400 × share, so some of these rolls have less left.
+  Count them again with it before relying on them: 2 misses of 17,756 at 10 piercing or more, against 10.7 and 0.9, and 15 of 7,315 at
   1 to 9, against 23.3 and 15.9. Their small shares may come from the target's level rather than a resistance.

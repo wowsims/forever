@@ -25,6 +25,8 @@ export interface DropsCacheRow {
 	sumSq: number;
 	pairedErrorToBaseline?: number;
 	pairedDiffToBaseline?: number;
+	/** Each a `BulkMetricResult` as JSON. */
+	otherMetrics: JsonValue[];
 }
 
 interface DropsCacheRecord {

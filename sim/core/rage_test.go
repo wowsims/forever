@@ -366,6 +366,20 @@ func TestFlatRangedReductionBelowZeroGivesNoRage(t *testing.T) {
 	}
 }
 
+func TestSwingBelowZeroGivesNoRage(t *testing.T) {
+	// A flat damage reduction on the attacker larger than its swing leaves nothing to read: no rage, and no panic.
+	sim := SetupFakeRageSim()
+	fw := sim.Raid.Parties[0].Players[0].(*FakeRageWarrior)
+	swing := sim.Encounter.ActiveTargetUnits[0].AutoAttacks.MHAuto()
+
+	rageBefore := fw.CurrentRage()
+	swing.DealDamage(sim, swing.calcDamageInternal(sim, &fw.Unit, -30, 1, false, swing.OutcomeAlwaysHitNoHitCounter))
+
+	if gained := fw.CurrentRage() - rageBefore; gained != 0 {
+		t.Fatalf("Rage from a swing the reduction took below zero: Expected: 0, Actual: %0.3f", gained)
+	}
+}
+
 func TestFullBlockGivesNoRage(t *testing.T) {
 	// A 1000 hit from a level 63 attacker on a defender without armor. A swing gives 2.5 * 0.6 * 1000 / 243.64
 	// = 6.157 when anything gets past the block, even when an absorb takes the rest. A special gives twice the

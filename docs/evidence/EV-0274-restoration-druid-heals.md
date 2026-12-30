@@ -211,7 +211,7 @@ The talent lists, read from the StatLedger:
 
 - Nature's Swiftness: it makes the next spell its class flags name instant, and that spell uses it. Healing Touch 14,
   Regrowth 11, Wild Growth 1 and Wrath 1 used it, and 1 went unused (D).
-- Nature's Swiftness's cooldown: recasts came at least 192.5 s apart, against its 180 s (D).
+- Nature's Swiftness's cooldown: it starts when the buff ends (EV-0346).
 
 ## Open
 

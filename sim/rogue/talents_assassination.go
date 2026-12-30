@@ -91,9 +91,7 @@ func (rogue *Rogue) registerColdBlood() {
 	}
 
 	spelldata.ParseEffects(&rogue.Character, coldBloodAura, coldBloodRank)
-	config := spelldata.SpellConfig(&rogue.Unit, coldBloodRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagMCD))
-
-	config.ApplyEffects = coldBloodAura.ActivateOnCast
+	config := spelldata.SpellConfig(&rogue.Unit, coldBloodRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagMCD), spelldata.SelfBuff(coldBloodAura))
 
 	rogue.ColdBlood = rogue.RegisterSpell(config)
 

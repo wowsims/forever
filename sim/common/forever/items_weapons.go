@@ -428,25 +428,9 @@ func init() {
 	//
 	// Chance on landing a damaging spell to restore 48 mana to you.
 	//
-	// PPM measurement and the spells that roll it, Judgement of Fury among them, in EV-0239.
-	energeticRod := spelldata.MustFind(1302190)
-	judgementOfFury := map[int32]bool{}
-	for _, rank := range spelldata.ByName("Judgement of Fury") {
-		judgementOfFury[rank.ID] = true
-	}
+	// PPM measurement and the spells that roll it in EV-0239.
 	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1302190,
-		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
-			castTimePPM(energeticRod)(character, trigger)
-			priced := trigger.ExtraCondition
-			harmfulSpells(character, trigger)
-			harmful := trigger.ExtraCondition
-			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
-				if judgementOfFury[spell.ActionID.SpellID] {
-					return character.IsOpponent(result.Target) && priced(sim, spell, result)
-				}
-				return harmful(sim, spell, result)
-			}
-		}},
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1302190))},
 		[]shared.ItemVariant{
 			{ItemID: 18321, ItemName: "Energetic Rod"},
 		})
@@ -475,13 +459,26 @@ func init() {
 			{ItemID: 275630, ItemName: "Depleted Eye of Influence"},
 		})
 
+	// Mind Carver
+	// https://www.wowhead.com/forever/item=18396/mind-carver
+	//
+	// Chance on landing a damaging spell to assault the target's mind, increasing the casting time of all spells by 10%
+	// for 30s. Stacks up to 5 times.
+	//
+	// PPM measurement in EV-0351.
+	shared.NewSpellDataDebuffProc(shared.SpellDataProc{TriggerSpellID: 1302341, BuffSpellID: 1302342,
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1302341))},
+		[]shared.ItemVariant{
+			{ItemID: 18396, ItemName: "Mind Carver"},
+		})
+
 	// Spire of Hakkar
 	// https://www.wowhead.com/forever/item=10844/spire-of-hakkar
 	//
 	// Harmful spell casts have a chance to steal 112 life from the target enemy over 8s.
 	//
 	// PPM measurement in EV-0321.
-	registerHarmfulSpellLeech(10844, "Spire of Hakkar", 1299948)
+	registerHarmfulSpellLeech(10844, "Spire of Hakkar", 1299948, damagingSpells)
 
 	// Farraki Kris
 	// https://www.wowhead.com/forever/item=274647/farraki-kris
@@ -643,8 +640,7 @@ func init() {
 			return
 		}
 		row := spelldata.MustFind(1294058)
-		effect := row.FirstAura(dbcenums.A_MOD_POWER_COST_SCHOOL)
-		school := core.SpellSchool(effect.Misc)
+		school := core.SpellSchool(row.FirstAura(dbcenums.A_MOD_POWER_COST_SCHOOL).Misc)
 
 		config := spelldata.AuraConfig(row, spelldata.Label("White Obsidian Wand"))
 		config.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
@@ -652,11 +648,8 @@ func init() {
 				aura.Deactivate(sim)
 			}
 		}
-		whiteObsidian := character.RegisterAura(config).AttachSpellMod(core.SpellModConfig{
-			Kind:     core.SpellMod_PowerCost_Flat,
-			School:   school,
-			IntValue: int32(effect.Average()),
-		})
+		whiteObsidian := character.RegisterAura(config)
+		spelldata.ParseEffects(character, whiteObsidian, row)
 
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1294055), core.ActivateAura(whiteObsidian), spelldata.PPM(ppm))
 		trigger.TriggerImmediately = true
@@ -1166,17 +1159,22 @@ func registerExtraAttackVersus(character *core.Character, itemID int32, name str
 }
 
 // The trigger's leech on each enemy a harmful spell of the wearer lands on, rolled on the spell's cast time.
-func registerHarmfulSpellLeech(itemID int32, name string, triggerID int32) {
+func registerHarmfulSpellLeech(itemID int32, name string, triggerID int32, opts ...spelldata.ProcOpt) {
 	core.NewItemEffect(itemID, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(triggerID)
 		drain := registerLeechDrain(character, row.FiredSpell(), name)
 
-		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(drain), harmfulCastTimePPM(row))
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(drain),
+			append([]spelldata.ProcOpt{harmfulCastTimePPM(row)}, opts...)...)
 		trigger.TriggerImmediately = true
 		registerItemProc(character, itemID, name, trigger)
 	})
 }
+
+// Judgement and Swift Judgement, whose own landing rolls a harmful spell trigger (EV-0094).
+// TODO: Wrath of Cenarius 21190 and Enchant Weapon - Dismantle 7210 carry the mask and do not read this.
+var judgementCasts = []int32{20271, 1310994}
 
 // Narrows the trigger to the wearer's harmful spells landing on an enemy (EV-0025, EV-0219).
 func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
@@ -1186,19 +1184,17 @@ func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 		harmful := spell.ProcMask.Matches(core.ProcMaskSpellDamage) ||
 			(spell.ProcMask == core.ProcMaskEmpty && spell.DefenseType == core.DefenseTypeMagic &&
 				spell.SpellSchool != core.SpellSchoolPhysical && !spell.Flags.Matches(core.SpellFlagPassiveSpell) &&
-				spell.ActionID.ItemID == 0)
+				spell.ActionID.ItemID == 0) ||
+			slices.Contains(judgementCasts, spell.SpellID)
 		return harmful && character.IsOpponent(result.Target) && (condition == nil || condition(sim, spell, result))
 	}
 }
 
-// Leaves out an area channel's landing on each enemy, which rolls no Prism of Duality proc (EV-0297). The
-// condition before it runs first, since castTimePPM's clears the landing's cast time.
-func noAreaChannelLandings(_ *core.Character, trigger *core.ProcTrigger) {
-	condition := trigger.ExtraCondition
-	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
-		procced := condition(sim, spell, result)
-		return procced && !spell.Flags.Matches(core.SpellFlagAreaCastLanding)
-	}
+// Leaves out a landing with no damage, unless its spell deals damage over time. A curse or an area channel's cast rolls
+// no Spire of Hakkar (EV-0321) or Prism of Duality (EV-0297) proc. It comes after castTimePPM, which lets every landing
+// roll.
+func damagingSpells(_ *core.Character, trigger *core.ProcTrigger) {
+	trigger.RequireDamageComponent = true
 }
 
 // Cast-time pricing in EV-0025, EV-0219.

@@ -73,10 +73,11 @@ func attachDebuffStrike(character *core.Character, trigger *core.ProcTrigger, ro
 	outcome = GetOutcome(attachProcDamage(character, trigger, config), application)
 }
 
-// A re-application refreshes the duration and, on a spell that stacks, adds a stack up to its count.
+// A re-application refreshes the duration and, on a spell that stacks, adds a stack up to its count. The aura is nil on an
+// enemy immune to all of it.
 func applyDebuff(sim *core.Simulation, aura *core.Aura) {
 	aura.Activate(sim)
-	if aura.MaxStacks > 0 {
+	if aura != nil && aura.MaxStacks > 0 {
 		aura.AddStack(sim)
 	}
 }
@@ -93,7 +94,8 @@ var debuffProcCategories = map[int32]string{
 // The spell's debuff on each enemy, carrying the effects at the given positions. The aura is the spell's,
 // so every character applying the spell refreshes one debuff on the target, and the first to register it
 // parses it. A spell a raid debuff reads is that debuff's player copy instead, or is the raid's copy where
-// the raid's driver makes it the player's own.
+// the raid's driver makes it the player's own. A raid boss refuses only a slow on casts (EV-0351), so a spell that does
+// nothing else puts no aura on it.
 func EnemyDebuffAuras(character *core.Character, row *spelldata.Spell, duration time.Duration, effects []int32) core.AuraArray {
 	config := spelldata.AuraConfig(row, spelldata.Label(fmt.Sprintf("%s %d", row.Name, row.ID)))
 	config.Duration = duration
@@ -107,9 +109,17 @@ func EnemyDebuffAuras(character *core.Character, row *spelldata.Spell, duration 
 			return aura
 		}
 
+		taken := effects
+		if target.CastSlowImmune {
+			taken = slices.DeleteFunc(slices.Clone(effects), func(i int32) bool { return row.EffectN(int(i)).ChangesCastSpeed() })
+			if len(taken) == 0 {
+				return nil
+			}
+		}
+
 		aura := target.RegisterAura(config)
 		var parsed []int32
-		for _, i := range effects {
+		for _, i := range taken {
 			if !slices.Contains(slows, i) {
 				parsed = append(parsed, i)
 				continue

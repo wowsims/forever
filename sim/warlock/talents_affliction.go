@@ -92,8 +92,7 @@ func (warlock *Warlock) registerAmplifyCurse() {
 	}
 	warlock.AmplifyCurseAura = warlock.RegisterAura(auraConfig)
 
-	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Flags(core.SpellFlagAPL))
-	config.ApplyEffects = warlock.AmplifyCurseAura.ActivateOnCast
+	config := spelldata.SpellConfig(&warlock.Unit, rankedSpell, spelldata.Flags(core.SpellFlagAPL), spelldata.SelfBuff(warlock.AmplifyCurseAura))
 	warlock.AmplifyCurse = warlock.RegisterSpell(config)
 
 	// Never cast on its own: the APL decides which curse takes the amp.

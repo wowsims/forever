@@ -17,6 +17,8 @@ func (paladin *Paladin) registerLayOnHands(_ int32, rank *spelldata.Spell) {
 	// Rank 1 restores no mana and has no energize effect, which reads as 0.
 	manaRestore := rank.EnergizeEffect().Average()
 	manaMetrics := paladin.NewManaMetrics(core.ActionID{SpellID: rank.ID})
+	// The mana restored counts for the unit that gets it.
+	restoreMetrics := map[*core.Unit]*core.ResourceMetrics{&paladin.Unit: manaMetrics}
 
 	config := spelldata.SpellConfig(&paladin.Unit, rank, spelldata.Magic(core.ProcMaskSpellHealing))
 	config.ClassSpellMask = SpellMaskLayOnHands
@@ -25,7 +27,10 @@ func (paladin *Paladin) registerLayOnHands(_ int32, rank *spelldata.Spell) {
 		spell.Unit.SpendMana(sim, spell.Unit.CurrentMana(), manaMetrics)
 
 		if target.HasManaBar() {
-			target.AddMana(sim, manaRestore, manaMetrics)
+			if restoreMetrics[target] == nil {
+				restoreMetrics[target] = target.NewManaMetrics(core.ActionID{SpellID: rank.ID})
+			}
+			target.AddMana(sim, manaRestore, restoreMetrics[target])
 		}
 		spell.CalcAndDealHealing(sim, target, spell.Unit.MaxHealth(), spell.OutcomeHealingCrit)
 	}

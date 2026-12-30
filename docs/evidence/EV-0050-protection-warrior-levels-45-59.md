@@ -1,9 +1,9 @@
 # EV-0050: Protection warrior levels 45 to 59, threat, Enrage, Rock on Stick, rage and damage shields
 
 - Claim: Shield Slam Ranks 2 to 4, Cleave Ranks 3 to 5 and Heroic Strike Rank 8 carry their own flat threat, Enrage
-  rolls 25% on non-physical spell hits taken, Rock on Stick procs 1.85 times a minute, damage taken rage holds near 38%
-  through attacker level 59, and Razorsteel Shoulders' shield and Thorns reflect almost nothing on a block that takes
-  the whole hit.
+  rolls 25% on non-physical spell hits taken from others (EV-0345), Rock on Stick procs 1.85 times a minute, damage
+  taken rage holds near 38% through attacker level 59, and Razorsteel Shoulders' shield and Thorns reflect almost
+  nothing on a block that takes the whole hit.
 - Sources: combat logs, ThreatLog and StatLedger of one protection warrior at levels 45 to 59; each later count gives
   its own
 - Game build: 1.60.1.70862 to 1.60.1.70938; each later count gives its own

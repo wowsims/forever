@@ -1,3 +1,4 @@
+import { AplProvider } from '@features/apl/context/AplContext';
 import { APLRotation, APLValue } from '@generated/proto/apl';
 import { SimHostProvider } from '@sim/context/SimHostContext';
 import { constant } from '@testing/apl/builders';
@@ -104,5 +105,16 @@ describe('ValuePicker', () => {
 		render(<ValuePicker player={player as never} config={configForRoot() as never} />);
 
 		expect(kindTriggers()[0].textContent).toBe('rotation_tab.apl.values.none');
+	});
+
+	it('names a saved condition the pre-pull list does not offer', () => {
+		setup(APLValue.create({ value: { oneofKind: 'currentTime', currentTime: {} }, uuid: { value: 'u' } }));
+		render(
+			<AplProvider isPrepull>
+				<ValuePicker player={player as never} config={configForRoot() as never} />
+			</AplProvider>,
+		);
+
+		expect(kindTriggers()[0].textContent).toBe('rotation_tab.apl.values.current_time.label');
 	});
 });

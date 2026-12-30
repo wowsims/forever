@@ -15,10 +15,10 @@ paths and TypeScript adds no floats.
 ## Where things live
 
 - Protos: `proto/api.proto` (`BulkSimRequest`, `BulkSettings`, `BulkGearCandidate`, `BulkSimResult`,
-  `BulkGearResult`, `BulkRankingStepMetrics`, `BulkCombinationCountRequest`, `BulkCandidatesRequest`). `BulkRankingStep`
-  sends Narrow, then Sort, then Complete. Error ends a failed run. The session's messages are
-  `BulkRankingOpenRequest`, `BulkRankingDecideRequest`, `BulkRankingBlock` and `BulkRankingCloseRequest` with their
-  results.
+  `BulkGearResult`, `BulkMetricResult`, `BulkRankingStepMetrics`, `BulkCombinationCountRequest`,
+  `BulkCandidatesRequest`). `BulkRankingStep` sends Narrow, then Sort, then Complete. Error ends a failed run. The
+  session's messages are `BulkRankingOpenRequest`, `BulkRankingDecideRequest`, `BulkRankingBlock` and
+  `BulkRankingCloseRequest` with their results.
 - Candidate generator, in `sim/core/bulk`:
     - `generator.go` holds the selected items, grouped slot pairs and combination table.
     - `weapons.go` holds the main-hand/off-hand combos and the imbue adjustment.
@@ -78,6 +78,7 @@ paths and TypeScript adds no floats.
       share them.
     - `BulkDpsCell` shows the ranked metric's value, margin and difference of a Gear, Builds or Drops result row,
       with the metric's label as its unit.
+    - `BulkOtherMetrics` lists a Gear or Drops row's other metrics under it (§Seed and results display).
     - A Drops result row is Gear's (`BulkResultRowView`). `BulkResultSlots` draws the slot cells of both.
     - `BulkRankingList` is the ranking of every mode. It draws Gear's and Builds' in `BulkResults`, and Drops' Items
       view by gain.
@@ -145,7 +146,8 @@ the player does not wear gets nil.
 - It is merged into the player's database (`Database.mergeSimDatabases`), never assigned over it. The player's
   database already holds the items party buffs and debuffs read (`addRaidBuffItems` in `ui/sim/proto/buff_items.ts`, e.g. the
   party Darkspear's item). Replacing it drops them silently. Any code path that rebuilds `player.database` either
-  merges into it or calls `addRaidBuffItems` afterwards, as `runSim` with `options.gear` does.
+  merges into it or calls `addRaidBuffItems` and `extendPlayerProtoWithMissingEffects` afterwards, as
+  `getCharacterStatsForGear` does.
 
 ## Candidates
 
@@ -263,12 +265,17 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   `SimOptions.iterations` nor the base request's precision, as each block runs its own count. The ranking's finish
   reads them (`bulkRankingFinish`, below).
 - The ranked metric is the request's `ranking_metric` (`BulkSimRequest` field 10, a `PrecisionMetric`, 0 for DPS).
-    - `bulkRanking.Extract` reads the raid's DPS for DPS, and the first player's HPS, TPS, DTPS or TMI for the others.
+    - `bulkRanking.Extract` reads every metric: the raid's DPS, and the first player's HPS, TPS, DTPS and TMI. `Decide`
+      ranks on the request's one.
     - DTPS and TMI rank the lowest mean first (`lowerFirst`). The threshold drop, the tie drop and the forecast
       (`leaveAt`) read d through `lead`, which negates a paired difference for those two.
     - A tie margin takes the numerically lower of the two means whatever the order (`tieMargin`).
     - `TestBulkSimRanksByTheRequestsMetric` (`sim/core/bulk/bulk_sim_test.go`) runs an HPS ranking and reads the first
       player's healing in every row.
+- The other four metrics never decide anything. Each lane folds them as they come (`foldOthers`): one sum of the values
+  and one of the differences to the baseline's block of the same round. Their values are not kept, so the cap and
+  `BulkRankingMaxValues` count the ranked metric alone. Each row and the baseline carry them as `other_metrics`, at the ±
+  the row's iterations give.
 - Shown rows: `top_results` (`BulkSimDefaultTopResults`, 5, without one), every candidate with `all_results`, never
   more than the candidates. Live candidates rank by mean, best first by `lowerFirst`, and equal means by lane. The cutoff is the last shown row, and
   the ranking culls against it for every N.
@@ -358,6 +365,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - each row's metrics from its values (the minimum's and the maximum's seed is the run's seed plus the iteration
       index, the first maximum and the last minimum),
     - the paired errors over the iterations both rows ran,
+    - each row's other metrics,
     - `step_metrics` with a Narrow entry when candidates outside the shown rows ran and a Sort entry when the shown rows
       ran alone,
     - in the Sort entry, the Target ± the rows met in `target_error_pct` (0 with a count),
@@ -367,7 +375,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   (`rowIterations` in `tie_chains.ts`).
 - The session (browser):
     - `bulkRankingOpen` runs on worker 0, which a resize never removes, with the request at a non-zero seed.
-    - One `bulkRankingDecide` goes per round, with block `round` of every live lane as values alone, 8 bytes a value.
+    - One `bulkRankingDecide` goes per round, with block `round` of every live lane as values alone, 8 bytes a value. The
+      ranked metric goes as doubles and the other four as one `bytes` field of little-endian doubles, which the page encodes
+      in less time than the ranked one.
     - The round that ends the ranking carries the `BulkSimResult` and closes the session.
     - `bulkRankingClose` runs in a `finally` on end, error and Stop.
     - Each of these ends the run with a plain error:
@@ -460,6 +470,13 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       the second, boxes with the first alone.
     - Each row's ± is `stDevToConf95`, the unpaired error of its own mean, a different quantity from the grouping test.
       Drops shows a paired row's ± from its paired error (below).
+- A Gear or Drops row lists the metrics the run did not rank on under its value, a line each (`BulkOtherMetrics`).
+    - `otherMetricsOf` picks them: the metrics "Rank by" offers but the run's, and DPS only while the damage metrics are
+      shown. So a display setting changes the lines of finished results without a rerun. Builds rows list none
+      (`useOtherMetrics`).
+    - `otherRowMetrics` (`row_metrics.ts`) reads each through `bulkRowMetrics` with the metric's own paired difference and
+      error, so its colour and its ± follow the ranked value's rules. A metric the current gear reads 0 in has no line.
+    - The run does not wait for their ±, and TMI's stays wide.
 - A result row draws only the slots whose item differs from the current gear, in slot order, each with its slot's name
   under it.
     - A slot whose pair's two items only changed places (rings, trinkets) counts as unchanged, as in the Compare dialog
@@ -708,6 +725,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `view` (`sources` or `items`),
     - `order` (the Sources view's order, `BULK_DROPS_ORDERS`),
     - `item_order` (the Items view's order, `BULK_DROPS_ITEM_ORDERS`: `slot` until set, or `gain`),
+    - `hide_downgrades` (the Items view's Hide downgrades box, off until set),
     - `filters` (the dialog's filters),
     - `combined_gain` (the Combined gain box in `DropsRunCount`, off until set),
     - `target` (the Target ± in percent, `BulkSlice.dropsTarget`). It is stored as 0 at
@@ -717,7 +735,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     A blob that does not parse loads as nothing stored. An empty or unknown view or order loads as its default.
 
     The sources, the excluded ids, the target and the metric bump `settings` so the count refreshes. The target and the
-    metric move the cache key. The view, both orders, the filters and the Combined gain box do not bump it.
+    metric move the cache key. The view, both orders, the filters, the Hide downgrades box and the Combined gain box do
+    not bump it.
 
 - The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the selected items as `items`
   (a random-suffix item with its picked suffix) and Gear's enchant pool (`enchantPresetPool`).
@@ -769,6 +788,11 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       in both slots lists both. An item with no proven upgrade lists its best row.
     - A card click filters the Items view by the card's source. The click switches the stored view to Items. The
       filter is not stored.
+- The Items view's Hide downgrades box leaves out the clear downgrades (`dropsDowngrades`), and its label counts them.
+    - An item is one when its listed row is a proven loss in the run's metric. A proven gain in another listed metric
+      keeps it. So a tank keeps an item that costs DPS and lowers DTPS.
+    - An item within its error stays. The current gear's row always stays, and a slot group with no row left has no box.
+    - The CSV holds every row whatever the box says.
 - The Items view's Order by is Gain or Slot.
     - Gain puts every row by gain (`byGain`), with the current gear's at its rank.
     - Slot (`dropsItemsView` with `bySlot`) puts the current gear's row on top as the reference. Then comes one
@@ -826,8 +850,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - So the cache holds only in a production build (`import.meta.env.PROD` and mode `production`) that names its
       commit (`dropsCacheOn`). A production build from a dirty tree still names its HEAD.
     - Each entry holds the item's rows. A row holds the slots it changes on the baseline as sent, avg, stdev, its own
-      `n` and `sumSq`, and the paired error and difference to the baseline. An item that made no candidate holds an
-      empty list.
+      `n` and `sumSq`, the paired error and difference to the baseline, and its other metrics. An item that made no
+      candidate holds an empty list.
     - `runBulkBatch` reads every selected item in one transaction (`dropsCacheHits`) and sends the rest
       (`dropsUncachedRequest`). With every selected item held, it sends an empty candidate list that sims the
       baseline alone and sends no bulk settings. It puts the held rows after the sim's (`withDropsCachedRows`).
@@ -1144,8 +1168,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       settings. A row under the current settings leaves the live settings alone.
     - A row with no gear setup, every Gear-mode row and the Builds reference row, applies the gear only and leaves the
       talents alone.
-    - The CSV (`bulkResultsCsv(entries, { drops })` in `results_csv.ts`) has the columns `encounter`, `duration`,
-      `variation`, `rank`, `current_gear`, `<metric>`, `<metric>_margin_95`, `diff`, `diff_pct`, `talents`,
+    - The CSV (`bulkResultsCsv(entries, { drops, otherMetrics })` in `results_csv.ts`) has the columns `encounter`, `duration`,
+      `variation`, `rank`, `current_gear`, `<metric>`, `<metric>_margin_95`, `diff`, `diff_pct`, then `<other>`,
+      `<other>_margin_95`, `<other>_diff` and `<other>_diff_pct` per metric the rows list, `talents`,
       `talents_string`, `gear_set`, `changed_enchants` ("Slot: Enchant" per changed enchant, joined by "; "),
       `rotation`, `settings` and `bundle` (the bundle's name, empty without one), then four per slot.
     - `<metric>` is the key `metricKeyOf` gives the run's metric (`BulkResults.metric` of the first entry), such as

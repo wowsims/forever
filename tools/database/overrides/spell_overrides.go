@@ -928,6 +928,13 @@ var Spells = []Override{
 		Source:  "observed",
 	},
 	{
+		SpellID: 1309320,
+		Field:   PPM,
+		Value:   2.15, // TODO: Count more wearers, and tell the rate from a flat chance per landing.
+		Reason:  "Left Tusk of Umbrinoth: 2.15 procs per minute on the cast time of harmful spells landing on Demons, a log fit not yet validated (EV-0348); the game files state none",
+		Source:  "observed",
+	},
+	{
 		SpellID: 1309322,
 		Field:   PPM,
 		Value:   1.75, // TODO: Count more wearers, on weapons of other speeds.
@@ -1049,36 +1056,43 @@ var Spells = []Override{
 	{
 		SpellID: 1308128,
 		Field:   PPM,
-		Value:   2.6,
-		Reason:  "Prism of Duality: 2.6 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on an area channel's landings; column reads 100, tooltip says 'Chance on harmful spellcast'",
+		Value:   2.65,
+		Reason:  "Prism of Duality: 2.65 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on a spell that deals no damage or on an area channel's landings; column reads 100, tooltip says 'Chance on harmful spellcast'",
 		Source:  "EV-0297",
 	},
 	{
 		SpellID: 1299948,
 		Field:   PPM,
-		Value:   1.85,
-		Reason:  "Spire of Hakkar: 1.85 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'",
+		Value:   2,
+		Reason:  "Spire of Hakkar: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on a spell that deals no damage or on an area channel's landings; column reads 100, tooltip says 'Harmful spell casts have a chance'",
 		Source:  "EV-0321",
 	},
 	{
 		SpellID: 1294644,
 		Field:   PPM,
-		Value:   1.75,
-		Reason:  "Farraki Kris: 1.75 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
+		Value:   1.8,
+		Reason:  "Farraki Kris: 1.8 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
 		Source:  "EV-0321",
 	},
 	{
 		SpellID: 1293980,
 		Field:   PPM,
-		Value:   2,
-		Reason:  "Galgann's Firehammer: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
+		Value:   2.05,
+		Reason:  "Galgann's Firehammer: 2.05 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
 		Source:  "EV-0321",
+	},
+	{
+		SpellID: 1302341,
+		Field:   PPM,
+		Value:   3.1,
+		Reason:  "Mind Carver: 3.1 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on landing a damaging spell'",
+		Source:  "EV-0351",
 	},
 	{
 		SpellID: 1297085,
 		Field:   PPM,
-		Value:   0.9,
-		Reason:  "Depleted Eye of Influence: 0.9 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast', a log fit not yet validated (EV-0321)",
+		Value:   0.95,
+		Reason:  "Depleted Eye of Influence: 0.95 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast', a log fit not yet validated (EV-0321)",
 		Source:  "observed",
 	},
 	{

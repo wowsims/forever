@@ -3,7 +3,7 @@ import { useAplInput } from '@features/apl/hooks/useAplInput';
 import { actionKinds, type APLActionKind } from '@features/apl/model/action_kinds';
 import { actionListGroup } from '@features/apl/model/apply_move';
 import { newKindImpl } from '@features/apl/model/field_specs';
-import { actionKindOptions } from '@features/apl/model/kind_options';
+import { actionKindOptions, withSavedKind } from '@features/apl/model/kind_options';
 import { swapActionKind } from '@features/apl/model/kind_swap';
 import { pathChoices } from '@features/apl/model/submenus';
 import { ConnectedChoiceField } from '@features/inputs/components/ConnectedChoiceField';
@@ -100,7 +100,7 @@ export const ActionPicker = memo(({ player, config, stacked, fullWidth }: Action
 				<ConnectedChoiceField<Player<any>, ValidAPLActionKind>
 					modObject={player}
 					config={kindConfig}
-					options={choices.options}
+					options={withSavedKind(choices.options, kind as ValidAPLActionKind, kind && actionKinds[kind].label)}
 					optionTree={choices.optionTree}
 					variant="link"
 					placeholder={i18n.t('rotation_tab.apl.priority_list.item_label')}
