@@ -660,8 +660,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 918.86569
-  tps: 750.8621
+  dps: 919.73932
+  tps: 751.56101
   dtps: 6.00316
   hps: 40.50375
  }
@@ -1456,6 +1456,15 @@ dps_results: {
   tps: 659.94947
   dtps: 6.3995
   hps: 40.24763
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 930.6592
+  tps: 760.37306
+  dtps: 5.55575
+  hps: 41.4836
  }
 }
 dps_results: {

@@ -1463,6 +1463,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 1103.8493
+  tps: 783.73301
+  hps: 50.07083
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 1053.85549
