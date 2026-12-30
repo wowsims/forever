@@ -20,6 +20,8 @@ export interface PickerStatOption<ConfigType> extends StatOption {
 export interface IconPickerStatOption extends PickerStatOption<IconPickerConfig<Player<any>, any>> {
 	// A setting of the buff's own, such as its caster's spell power, shown under its row. A group's member does not show it.
 	input?: InputConfig<Player<any>>;
+	// Keeps its place in the display order among the lists, beside related ones, where single buffs otherwise come first.
+	amongLists?: boolean;
 }
 
 export interface MultiIconPickerStatOption extends PickerStatOption<MultiIconPickerConfig<Player<any>>> {

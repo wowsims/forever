@@ -4,7 +4,8 @@ import (
 	"time"
 )
 
-// Exclusive categories for resistance buffs — ensures only the highest value applies per school.
+// The categories the resistance buffs bid in, one per school, where only the highest value applies.
+// Shadow Resistance Aura bids in none of them (EV-0350).
 const (
 	ResistanceCategoryArcane = "ResistanceArcane"
 	ResistanceCategoryFire   = "ResistanceFire"
