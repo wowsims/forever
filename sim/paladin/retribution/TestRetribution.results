@@ -651,8 +651,8 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 918.86569
-  tps: 750.8621
+  dps: 919.73932
+  tps: 751.56101
   dtps: 6.00316
   hps: 40.50375
  }

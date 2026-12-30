@@ -1644,6 +1644,11 @@ func TestDraconicInfusedEmblemRollsOnLandedSpellHits(t *testing.T) {
 			spell.ProcMask = core.ProcMaskEmpty
 			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit})
 		}},
+		{"landed Judgement", 1, func(sim *core.Simulation, character *core.Character, spell *core.Spell) {
+			spell.ActionID, spell.Flags = core.ActionID{SpellID: 20271}, core.SpellFlagPassiveSpell
+			spell.ProcMask, spell.DefenseType = core.ProcMaskEmpty, core.DefenseTypeNone
+			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit})
+		}},
 		{"landed heal", 0, func(sim *core.Simulation, character *core.Character, _ *core.Spell) {
 			character.OnHealDealt(sim, healSpell(&character.Unit), &core.SpellResult{Target: &character.Unit, Outcome: core.OutcomeHit, Damage: 100})
 		}},

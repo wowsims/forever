@@ -10,7 +10,7 @@
   other players', so the hotfix each player ran is not recorded
 - Date: 2026-11-17 to 2026-12-19
 - Pull request: #1737
-- Later count: Draconic Infused Emblem's roll on a Judgement by seal, §Count of the 2026-12-01 to 2026-12-29 reports
+- Later count: the roll on a Judgement by seal, §Count of the 2026-12-01 to 2026-12-29 reports
 
 ## Method
 
@@ -60,8 +60,8 @@ Count a proc when the libram's heal 1302540 logs from 20 ms before to 100 ms aft
 ## Count of the 2026-12-01 to 2026-12-29 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), the wearer streams on disk of 123 paladins who
-  wear Draconic Infused Emblem 22268, in the 169 reports listed below, and of 12 who wear Prism of Duality
-  278304, in 18
+  wear Draconic Infused Emblem 22268, in the 169 reports listed below, of 12 who wear Prism of Duality
+  278304, in 18, and of 8 who wear Energetic Rod 18321, in 8
 - Game build: 1.60.1.71139 to 1.60.1.71619 by report start, as EV-0136 dates them. The reports are other players', so the
   hotfix each player ran is not recorded
 - Date: 2026-12-01 to 2026-12-29
@@ -90,6 +90,9 @@ The emblem's trigger 1318931 carries the same mask, takes every harmful spell an
   15.4%. The share reads under the stated 8%, which is not explained.
 - Justice: not settled, 0 of 5.
 - Missed: the roll does not need the seal's judgement to land.
+- Energetic Rod 18321: 43 of 653 such casts (6.6% [4.2, 8.8]) proc it, where one roll at its rate gives 5.1%. Fury's take
+  35 of 501, and Wisdom's, Righteousness', Light's and the Crusader's 8 of 125. The Rod's proc is counted on its mana
+  gain 1302191 in the same window.
 - Prism of Duality 278304: it carries the mask and procs on 0 of 2,108 such casts, by 12 paladins. Its bolts fly, so the
   window for it is 1.3 s in place of 160 ms. A landing that deals no damage does not roll it (EV-0297), and Judgement 20271 deals none.
 
@@ -132,3 +135,8 @@ Prism of Duality:
 8aJCwvbMkDZTBNA3; D7rcQ8RJGdajYn3g; FnJR3XZbkDATycrH; KjNMGCvATPhzR3W4; L9RbMpAcFK8aBW6P; LfjgkAR8YdX61bGc;
 QfHNpWX1z4wKyaRJ; RGV2WatZcPC8yzbF; RzVhqxv2XjyK9mTF; T6cV2d8xXGMrWBCQ; fMhB4bTqKcH3CGAw; hmAPHV2NCDZ7brMg;
 jP816N7am4tkYKzZ; p28c6LxXtVNgWFjv; qCtfw2KL9Qmp3JTP; vA8jYhHzGWBD2xnP; xgMKtPbBYCAw7QZj; ymrN7tbWqan2FJVX.
+
+Energetic Rod:
+
+16tcfRBnFLXhjaMx; AXM3aNmR8rZ6DTGB; BfTh9Jy3nt1g8krH; FNR4xbcX8fgTGDzw; V4KLkcDFgZdjntTm; YL1QhPdBJagnAxZT;
+bwv6AJLWm4CYtH1f; q1ZDLydCMB2QP9jg.

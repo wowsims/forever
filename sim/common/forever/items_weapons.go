@@ -428,13 +428,9 @@ func init() {
 	//
 	// Chance on landing a damaging spell to restore 48 mana to you.
 	//
-	// PPM measurement and the spells that roll it, Judgement of Fury among them, in EV-0239.
-	var judgementOfFury []int32
-	for _, rank := range spelldata.ByName("Judgement of Fury") {
-		judgementOfFury = append(judgementOfFury, rank.ID)
-	}
+	// PPM measurement and the spells that roll it in EV-0239.
 	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1302190,
-		Rate: harmfulCastTimePPM(spelldata.MustFind(1302190), judgementOfFury...)},
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1302190))},
 		[]shared.ItemVariant{
 			{ItemID: 18321, ItemName: "Energetic Rod"},
 		})
@@ -1166,8 +1162,11 @@ func registerHarmfulSpellLeech(itemID int32, name string, triggerID int32) {
 	})
 }
 
+// Judgement and Swift Judgement, whose own landing rolls a harmful spell trigger (EV-0094).
+// TODO: Wrath of Cenarius 21190 and Enchant Weapon - Dismantle 7210 carry the mask and do not read this.
+var judgementCasts = []int32{20271, 1310994}
+
 // Narrows the trigger to the wearer's harmful spells landing on an enemy (EV-0025, EV-0219).
-// TODO: A Judgement rolls once under every seal (EV-0094). Only the callers that name it roll it here.
 func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 	condition := trigger.ExtraCondition
 	trigger.ProcMask = core.ProcMaskUnknown
@@ -1175,7 +1174,8 @@ func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 		harmful := spell.ProcMask.Matches(core.ProcMaskSpellDamage) ||
 			(spell.ProcMask == core.ProcMaskEmpty && spell.DefenseType == core.DefenseTypeMagic &&
 				spell.SpellSchool != core.SpellSchoolPhysical && !spell.Flags.Matches(core.SpellFlagPassiveSpell) &&
-				spell.ActionID.ItemID == 0)
+				spell.ActionID.ItemID == 0) ||
+			slices.Contains(judgementCasts, spell.SpellID)
 		return harmful && character.IsOpponent(result.Target) && (condition == nil || condition(sim, spell, result))
 	}
 }
@@ -1269,19 +1269,10 @@ func healsLandingWithTheirCast(character *core.Character, label string) func(sim
 	}
 }
 
-// Cast-time pricing on the wearer's harmful spells that land on an enemy, and on the landings of alsoRolls, spells
-// that harmfulSpells leaves out.
-func harmfulCastTimePPM(row *spelldata.Spell, alsoRolls ...int32) spelldata.ProcOpt {
+// Cast-time pricing on the wearer's harmful spells that land on an enemy.
+func harmfulCastTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
 	return func(character *core.Character, trigger *core.ProcTrigger) {
 		castTimePPM(row)(character, trigger)
-		priced := trigger.ExtraCondition
 		harmfulSpells(character, trigger)
-		harmful := trigger.ExtraCondition
-		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
-			if slices.Contains(alsoRolls, spell.SpellID) {
-				return character.IsOpponent(result.Target) && priced(sim, spell, result)
-			}
-			return harmful(sim, spell, result)
-		}
 	}
 }
