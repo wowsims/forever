@@ -42,6 +42,12 @@ func (shaman *Shaman) dropTotem(sim *core.Simulation, slot int, totem *core.Spel
 	aura.Activate(sim)
 }
 
+// Whether no water totem with a cooldown stands. Autocast would take it down before its time.
+func (shaman *Shaman) waterSlotOpenToAutocast(_ *core.Simulation, _ *core.Character) bool {
+	standing := shaman.TotemSpells[WaterTotem]
+	return standing == nil || !standing.Flags.Matches(core.SpellFlagMCD) || !standing.RelatedSelfBuff.IsActive()
+}
+
 var totemicRecallRank = spellData.TotemicRecall.Highest()
 
 // Takes down every totem the shaman has standing and returns the spell's share of their base mana
@@ -58,7 +64,9 @@ func (shaman *Shaman) registerTotemicRecallSpell() {
 				continue
 			}
 			aura := totem.RelatedSelfBuff
-			baseCosts += totem.Cost.BaseCost
+			if totem.Cost != nil { // Enamored Water Spirit's totem costs nothing.
+				baseCosts += totem.Cost.BaseCost
+			}
 			aura.Deactivate(sim)
 			shaman.TotemExpirations[slot] = sim.CurrentTime
 		}

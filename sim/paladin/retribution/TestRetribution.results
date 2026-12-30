@@ -388,6 +388,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 917.80813
+  tps: 748.31764
+  dtps: 4.64336
+  hps: 40.50375
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-CadaverousGarb"
  value: {
   dps: 877.46357
@@ -1459,6 +1468,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRetribution-AllItems-LibramofDivinity-23201"
+ value: {
+  dps: 918.50878
+  tps: 750.90678
+  dtps: 5.704
+  hps: 45.20965
+ }
+}
+dps_results: {
  key: "TestRetribution-AllItems-LibramofEconomy-272436"
  value: {
   dps: 918.50878
@@ -1969,6 +1987,15 @@ dps_results: {
   tps: 706.40035
   dtps: 5.686
   hps: 41.10374
+ }
+}
+dps_results: {
+ key: "TestRetribution-AllItems-RobesofInsight-940"
+ value: {
+  dps: 900.73681
+  tps: 736.16122
+  dtps: 5.68216
+  hps: 40.36582
  }
 }
 dps_results: {

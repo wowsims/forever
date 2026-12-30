@@ -392,6 +392,8 @@ func auraPhrase(s *spelldata.Spell, e *spelldata.Effect) string {
 		return scopedPhrase(s, e, join(signedPercent(e), "threat"))
 	case dbcenums.A_MOD_POWER_COST_SCHOOL_PCT:
 		return join(signedPercent(e), schoolName(core.SpellSchool(e.Misc)), "power cost")
+	case dbcenums.A_MOD_POWER_COST_SCHOOL:
+		return join(signed(value(e)), schoolName(core.SpellSchool(e.Misc)), "power cost")
 	case dbcenums.A_MOD_ADDITIONAL_POWER_COST:
 		return join(signed(value(e)), "extra", powerName(dbcenums.PowerType(e.Misc)), "per cast")
 
