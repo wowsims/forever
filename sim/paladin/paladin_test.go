@@ -750,7 +750,7 @@ func TestAllyBuffsAimedAtTheEnemyBuffThePaladin(t *testing.T) {
 		castID, aura int32
 	}{
 		{"Oath of Light", 1328548, 1328548},
-		{"Light's Vigil", paladin.LightsVigilRankMap.Highest().ID, 1311597},
+		{"Light's Vigil", paladin.LightsVigilRankMap.Highest().ID, paladin.LightsVigilRankMap.Highest().Refs()[0].ID},
 	} {
 		hasBuff := func(unit *proto.UnitMetrics) bool {
 			return slices.ContainsFunc(unit.Auras, func(aura *proto.AuraMetrics) bool {
@@ -758,17 +758,17 @@ func TestAllyBuffsAimedAtTheEnemyBuffThePaladin(t *testing.T) {
 			})
 		}
 		for _, target := range []struct {
-			json         string
-			caster, ally bool
+			json   string
+			buffed int
 		}{
-			{"", true, false},
-			{`, "target": {"type": "Self"}`, true, false},
-			{`, "target": {"type": "Player", "index": 1}`, false, true},
+			{"", 0},
+			{`, "target": {"type": "Self"}`, 0},
+			{`, "target": {"type": "Player", "index": 1}`, 1},
 		} {
-			players := paladinsCasting(t, spell.castID, target.json)
-			if caster, ally := hasBuff(players[0]), hasBuff(players[1]); caster != target.caster || ally != target.ally {
-				t.Errorf("%s cast with %q: on the paladin %v and on the ally %v, want %v and %v",
-					spell.name, target.json, caster, ally, target.caster, target.ally)
+			for i, player := range paladinsCasting(t, spell.castID, target.json) {
+				if got, want := hasBuff(player), i == target.buffed; got != want {
+					t.Errorf("%s cast with target %q: on player %d %v, want %v", spell.name, target.json, i, got, want)
+				}
 			}
 		}
 	}
