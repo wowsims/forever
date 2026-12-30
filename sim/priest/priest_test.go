@@ -525,8 +525,8 @@ func TestStarshardsTicksMeetTheTargetsFullResistance(t *testing.T) {
 
 	priest := sim.Raid.Parties[0].Players[0].(*Priest)
 	target := sim.Encounter.AllTargetUnits[0]
-	// An average resist of 300 / (300 + 8 * 60 + 19) leaves no unresisted step at the full share, and
-	// about seven in ten unresisted at a tenth.
+	// An average resist of 0.75 * 300 / (5 * 60) leaves no unresisted step at the full share, and more than
+	// four in ten unresisted at a tenth.
 	target.AddStatDynamic(sim, stats.ArcaneResistance, 300)
 	rank := StarshardsRankMap.Highest()
 	starshards := priest.GetSpell(core.ActionID{SpellID: rank.ID})
