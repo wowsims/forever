@@ -777,6 +777,38 @@ func landCastHits(t *testing.T, sim *core.Simulation, character *core.Character,
 	stepTo(t, sim, sim.CurrentTime+spelldata.MustFind(rowID).ICD())
 }
 
+// Lands 400 hits with no damage of a direct spell, of an area channel's cast and of a damage over time spell, each on a
+// cast time that makes its proc certain, and checks that only the damage over time spell procs rowID. The wearer is a
+// druid.
+func checkNoDamageLandings(t *testing.T, sim *core.Simulation, character *core.Character, rowID int32, procs func() int32) {
+	t.Helper()
+	target := sim.Encounter.ActiveTargetUnits[0]
+	const landings = 400
+	land := func(spell *core.Spell) int32 {
+		before := procs()
+		for range landings {
+			result := &core.SpellResult{Target: target, Outcome: core.OutcomeHit}
+			spell.CurCast.CastTime = time.Hour
+			character.OnCastResult(sim, spell, result)
+			spell.CurCast.CastTime = 0
+			character.OnSpellHitDealt(sim, spell, result)
+			stepTo(t, sim, sim.CurrentTime+spelldata.MustFind(rowID).ICD())
+		}
+		return procs() - before
+	}
+	if got := land(fireSpell(&character.Unit)); got != 0 {
+		t.Errorf("%d landings that deal no damage procced %d %d times, want 0", landings, rowID, got)
+	}
+	area := fireSpell(&character.Unit)
+	area.Flags |= core.SpellFlagAreaCastLanding
+	if got := land(area); got != 0 {
+		t.Errorf("%d landings of an area channel's cast procced %d %d times, want 0", landings, rowID, got)
+	}
+	if got := land(character.GetSpell(stubInsectSwarm)); got != landings {
+		t.Errorf("%d certain landings of a damage over time spell with no damage procced %d %d times, want each", landings, rowID, got)
+	}
+}
+
 // Lands 6000 hits of an instant cast and 6000 of a cast twice castTimeFloor long and checks the procs
 // counted against castTimeChance for the spell.
 func checkCastTimeRate(t *testing.T, sim *core.Simulation, character *core.Character, rowID int32, procs func() int32) {
@@ -3402,6 +3434,15 @@ func TestSpireOfHakkarLeechesOnLandedHarmfulSpellsOnTheirCastTime(t *testing.T) 
 		t.Fatal("10844 registers no 1299943, or no proc that rolls its own chance")
 	}
 	checkCastTimeRate(t, sim, character, 1299948, func() int32 { return procCasts(sim, leech) })
+}
+
+// A landing with no damage rolls Spire of Hakkar 10844 only when its spell deals damage over time (EV-0321).
+func TestSpireOfHakkarRollsNoLandingWithoutDamage(t *testing.T) {
+	sim, character := itemWearerInEncounter(t, proto.Class_ClassDruid, equipping(proto.ItemSlot_ItemSlotMainHand, &proto.ItemSpec{Id: 10844}),
+		&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 7200})
+	character.AutoAttacks.CancelAutoSwing(sim)
+	leech := character.GetSpell(core.ActionID{SpellID: 1299943})
+	checkNoDamageLandings(t, sim, character, 1299948, func() int32 { return procCasts(sim, leech) })
 }
 
 // Spire of Hakkar's 1299943 states no defense type and lands at no spell hit; Demonfork's 16603 rolls it (EV-0326).

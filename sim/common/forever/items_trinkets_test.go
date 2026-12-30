@@ -1864,42 +1864,10 @@ func TestPrismOfDualityRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 		checkCastTimeRate(t, sim, character, 1308128, func() int32 { return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) })
 	})
 
-	// An area channel's landing on each enemy rolls no proc (EV-0297).
-	t.Run("area channel's cast landing", func(t *testing.T) {
-		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
-		spell := fireSpell(&character.Unit)
-		spell.Flags |= core.SpellFlagAreaCastLanding
-		for range 400 {
-			landCastHits(t, sim, character, spell, time.Hour, 1308128)
-		}
-		if got := procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]); got != 0 {
-			t.Errorf("400 landings of an area channel's cast procced 1308128 %d times, want 0", got)
-		}
-	})
-
 	// A landing with no damage rolls only when its spell deals damage over time (EV-0297).
 	t.Run("landing with no damage", func(t *testing.T) {
 		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
-		target := sim.Encounter.ActiveTargetUnits[0]
-		const landings = 400
-		land := func(spell *core.Spell) int32 {
-			before := procCasts(sim, bolts[0]) + procCasts(sim, bolts[1])
-			for range landings {
-				result := &core.SpellResult{Target: target, Outcome: core.OutcomeHit}
-				spell.CurCast.CastTime = time.Hour
-				character.OnCastResult(sim, spell, result)
-				spell.CurCast.CastTime = 0
-				character.OnSpellHitDealt(sim, spell, result)
-				stepTo(t, sim, sim.CurrentTime+spelldata.MustFind(1308128).ICD())
-			}
-			return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) - before
-		}
-		if got := land(fireSpell(&character.Unit)); got != 0 {
-			t.Errorf("%d landings that deal no damage procced 1308128 %d times, want 0", landings, got)
-		}
-		if got := land(character.GetSpell(stubInsectSwarm)); got != landings {
-			t.Errorf("%d certain landings of a damage over time spell with no damage procced 1308128 %d times, want each", landings, got)
-		}
+		checkNoDamageLandings(t, sim, character, 1308128, func() int32 { return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) })
 	})
 
 	t.Run("school", func(t *testing.T) {
