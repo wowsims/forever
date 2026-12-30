@@ -363,6 +363,33 @@ func TestExplosiveNeedsTheProfessionItRequires(t *testing.T) {
 	}
 }
 
+// 13241 states the magic defense type, so its half on the thrower loses damage to the thrower's Fire resistance.
+func TestSapperMeetsTheThrowersResistance(t *testing.T) {
+	const uses = 200
+	editRow(t, 13241, func(s *spelldata.Spell) { s.DefenseType = core.DefenseTypeMagic })
+	sim, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExtraIds: []int32{goblinSapperID}}, proto.Profession_Engineering, 1)
+	caster.AddStatsDynamic(sim, stats.Stats{stats.FireResistance: 200})
+	sapper := onUseSpell(t, caster, goblinSapperID)
+	self := caster.GetSpell(core.ActionID{ItemID: goblinSapperID}.WithTag(1))
+	thrower := spelldata.MustFind(13241).CasterDamageEffect()
+	needAmount(t, "13241's damage to the thrower", thrower.Min())
+
+	lowered := 0
+	for range uses {
+		sapper.CD.Reset()
+		sapper.SharedCD.Reset()
+		health := caster.CurrentHealth()
+		sapper.Cast(sim, sim.Encounter.ActiveTargetUnits[0])
+		if health-caster.CurrentHealth() < thrower.Min() {
+			lowered++
+		}
+		caster.GainHealth(sim, caster.MaxHealth(), self.HealthMetrics(&caster.Unit))
+	}
+	if lowered == 0 {
+		t.Errorf("no hit of %d lost damage to the thrower's resistance", uses)
+	}
+}
+
 // 13241's half on the thrower lands however poor the thrower's hit, while the half on the enemies
 // rolls the hit table and, with no hit at all, misses.
 func TestSapperAlwaysHitsTheThrower(t *testing.T) {

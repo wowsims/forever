@@ -255,6 +255,51 @@ func TestConjuredRuneAlwaysHitsTheUser(t *testing.T) {
 	}
 }
 
+// 16666 with no defense type and no spread: the user's Shadow resistance takes nothing off its damage to the user, and
+// the user's Spell Piercing adds nothing to it.
+func TestConjuredRuneMeetsNoResistanceWithNoDefenseType(t *testing.T) {
+	const uses = 200
+	for _, tc := range []struct {
+		name   string
+		runeID int32
+		bonus  stats.Stats
+	}{
+		{"Shadow resistance", 992033, stats.Stats{stats.ShadowResistance: 200}},
+		{"Spell Piercing", 992034, stats.Stats{stats.SpellPiercing: 200}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			editRow(t, 16666, func(s *spelldata.Spell) {
+				s.DefenseType = core.DefenseTypeNone
+				for i := range s.Effects {
+					s.Effects[i].Variance = 0
+				}
+			})
+			sim, drinker := newConsumableSim(t, manaUser(), &proto.ConsumesSpec{ConjuredId: tc.runeID, ConjuredItems: []int32{tc.runeID}}, 0,
+				testConsumable{tc.runeID, conjured, testOnUse(16666, -1, 1153, 120000)})
+			drinker.AddStatsDynamic(sim, tc.bonus)
+			rune := consumableSpell(t, drinker, tc.runeID)
+			self := drinker.GetSpell(core.ActionID{ItemID: tc.runeID}.WithTag(1))
+			damage := spelldata.MustFind(16666).CasterDamageEffect().Average()
+			needAmount(t, "16666's damage to the user", damage)
+
+			moved := 0
+			for range uses {
+				rune.SharedCD.Reset()
+				health := drinker.CurrentHealth()
+				rune.Cast(sim, &drinker.Unit)
+				// A crit at the class base spell crit deals twice the hit.
+				if lost := health - drinker.CurrentHealth(); math.Abs(lost-damage) > 1e-6 && math.Abs(lost-2*damage) > 1e-6 {
+					moved++
+				}
+				drinker.GainHealth(sim, drinker.MaxHealth(), self.HealthMetrics(&drinker.Unit))
+			}
+			if moved > 0 {
+				t.Errorf("%d of %d hits on the user were not whole, want none", moved, uses)
+			}
+		})
+	}
+}
+
 // 16666 with no defense type and no spread: its damage to the user crits at the class base spell crit alone, for 200%.
 func TestConjuredRuneCritsTheUserAtTheClassBaseSpellCrit(t *testing.T) {
 	const runeID int32 = 992032
