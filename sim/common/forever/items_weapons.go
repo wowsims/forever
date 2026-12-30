@@ -643,8 +643,7 @@ func init() {
 			return
 		}
 		row := spelldata.MustFind(1294058)
-		effect := row.FirstAura(dbcenums.A_MOD_POWER_COST_SCHOOL)
-		school := core.SpellSchool(effect.Misc)
+		school := core.SpellSchool(row.FirstAura(dbcenums.A_MOD_POWER_COST_SCHOOL).Misc)
 
 		config := spelldata.AuraConfig(row, spelldata.Label("White Obsidian Wand"))
 		config.OnCastComplete = func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
@@ -652,11 +651,8 @@ func init() {
 				aura.Deactivate(sim)
 			}
 		}
-		whiteObsidian := character.RegisterAura(config).AttachSpellMod(core.SpellModConfig{
-			Kind:     core.SpellMod_PowerCost_Flat,
-			School:   school,
-			IntValue: int32(effect.Average()),
-		})
+		whiteObsidian := character.RegisterAura(config)
+		spelldata.ParseEffects(character, whiteObsidian, row)
 
 		trigger := spelldata.ProcTrigger(character, spelldata.MustFind(1294055), core.ActivateAura(whiteObsidian), spelldata.PPM(ppm))
 		trigger.TriggerImmediately = true

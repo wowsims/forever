@@ -247,6 +247,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 1191.35683
+  tps: 994.94125
+  dtps: 10.42519
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-CannonballRunner-13382"
  value: {
   dps: 1177.32977
@@ -1416,6 +1424,14 @@ dps_results: {
   dps: 1161.09078
   tps: 932.8452
   dtps: 10.50406
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-RobesofInsight-940"
+ value: {
+  dps: 1154.86695
+  tps: 960.04845
+  dtps: 10.07282
  }
 }
 dps_results: {

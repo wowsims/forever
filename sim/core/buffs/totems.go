@@ -15,6 +15,11 @@ func NewSpellDataGraceOfAirTotemRankAura(unit *core.Unit, rank *spelldata.Spell)
 	return newBuff(unit, graceOfAirTotemMeta.atRank(rank), true, 0)
 }
 
+// The caster's own copy of the buff Enamored Water Spirit's totem gives, on that buff's spell.
+func NewSpellDataEnamoredWaterSpiritAura(unit *core.Unit, spell *spelldata.Spell, talentPoints int32) *core.Aura {
+	return newBuff(unit, manaSpringTotemMeta.atState(spell, "Enamored Water Spirit"), true, talentPoints)
+}
+
 // A totem stands for the fight, and a true pet stands under each of its owner's totems whose aura a
 // pet may carry. A guardian stands under none. The pet's copy is the same aura built on the pet's
 // own unit, so it bids in the same categories there as the owner's copy does on the owner.

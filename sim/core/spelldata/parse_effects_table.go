@@ -229,6 +229,17 @@ var auraTable = map[dbcenums.EffectAuraType]row{
 		}, v/100)
 	},
 
+	// The cost of the spells of the schools the mask names, taken off the base cost before any percent (EV-0347).
+	dbcenums.A_MOD_POWER_COST_SCHOOL: func(p *parser, e *Effect, v float64) *attachment {
+		if e.Misc == 0 {
+			return nil
+		}
+		return p.modInt("SpellMod_PowerCost_Flat", core.SpellModConfig{
+			Kind:   core.SpellMod_PowerCost_Flat,
+			School: core.SpellSchool(e.Misc),
+		}, v)
+	},
+
 	// Flat damage taken, which the sim keeps once for physical and once for every spell school
 	// together: every school is both, and a mask that names some spell schools and not others has no
 	// field to land on.

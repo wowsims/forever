@@ -1227,3 +1227,132 @@ func TestChainHealPrefersLargerHealthDeficits(t *testing.T) {
 		t.Error("Expected newly injured dummy before a full-health fallback")
 	}
 }
+
+// An Elemental shaman with the talents and items, in a party with the buffs.
+func talentedShamanWearing(t *testing.T, talents string, worn map[proto.ItemSlot]int32, party *proto.PartyBuffs) (*core.Simulation, *shaman.Shaman) {
+	t.Helper()
+	items := core.EmptyItemSpecs()
+	for slot, id := range worn {
+		items[slot].Id = id
+	}
+	player := &proto.Player{
+		Name:          "Wearer",
+		Race:          proto.Race_RaceOrc,
+		Class:         proto.Class_ClassShaman,
+		Equipment:     &proto.EquipmentSpec{Items: items},
+		TalentsString: talents,
+		Spec:          &proto.Player_ElementalShaman{ElementalShaman: &proto.ElementalShaman{Options: &proto.ElementalShaman_Options{ClassOptions: &proto.ShamanOptions{}}}},
+		Rotation:      &proto.APLRotation{},
+	}
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, party, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
+	return sim, sim.Raid.Parties[0].Players[0].(shaman.ShamanAgent).GetShaman()
+}
+
+// Totem of Sustaining 23200 adds its charge to Water Shield.
+func TestTotemOfSustainingAddsAWaterShieldCharge(t *testing.T) {
+	charges := func(worn map[proto.ItemSlot]int32) int32 {
+		sim, sham := talentedShamanWearing(t, "--000000001", worn, &proto.PartyBuffs{})
+		sham.GetSpell(core.ActionID{SpellID: 408510}).SkipCastAndApplyEffects(sim, &sham.Unit)
+		return sham.WaterShieldAura.GetStacks()
+	}
+	added := int32(spelldata.MustFind(28856).EffectN(1).Average())
+	bare, worn := charges(nil), charges(map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: 23200})
+	if added == 0 || worn-bare != added {
+		t.Errorf("Water Shield goes up with %d charges under the totem and %d without; want %d more", worn, bare, added)
+	}
+}
+
+// Enamored Water Spirit 20503 stands a water totem that costs nothing: it takes Mana Spring's slot, gives way to it,
+// holds the larger regen beside another shaman's Mana Spring, and Totemic Recall takes it down for no mana.
+func TestEnamoredWaterSpiritIsAWaterTotem(t *testing.T) {
+	const manaSpring = 10497
+	worn := map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 20503}
+	perFive := func(row int32) float64 { return spelldata.MustFind(row).EffectN(1).Average() * 2.5 }
+
+	sim, sham := talentedShamanWearing(t, "", worn, &proto.PartyBuffs{})
+	spirit, spring := sham.GetSpell(core.ActionID{ItemID: 20503}), sham.GetSpell(core.ActionID{SpellID: manaSpring})
+	if spirit == nil || spring == nil {
+		t.Fatalf("spirit %v, Mana Spring %v; want both registered", spirit, spring)
+	}
+	bare := sham.GetStat(stats.MP5)
+	gain := func() float64 { return sham.GetStat(stats.MP5) - bare }
+
+	spring.SkipCastAndApplyEffects(sim, &sham.Unit)
+	if !spirit.Cast(sim, &sham.Unit) {
+		t.Fatal("the spirit could not be used")
+	}
+	if got, want := gain(), perFive(24853); !core.WithinToleranceFloat64(want, got, 1e-6) || spring.RelatedSelfBuff.IsActive() {
+		t.Errorf("the spirit in Mana Spring's slot gives %v mana per 5 sec, Mana Spring up: %v; want %v and down",
+			got, spring.RelatedSelfBuff.IsActive(), want)
+	}
+	spring.SkipCastAndApplyEffects(sim, &sham.Unit)
+	if got, want := gain(), perFive(10494); !core.WithinToleranceFloat64(want, got, 1e-6) || spirit.RelatedSelfBuff.IsActive() {
+		t.Errorf("Mana Spring in the spirit's slot gives %v mana per 5 sec, the spirit up: %v; want %v and down",
+			got, spirit.RelatedSelfBuff.IsActive(), want)
+	}
+
+	spirit.SkipCastAndApplyEffects(sim, &sham.Unit)
+	sham.SpendMana(sim, sham.MaxMana()/2, sham.NewManaMetrics(core.ActionID{OtherID: proto.OtherAction_OtherActionManaRegen, Tag: 99}))
+	before := sham.CurrentMana()
+	sham.GetSpell(core.ActionID{SpellID: 36936}).SkipCastAndApplyEffects(sim, &sham.Unit)
+	if got := sham.CurrentMana() - before; got != 0 || spirit.RelatedSelfBuff.IsActive() {
+		t.Errorf("Totemic Recall returns %v mana for the spirit, still up: %v; want 0 and down", got, spirit.RelatedSelfBuff.IsActive())
+	}
+
+	sim, sham = talentedShamanWearing(t, "", worn, &proto.PartyBuffs{ManaSpringTotem: proto.TristateEffect_TristateEffectRegular})
+	bare = sham.GetStat(stats.MP5) - perFive(10494)
+	sham.GetSpell(core.ActionID{ItemID: 20503}).SkipCastAndApplyEffects(sim, &sham.Unit)
+	if got, want := gain(), perFive(24853); !core.WithinToleranceFloat64(want, got, 1e-6) {
+		t.Errorf("the spirit beside another shaman's Mana Spring leaves %v mana per 5 sec, want %v", got, want)
+	}
+}
+
+// Restorative Totems raises the spirit's mana by the share it raises Mana Spring's by.
+func TestRestorativeTotemsRaisesEnamoredWaterSpirit(t *testing.T) {
+	gain := func(talents string) float64 {
+		sim, sham := talentedShamanWearing(t, talents, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 20503}, &proto.PartyBuffs{})
+		before := sham.GetStat(stats.MP5)
+		sham.GetSpell(core.ActionID{ItemID: 20503}).SkipCastAndApplyEffects(sim, &sham.Unit)
+		if got := sham.Talents.RestorativeTotems; (got == 5) != (talents != "") {
+			t.Fatalf("talents %q hold %d points in Restorative Totems", talents, got)
+		}
+		return sham.GetStat(stats.MP5) - before
+	}
+	mana, talent := spelldata.MustFind(24853).EffectN(1).Average(), spelldata.Talent(16187, 5).Rank(5).EffectN(1)
+	want := spelldata.Scaled(mana, talent) * 2.5
+	if got := gain("--00000000005"); !core.WithinToleranceFloat64(want, got, 1e-6) || want <= gain("") {
+		t.Errorf("the spirit gives %v mana per 5 sec under the talent and %v without, want %v", got, gain(""), want)
+	}
+}
+
+// Autocast leaves Enamored Water Spirit and Mana Tide Totem standing: each waits for the other's totem to end, and
+// neither waits for a Mana Spring.
+func TestAutocastLeavesAWaterCooldownStanding(t *testing.T) {
+	const manaTideTalent = "--000000000001"
+	spirit, manaTide := core.ActionID{ItemID: 20503}, core.ActionID{SpellID: 1325256}
+	sim, sham := talentedShamanWearing(t, manaTideTalent, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 20503}, &proto.PartyBuffs{})
+	open := func(id core.ActionID) bool {
+		t.Helper()
+		cooldown := sham.GetInitialMajorCooldown(id)
+		if cooldown.Spell == nil {
+			t.Fatalf("%v is no major cooldown", id)
+		}
+		return cooldown.ShouldActivate(sim, &sham.Character)
+	}
+
+	sham.GetSpell(core.ActionID{SpellID: 10497}).SkipCastAndApplyEffects(sim, &sham.Unit)
+	if !open(spirit) || !open(manaTide) {
+		t.Errorf("over a Mana Spring the spirit is open to autocast: %v, Mana Tide: %v; want both", open(spirit), open(manaTide))
+	}
+	for _, order := range [][2]core.ActionID{{spirit, manaTide}, {manaTide, spirit}} {
+		standing := sham.GetSpell(order[0])
+		standing.SkipCastAndApplyEffects(sim, &sham.Unit)
+		if open(order[1]) {
+			t.Errorf("autocast may use %v while %v stands", order[1], order[0])
+		}
+		standing.RelatedSelfBuff.Deactivate(sim)
+		if !open(order[1]) {
+			t.Errorf("autocast may not use %v after %v ended", order[1], order[0])
+		}
+	}
+}

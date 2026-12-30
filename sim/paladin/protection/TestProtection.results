@@ -424,6 +424,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 373.59797
+  tps: 1199.10048
+  dtps: 342.82044
+  hps: 33.331
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-CadaverousGarb"
  value: {
   dps: 376.45767
@@ -1648,6 +1657,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-LibramofDivinity-23201"
+ value: {
+  dps: 363.75964
+  tps: 1171.85312
+  dtps: 331.84187
+  hps: 36.88153
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-LibramofEconomy-272436"
  value: {
   dps: 363.75964
@@ -2221,6 +2239,15 @@ dps_results: {
   tps: 1140.8086
   dtps: 354.21185
   hps: 33.63539
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-RobesofInsight-940"
+ value: {
+  dps: 369.44127
+  tps: 1184.31504
+  dtps: 354.34393
+  hps: 32.92622
  }
 }
 dps_results: {

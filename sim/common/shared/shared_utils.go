@@ -1623,6 +1623,9 @@ func onUseEffectsFor(itemID int32) []*proto.ItemEffect {
 	return onUseEffects
 }
 
+// The first on-use effect of an item written by hand. An item with none panics.
+func ItemOnUse(itemID int32) *proto.ItemEffect { return onUseEffectsFor(itemID)[0] }
+
 // The item effect's own cooldown and the category cooldown it shares, whatever the spell states.
 func OnUseCast(character *core.Character, itemEffect *proto.ItemEffect) core.CastConfig {
 	cast := core.CastConfig{SharedCD: sharedCooldown(character, itemEffect)}

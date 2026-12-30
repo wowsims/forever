@@ -571,7 +571,7 @@ func init() {
 		if elementals.AnyIn(character.Env.Encounter.AllTargetUnits) {
 			agility += row.EffectN(2).BaseValue()
 		}
-		onUse := itemOnUseEffect(280071)
+		onUse := shared.ItemOnUse(280071)
 		core.RegisterTemporaryStatsOnUseCD(character, onUse.BuffName, stats.Stats{stats.Agility: agility}, row.Duration(),
 			core.SpellConfig{ActionID: core.ActionID{ItemID: 280071}, Cast: shared.OnUseCast(character, onUse)})
 	})
@@ -638,23 +638,13 @@ func halvedOutside(itemID int32, areas ...proto.AreaType) spelldata.ProcOpt {
 	}
 }
 
-// The item's on-use effect. An item with none panics.
-func itemOnUseEffect(itemID int32) *proto.ItemEffect {
-	effects := core.GetItemByID(itemID).ItemEffects
-	i := slices.IndexFunc(effects, func(effect *proto.ItemEffect) bool { return effect.GetOnUse() != nil })
-	if i < 0 {
-		panic(fmt.Sprintf("item %d has no on-use effect", itemID))
-	}
-	return effects[i]
-}
-
 // The item's use as a major cooldown, on the cooldowns its on-use effect states. The use completes no
 // cast, so a buff that counts casts does not count the use that applied it.
 func registerItemOnUse(character *core.Character, itemID int32, cdType core.CooldownType, buff *core.StatBuffAura, apply core.ApplySpellResults) {
 	config := core.SpellConfig{
 		ActionID:     core.ActionID{ItemID: itemID},
 		Flags:        core.SpellFlagNoOnCastComplete,
-		Cast:         shared.OnUseCast(character, itemOnUseEffect(itemID)),
+		Cast:         shared.OnUseCast(character, shared.ItemOnUse(itemID)),
 		ApplyEffects: apply,
 	}
 	if buff != nil {

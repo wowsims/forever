@@ -354,6 +354,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 485.01682
+  tps: 1709.69312
+  dtps: 276.42448
+  hps: 151.90813
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-CadaverousGarb"
  value: {
   dps: 510.85813
@@ -1917,6 +1926,15 @@ dps_results: {
   tps: 1654.82935
   dtps: 295.11034
   hps: 151.53689
+ }
+}
+dps_results: {
+ key: "TestFeralBear-AllItems-RobesofInsight-940"
+ value: {
+  dps: 488.23382
+  tps: 1717.48874
+  dtps: 296.87144
+  hps: 148.93349
  }
 }
 dps_results: {

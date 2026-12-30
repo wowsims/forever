@@ -636,6 +636,7 @@ func TestEveryTableRow(t *testing.T) {
 		{dbcenums.A_MOD_MELEE_DAMAGE_TAKEN_PCT, 0, -20, "melee-damage-taken", 0.8, false},
 		{dbcenums.A_MOD_RANGED_DAMAGE_TAKEN, 1, -32, "ranged-damage-taken-flat", -32, false},
 		{dbcenums.A_MOD_POWER_COST_SCHOOL_PCT, 126, 20, "SpellMod_PowerCost_Pct", 0.2, false},
+		{dbcenums.A_MOD_POWER_COST_SCHOOL, 126, -150, "SpellMod_PowerCost_Flat", -150, false},
 		{dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, 4, 185, "mob-type-stat AttackPower", 185, true},
 		{dbcenums.A_MOD_RANGED_ATTACK_POWER_VERSUS, 32, 99, "mob-type-stat RangedAttackPower", 99, true},
 		{dbcenums.A_MOD_FLAT_SPELL_DAMAGE_VERSUS, 32, 58, "mob-type-stat SpellDamage", 58, true},
@@ -1037,6 +1038,16 @@ func TestParseStaticSchoolCostModifier(t *testing.T) {
 	}
 	if got := physical.Cost.GetCurrentCost(); got != 100 {
 		t.Errorf("a physical spell costs %v, want the 100 the magic mask leaves alone", got)
+	}
+
+	// The flat cut comes off the base cost before the percentage: (100 - 30) * 1.2.
+	ParseStatic(character, oneEffectRow(dbcenums.A_MOD_POWER_COST_SCHOOL, miscMagicSchool, -30))
+
+	if got := arcane.Cost.GetCurrentCost(); math.Abs(got-84) > 1e-9 {
+		t.Errorf("an arcane spell costs %v under the flat cut, want 84", got)
+	}
+	if got := physical.Cost.GetCurrentCost(); got != 100 {
+		t.Errorf("a physical spell costs %v under the flat cut, want 100", got)
 	}
 }
 
