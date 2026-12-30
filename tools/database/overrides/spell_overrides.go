@@ -928,6 +928,13 @@ var Spells = []Override{
 		Source:  "observed",
 	},
 	{
+		SpellID: 1309320,
+		Field:   PPM,
+		Value:   2.15, // TODO: Count more wearers, and tell the rate from a flat chance per landing.
+		Reason:  "Left Tusk of Umbrinoth: 2.15 procs per minute on the cast time of harmful spells landing on Demons, a log fit not yet validated (EV-0348); the game files state none",
+		Source:  "observed",
+	},
+	{
 		SpellID: 1309322,
 		Field:   PPM,
 		Value:   1.75, // TODO: Count more wearers, on weapons of other speeds.

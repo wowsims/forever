@@ -833,7 +833,6 @@
 			"stats_armor": "Stats & Armor",
 			"fire_resistance": "Fire Resistance",
 			"frost_resistance": "Frost Resistance",
-			"shadow_resistance": "Shadow Resistance",
 			"nature_resistance": "Nature Resistance"
 		},
 		"party_buffs": {

@@ -160,8 +160,7 @@ func init() {
 	//
 	// Causes Judgement to heal all nearby party members for 25.
 	//
-	// The sim's Judgement rolls no hit of its own, so the cast stands for its landing. Swift Judgement never heals
-	// (EV-0094).
+	// The cast stands for Judgement's landing, which never misses. Swift Judgement never heals (EV-0094).
 	core.NewItemEffect(23201, func(agent core.Agent) {
 		paladin := agent.(PaladinAgent).GetPaladin()
 		row := spelldata.MustFind(1302540)

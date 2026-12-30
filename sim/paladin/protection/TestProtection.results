@@ -678,9 +678,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-DraconicInfusedEmblem-22268"
  value: {
-  dps: 374.38586
-  tps: 1203.30691
-  dtps: 343.93534
+  dps: 375.07708
+  tps: 1205.82832
+  dtps: 343.82844
   hps: 33.331
  }
 }
@@ -994,7 +994,7 @@ dps_results: {
  key: "TestProtection-AllItems-EnergeticRod-18321"
  value: {
   dps: 367.65919
-  tps: 1205.9207
+  tps: 1205.92278
   dtps: 334.01177
   hps: 34.29033
  }
@@ -1227,10 +1227,10 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Galgann'sFirehammer-9419"
  value: {
-  dps: 362.12156
-  tps: 1194.205
-  dtps: 337.07812
-  hps: 35.46361
+  dps: 361.68488
+  tps: 1191.8324
+  dtps: 337.42994
+  hps: 35.03161
  }
 }
 dps_results: {
@@ -1645,6 +1645,15 @@ dps_results: {
   tps: 1119.69369
   dtps: 350.03657
   hps: 36.70593
+ }
+}
+dps_results: {
+ key: "TestProtection-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 378.2751
+  tps: 1216.43877
+  dtps: 344.52615
+  hps: 33.33528
  }
 }
 dps_results: {

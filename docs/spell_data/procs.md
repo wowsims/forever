@@ -127,7 +127,8 @@ the landing and almost never off a miss or a resist (EV-0094, EV-0328). The rule
 
 - A missed or resisted spell rolls nothing.
 - A debuff that lands for no damage rolls, unless the tooltip names damaging spells (`ProcHintDamage`). Libram of
-  Divinity rolls on a Judgement that lands as a debuff alone (EV-0094). Searing Dagger, whose tooltip names no damage,
+  Divinity rolls on a Judgement that lands as a debuff alone (EV-0094). The roll is Judgement 20271's own, one under every seal counted,
+  and the seal's judgement gives none. Searing Dagger, whose tooltip names no damage,
   almost never does (EV-0328).
 - An area spell rolls once for each enemy it lands on, unless the trigger's ICD stops the rest (EV-0297). Searing
   Dagger sears once for an area cast, yet twice for two casts landing within its 10 ms ICD, so no ICD explains its

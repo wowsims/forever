@@ -1,7 +1,8 @@
 # EV-0094: A harmful-spell-only proc mask procs at the spell's landing
 
 - Claim: Libram of Divinity 23201's trigger 28853, whose proc mask is the harmful-spell bit alone (0x10000), procs when
-  the Judgement lands, never when the Judgement itself is immune or evaded, and never off a Swift Judgement.
+  the Judgement lands, never when the Judgement itself is immune or evaded, and never off a Swift Judgement. Other items
+  with that mask roll once on either Judgement, under every seal counted, unless they need damage.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the wearer streams on disk of 198 paladins who wear the libram, in
   206 reports listed with their fights under §Reports
 - Game build: 1.60.1.70938 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
@@ -10,6 +11,7 @@
 - Date: 2026-11-17 to 2026-12-19
 - Pull request: #1737
 - Later count: Swift Judgement and the heal's targets and amount, §Count of the 2026-12-09 to 2026-12-24 reports
+- Later count: the roll on a Judgement by seal, §Count of the 2026-12-01 to 2026-12-29 reports
 
 ## Method
 
@@ -86,3 +88,89 @@ with the heals of 1302540 in the 300 ms after it.
   not in the table. They healed 14 and 25 ms into a fight, too early for a Judgement cast after the pull.
 - Amount: 2,583 heals, of which 452 crit. The normal heals run evenly from 23 to 27, and 34 are lower. The wearer's
   spell power adds nothing.
+
+## Count of the 2026-12-01 to 2026-12-29 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), the wearer streams on disk of 123 paladins who
+  wear Draconic Infused Emblem 22268, in the 169 reports listed below, of 12 who wear Prism of Duality
+  278304, in 18, and of 8 who wear Energetic Rod 18321, in 8
+- Game build: 1.60.1.71139 to 1.60.1.71619 by report start, as EV-0136 dates them. The reports are other players', so the
+  hotfix each player ran is not recorded
+- Date: 2026-12-01 to 2026-12-29
+- Pull request: #1864
+
+The emblem's trigger 1318931 carries the same mask, takes every harmful spell and states 8% (EV-0115).
+
+1. Take the Judgement 20271 and Swift Judgement 1310994 casts in the fights whose gear snapshot lists the emblem. Leave
+   out a cast with another Judgement or another harmful spell of the paladin within 160 ms of it.
+2. Name each cast by the seal's judgement logged from 20 ms before to 60 ms after it.
+3. Count a proc when 1318930 is applied or refreshed on the paladin from 20 ms before to 160 ms after the cast.
+4. Take each interval from 1,000 draws that resample the wearers.
+
+| Seal's judgement      |  Procs / casts | Share [95%]       | Wearers |
+| --------------------- | -------------: | ----------------- | ------: |
+| Fury                  |   843 / 11,244 | 7.5% [6.7, 8.1]   |      63 |
+| Righteousness         |   680 / 10,194 | 6.7% [6.0, 7.2]   |      99 |
+| Command               |    543 / 7,540 | 7.2% [6.6, 7.8]   |      61 |
+| Wisdom                |     90 / 1,216 | 7.4% [5.8, 9.3]   |      87 |
+| The Crusader          |       64 / 888 | 7.2% [4.9, 9.3]   |      70 |
+| Light                 |       35 / 581 | 6.0% [0.9, 8.3]   |      28 |
+| Missed                |       15 / 130 | 11.5% [5.7, 21.3] |      30 |
+| All, unnamed included | 2,339 / 32,710 | 7.2% [6.7, 7.5]   |     123 |
+
+- Every seal counted: a Judgement rolls once. Two rolls, one for Judgement and one for the seal's judgement, would give
+  15.4%. The share reads under the stated 8%, which is not explained.
+- Swift Judgement: 132 of 1,731 casts proc the emblem (7.6% [6.1, 9.2]), and 2,207 of 30,979 Judgements (7.1%
+  [6.7, 7.5]). So the libram's silence on a Swift Judgement is its own.
+- Justice: not settled, 0 of 5.
+- Missed: the roll does not need the seal's judgement to land.
+- Energetic Rod 18321: 43 of 653 such casts (6.6% [4.2, 8.8]) proc it, where one roll at its rate gives 5.1%. Fury's take
+  35 of 501, and Wisdom's, Righteousness', Light's and the Crusader's 8 of 125. The Rod's proc is counted on its mana
+  gain 1302191 in the same window.
+- Prism of Duality 278304: it carries the mask and procs on 0 of 2,108 such casts, by 12 paladins. Its bolts fly, so the
+  window for it is 1.3 s in place of 160 ms. A landing that deals no damage does not roll it (EV-0297), and Judgement 20271 deals none.
+
+`pal_judge.py` in `requests/forever-umbrinoth-left-1230` in the log parser's folder runs it.
+
+Draconic Infused Emblem:
+
+1NfdgBDayj2nQXJx; 2F9qMy7HvfGd1zVn; 2d4Bczhq61MK7PDJ; 2z1xbFgaBNJMmq6G; 2zWKdFMng8PZBmrD; 329Vm7hAZnNdpqRH;
+3CxqVwbgkv41MPZf; 3wxGCjcf6ZnyJMvW; 4Lt2kv6bQhpPVdBZ; 6ayGzCkcrQZ7djBW; 6b2Wk1C4HcQMXmRy; 6pKT8HAwV24yBkf7;
+6qVDCtkrfdRXx4NJ; 6zydaDmbVqQXF8Jh; 7AXtH49JTkyZr3B6; 7DFyMvk48GWwBbC3; 7Y8zKARLNMag6nfC; 7fBAcxGd8NKn1VF4;
+7nZAbHw4TfyL1rD9; 7wZKDyHB8PvTzrA3; 8MVJKxyqgL7G1z6Y; 9JAcqPr4bkZgD1NH; AhxF2ByRK1GjtDvr; BCvWphM4NwkxmaDy;
+BFvhcMCb6NkrKw1p; BG9FCrkZtNhmHL8Q; BNXkJbZpPz1c3mKr; BNcMvWmJVd7D21n6; BWMfy2qX8PvzKZV6; BcLCKQJxHA2Nrpja;
+CpfXGYTmAN2nH6J1; CxMj7hcgdPnHBDbR; DrVJXjFZGhpPMkn4; FAPtp1Wjbmvzq8KL; FBtGJpP1K8MAdymV; FHrJzL2NPkVgmbw9;
+FmzYyd7A2BMWk18N; GD2AKTXzjgbZChna; GPw4BKQWMYgJdcCf; GR3tKVwrpYX41B89; Hm1WcZhRXjr9VLdT; HrKvzRLncbdGQk19;
+J69vMH3aqYnXhCVr; JGaW9x8pn7CLdjkt; JvgRDCNzZQa79Vm6; KBxf264GpJQwhvNd; KJ63q1TmkhRrNc2C; KLH419fbzXDFCn2P;
+KjNMGCvATPhzR3W4; KqMmDh96ZyjG7tCH; KzyRmZ1W2a6Lvdnw; L3TpFfvPg49DhMaj; L7dzNhv3QT9xb6BP; LA64NzrhV2jamKHG;
+LTtKGpRkga9jw2yv; MLbcNXnzW2Y1qyw6; MpkQt8Pfy1W9HRL4; N8xjRcYM2vChW6mA; NBD7h6bqMvzJZmWg; NbVZynBcJ2qfpDhC;
+Ndk2zyanY6GRvXbw; NgpLwm4yzxVbQBMh; NkVj6tFDyB2Pafb4; PKgrjbvkpyNYC8Jc; PQXgMG2fC7xawZKk; Pd4pRWmnc2yqXthj;
+PtzTjYrwagmGqQh3; Q2cVaGYtwJhXdnAv; Q6VdpJMzBgqP2FYh; Q8d32LGzfyR4kgHw; QLFyPT1nDCdJtVvz; Qam7zwDjpNh82xWZ;
+Qn2cfwTKgX8kDbLC; R8NcYdgJZxGTXPH4; RNzy9wVhPr6bfCqQ; RTQGH1nvMjcgCF4w; T8KvVNcnJqDMPp3R; TAv1cw287ZBKrkjJ;
+TRdJp3WVnDKkLcmq; TmLAxcdYZyGghrn6; V7gzcJbtdDB94F8T; Vv1aCMBTGjrKPf6p; WjFf341A9nyXwBRq; WmDTfZt92n7h48dF;
+X6hC4yTZH9Jr2kL1; XaG6nW9FfZj8wxB4; XcaJpVrdP9FnDZY6; Xcx432VWgMH7Lnkz; XfnCyMrvDhxZQc3A; Y2HVQDyaGTgFvJXr;
+YMG3bg79ZfRczwdX; Yba3zj4CTh1AQmHL; Z2wqCH6gynLB8zt7; ZgWD2pTJHbnyfzc1; aPrbJAfXm7GCKFYL; aQ2qtPwcNpK39Trk;
+adZH8cwYAxNL3BR1; aknBJfGz1yq7Mdtc; apm7AN2QhqxC3cLW; at6GY9mVXj7RMZhH; b7w43TKXPtnZypQJ; bTYjt4VR1KnFhwB9;
+bX3PQMDZNAqc72ap; bfjQaNgLAGZ4nWBX; bwF7NHyqn4hQdzVx; c42T3fz6nAhLx1Fb; c8b7C9PmAKTBzXyN; cJYFTQWMhL4xjNGk;
+cQfJFVy8AwrhTvDd; cbtAqnC398PrFmRX; cyLrkYRWfxC7P1Z9; czvC38QVwbGHfxjB; d1XZnxWJDGzFYtm6; dDzPGWTKFvXghMw9;
+dWGa1VDPgK8x9Twh; daR38tFfgwXjJbWz; f82XGYW4b39ZqTDp; f9jZCyhYQgMLkav2; fK4wmJxWDyYXQtvd; fLtXHqhgP2K8AWCd;
+fM8h3VLNKP4TkcpJ; fPjW4rHVbq8vJ6X2; fw1yQ9BNgCnRGDaW; gLxNZy3avYBPWR2t; gPRrMwfFpz2mdXqD; gbRtHqj1ZDTWwFVQ;
+gy3dNHADV2FQ1waR; h29pgN7vMBYfHLP8; hMr8HnNTzLCcKkAg; haAPjZJnx3q8fX4z; hcnNXLK8v2WBfGmy; hxVKWr2Cnmk9DYj6;
+jm8pfC21VtHygndP; k3y6M2HKPJrXNZaw; mFdKrCnHf7QNTqhc; mcGT4jBkgpz8JNdh; mgj98DnKpAPWGFNt; nAgPfyNVpGHM1q6L;
+nyNB1kDxpvJPMTfr; pF3gjGLADJ21xfzW; phWzG8ay4TfdZKRv; pj2HPV4cFnwCMaTG; prb3qmjTR8MNtHyG; prfRayxXjAWGdH7g;
+pvXj8PMkfncKg9RN; py2Qg8n4mj36kHVh; q1ZDLydCMB2QP9jg; qa9cPjyQKFHLvwkm; qd6Yx91fyAkaXtJv; rKbzcpZgYV2P3FvA;
+rQDWqYwgfBKN7xck; rndHbAW3XZ6aR8Mt; rw9yRWCcJbHk3tTj; rz3QhC98DN6qnHgm; tnW4gv76ZTPfNRhJ; trRbhxd4qPWVAfcv;
+txvLk3w9ZV7ap4PK; tzXpRf3cxQYL2ab7; v2fzrDXMKWtRQyBx; vRr9qmpzPh3fL7dD; vwc7MzRjWyk1dmT2; wC3LKbpjAx2Zgvt4;
+xDkX16NLTnBpgMVH; yW7kXHKAN4vxRTpG; yqtZJXa14Pfbzx6M; z4TLPh1MRbk6Fcr7; zkt36Kbx1amqjTgy; zmG6jXxyprVDRqL8;
+zy4rQxfRLYjKt69D.
+
+Prism of Duality:
+
+8aJCwvbMkDZTBNA3; D7rcQ8RJGdajYn3g; FnJR3XZbkDATycrH; KjNMGCvATPhzR3W4; L9RbMpAcFK8aBW6P; LfjgkAR8YdX61bGc;
+QfHNpWX1z4wKyaRJ; RGV2WatZcPC8yzbF; RzVhqxv2XjyK9mTF; T6cV2d8xXGMrWBCQ; fMhB4bTqKcH3CGAw; hmAPHV2NCDZ7brMg;
+jP816N7am4tkYKzZ; p28c6LxXtVNgWFjv; qCtfw2KL9Qmp3JTP; vA8jYhHzGWBD2xnP; xgMKtPbBYCAw7QZj; ymrN7tbWqan2FJVX.
+
+Energetic Rod:
+
+16tcfRBnFLXhjaMx; AXM3aNmR8rZ6DTGB; BfTh9Jy3nt1g8krH; FNR4xbcX8fgTGDzw; V4KLkcDFgZdjntTm; YL1QhPdBJagnAxZT;
+bwv6AJLWm4CYtH1f; q1ZDLydCMB2QP9jg.
