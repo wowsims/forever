@@ -1,6 +1,15 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
 import { savedGroupStorageKey } from '@features/settings/model/settings_groups';
-import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, BulkSimRequest, PrecisionMetric, ProgressMetrics, RaidSimRequest } from '@generated/proto/api';
+import {
+	BulkEnchantSlotOptions,
+	BulkMetricResult,
+	BulkRankingStep,
+	BulkSettings,
+	BulkSimRequest,
+	PrecisionMetric,
+	ProgressMetrics,
+	RaidSimRequest,
+} from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import {
 	Encounter,
@@ -1506,6 +1515,14 @@ describe('the Drops cache', () => {
 		pairedErrorToBaseline: 1,
 		tieGroup: 1,
 		pairedDiffToBaseline: 48,
+		otherMetrics: [
+			BulkMetricResult.create({
+				metric: PrecisionMetric.PrecisionMetricTps,
+				distribution: { avg: 2100, stdev: 8, aggregatorData: { n: 300, sumSq: 16 } },
+				pairedErrorToBaseline: 2,
+				pairedDiffToBaseline: 90,
+			}),
+		],
 	};
 	const RING_ROW = {
 		gear: RING_GEAR,
@@ -1559,6 +1576,7 @@ describe('the Drops cache', () => {
 		const chest = rowOf(host, CHEST_GEAR)!;
 		expect(chest).toMatchObject({ pairedErrorToBaseline: 1, pairedDiffToBaseline: 48 });
 		expect(chest.dpsMetrics).toMatchObject({ avg: 1050, stdev: 4, aggregatorData: { n: 300, sumSq: 9 } });
+		expect(chest.otherMetrics).toEqual(CHEST_ROW.otherMetrics);
 		expect(chest.tieGroup).toBeUndefined();
 		expect(rowOf(host, RING_GEAR)!.tieGroup).toBe(2);
 	});
