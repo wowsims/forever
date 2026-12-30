@@ -268,6 +268,20 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 			castReady = cast.spell.CanCast(sim, cast.nextTarget)
 		case *APLActionMultishield:
 			castReady = cast.spell.CanCast(sim, cast.nextTarget)
+		case *APLActionCastAllStatBuffCooldowns:
+			// Only one spell can be queued, so the buffs wait for the last one and go together. A spell another line
+			// queued would go off first and hold them back.
+			if readyAt := cast.readyAt(); readyAt > sim.CurrentTime {
+				if action.castQueued(sim) {
+					return action.advanceOnQueuedCast(sim) // The step's group has queued another cast.
+				}
+				action.unit.CancelQueuedSpell(sim)
+				action.unit.SetRotationTimer(sim, readyAt)
+				return nil
+			}
+			castReady = true
+		case interface{ GetSpellFromAction(*Simulation) *Spell }: // A class's own cast.
+			castReady = cast.GetSpellFromAction(sim).CanCast(sim, action.unit.CurrentTarget)
 		case *APLActionWait, *APLActionWaitUntil, *APLActionItemSwap, *APLActionMove, *APLActionMoveDuration,
 			*APLActionChangeTarget, *APLActionStartAttack, *APLActionPetAttack, *APLActionCancelAura,
 			*APLActionActivateAura, *APLActionActivateAuraWithStacks, *APLActionActivateAllStatBuffProcAuras,
@@ -304,8 +318,7 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 		return action.advanceOnQueuedCast(sim)
 	} else if action.hookedQueueAction != nil && action.unit.spellQueuedAfterHardcast() {
 		return action.cooldownAheadOfStep(sim)
-	} else if spell := nextAction.spell; spell != nil && spell.IsReady(sim) && spell.waitsForCastEnd(sim) {
-		// The step goes in the cast-end pass, once the hardcast has landed.
+	} else if nextAction.waitsForCastEnd(sim) {
 		return nil
 	} else if action.unit.GCD.TimeToReady(sim) <= MaxSpellQueueWindow {
 		// If the GCD is ready when the next subaction isn't, it means the sequence is bad

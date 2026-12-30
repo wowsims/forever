@@ -607,6 +607,30 @@ func TestAssignedCurseAimedAtTheWarlockCursesTheTarget(t *testing.T) {
 	}
 }
 
+// Bane of Havoc copies a hit on another enemy, and none on its own target or on the warlock.
+func TestBaneOfHavocCopiesHitsOnOtherEnemiesAlone(t *testing.T) {
+	// Bane of Havoc is the 13th destruction talent.
+	sim, warlock, cursed, other := newTwoTargetWarlockSim("--0000000000001", &proto.WarlockOptions{})
+	warlock.BaneOfHavocAuras.Get(&cursed.Unit).Activate(sim)
+	copies := warlock.GetSpell(core.ActionID{SpellID: spellData.BaneOfHavoc.ByID(1225228).ID, Tag: 1})
+
+	for _, tc := range []struct {
+		name   string
+		target *core.Unit
+		want   int32
+	}{
+		{"another enemy", &other.Unit, 1},
+		{"the cursed target", &cursed.Unit, 0},
+		{"the warlock", &warlock.Unit, 0},
+	} {
+		before := copies.SpellMetrics[cursed.UnitIndex].Hits
+		warlock.ShadowBolt.CalcAndDealDamage(sim, tc.target, 100, warlock.ShadowBolt.OutcomeAlwaysHit)
+		if got := copies.SpellMetrics[cursed.UnitIndex].Hits - before; got != tc.want {
+			t.Errorf("a hit on %s was copied %d times, want %d", tc.name, got, tc.want)
+		}
+	}
+}
+
 // A lower rank of Bane of Agony landing under a higher one leaves the higher rank up and its own dot off. A higher
 // rank landing over a lower one replaces it.
 func TestBaneOfAgonyLowerRankLeavesTheHigherUp(t *testing.T) {
@@ -1817,5 +1841,38 @@ func TestDemonheartRaimentMultipliesWithImprovedLifeTap(t *testing.T) {
 	}
 	if want := talent * set; math.Abs(both-want) > 1e-9 {
 		t.Errorf("Life Tap gains %.4f mana a health with both, want the talent's %.4f times the set's %.4f, %.4f", both, talent, set, want)
+	}
+}
+
+// The Infernal takes the demon's place, keeps Demonic Sacrifice's effect and leaves with Subjugate Demon (20882).
+func TestInfernalTakesTheDemonsPlace(t *testing.T) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 2 * subjugateDemonRow.Duration().Seconds()
+	const demonicSacrifice = "-0000000001"
+
+	sim, warlock := newWarlockSim(demonicSacrifice, &proto.WarlockOptions{Summon: proto.WarlockOptions_Succubus}, encounter)
+	target := sim.Encounter.AllTargetUnits[0]
+	warlock.Inferno.SkipCastAndApplyEffects(sim, target)
+	if warlock.Succubus.IsEnabled() || !warlock.Infernal.IsEnabled() {
+		t.Errorf("after Inferno the Succubus is out: %t, the Infernal: %t, want the Infernal alone", warlock.Succubus.IsEnabled(), warlock.Infernal.IsEnabled())
+	}
+	warlock.summonDemon(sim, warlock.Succubus)
+	if !warlock.Succubus.IsEnabled() || warlock.Infernal.IsEnabled() {
+		t.Errorf("after the next summon the Succubus is out: %t, the Infernal: %t, want the Succubus alone", warlock.Succubus.IsEnabled(), warlock.Infernal.IsEnabled())
+	}
+
+	sim, warlock = newWarlockSim(demonicSacrifice, &proto.WarlockOptions{SacrificedDemon: proto.WarlockOptions_Imp}, encounter)
+	target = sim.Encounter.AllTargetUnits[0]
+	warlock.Inferno.SkipCastAndApplyEffects(sim, target)
+	if !warlock.DemonicSacrificeAuras[proto.WarlockOptions_Imp].IsActive() {
+		t.Errorf("Inferno ended Demonic Sacrifice's effect")
+	}
+	core.StepFor(t, sim, subjugateDemonRow.Duration()-time.Second)
+	if !warlock.Infernal.IsEnabled() {
+		t.Errorf("the Infernal left before Subjugate Demon ended")
+	}
+	core.StepFor(t, sim, 2*time.Second)
+	if warlock.Infernal.IsEnabled() {
+		t.Errorf("the Infernal is still out after Subjugate Demon ended")
 	}
 }

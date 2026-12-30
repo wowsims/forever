@@ -192,6 +192,7 @@ func (warlock *Warlock) registerPets() {
 	warlock.Voidwalker = warlock.registerPet(proto.WarlockOptions_Voidwalker, "Voidwalker")
 	warlock.Succubus = warlock.registerPet(proto.WarlockOptions_Succubus, "Succubus")
 	warlock.Felhunter = warlock.registerPet(proto.WarlockOptions_Felhunter, "Felhunter")
+	warlock.Infernal = warlock.newInfernal()
 
 	// The demon out when the fight starts, if any. A summon in the APL changes it.
 	startPet := warlock.demon(warlock.Options.Summon)

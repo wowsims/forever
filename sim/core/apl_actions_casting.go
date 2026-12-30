@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/stats"
@@ -538,6 +539,15 @@ func (action *APLActionCastAllStatBuffCooldowns) IsReady(sim *Simulation) bool {
 	})
 
 	return Ternary(action.character.Rotation.inSequence, len(action.readySubactions) == len(allEquippedSubactions), len(action.readySubactions) > 0)
+}
+
+// When all the ready buffs can be cast.
+func (action *APLActionCastAllStatBuffCooldowns) readyAt() time.Duration {
+	readyAt := time.Duration(0)
+	for _, buff := range action.readySubactions {
+		readyAt = max(readyAt, buff.spell.timersReadyAt())
+	}
+	return readyAt
 }
 func (action *APLActionCastAllStatBuffCooldowns) Execute(sim *Simulation) {
 	actionSetToUse := action.readySubactions
