@@ -35,3 +35,36 @@ export const BearEp = Stats.fromMap(
 		[PseudoStat.PseudoStatFeralCombatSkill]: 6.772068,
 	},
 );
+
+// Fitted raid DPS per point from the Hyjal progression replay, with zero raid damage credited on wipes.
+export const PreBisProgressionEp = Stats.fromMap(
+	{
+		[Stat.StatStrength]: 0.4471819,
+		[Stat.StatAgility]: 1.2851783,
+		[Stat.StatStamina]: 2.2544012,
+		[Stat.StatAttackPower]: 0.2032645,
+		[Stat.StatFeralAttackPower]: 0.2032645,
+		[Stat.StatHitRating]: 0.7876309,
+		[Stat.StatExpertiseRating]: 1.0532924,
+		[Stat.StatCritRating]: 0.3055546,
+		[Stat.StatDodgeRating]: 1.327318,
+		[Stat.StatDefenseRating]: 4.0819572,
+		[Stat.StatArmor]: 0.3635493,
+		[Stat.StatBonusArmor]: 0.3635493,
+		[Stat.StatArmorNoMods]: 0.0790325,
+		[Stat.StatHasteRating]: 0.4156077,
+		[Stat.StatArmorPenetration]: 0.0632904,
+		[Stat.StatPhysicalDamage]: 0.6330882,
+		[Stat.StatHealth]: 0.1138586,
+		[Stat.StatShadowResistance]: 0.224,
+		[Stat.StatNatureResistance]: 0.488,
+		[Stat.StatFireResistance]: 0,
+		[Stat.StatFrostResistance]: 0.094,
+		[Stat.StatArcaneResistance]: 0.0022,
+		[Stat.StatMP5]: 0,
+	},
+	{
+		[PseudoStat.PseudoStatMainHandDps]: 2.0957686,
+		[PseudoStat.PseudoStatFeralCombatSkill]: 5.8015803,
+	},
+);
