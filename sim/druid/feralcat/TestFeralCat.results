@@ -263,6 +263,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 860.60448
+  tps: 634.75119
+  hps: 44.97056
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-CadaverousGarb"
  value: {
   dps: 776.5905
@@ -1343,6 +1351,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 868.99818
+  tps: 641.20544
+  hps: 45.66528
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 840.23763
@@ -1675,6 +1691,14 @@ dps_results: {
  value: {
   dps: 821.40908
   tps: 583.68852
+  hps: 45.02139
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-RobesofInsight-940"
+ value: {
+  dps: 821.40908
+  tps: 607.01653
   hps: 45.02139
  }
 }

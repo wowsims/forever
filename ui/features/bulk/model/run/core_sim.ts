@@ -1,4 +1,4 @@
-import { BulkSettings, DistributionMetrics, ProgressMetrics } from '@generated/proto/api';
+import { type BulkMetricResult, BulkSettings, DistributionMetrics, ProgressMetrics } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { BulkSimOverrides, TopGearResult } from '@sim/bulk/types';
 import { bulkRankingStepName, cleanBulkDpsMetrics, getCoreBulkSimTrackingMetrics } from '@sim/bulk/utils';
@@ -15,6 +15,8 @@ export interface CoreBulkSimContext {
 
 export interface CoreBulkSimResult {
 	referenceDpsMetrics: DistributionMetrics;
+	/** The baseline's metrics but the ranked one. */
+	referenceOtherMetrics?: BulkMetricResult[];
 	topGearResults: TopGearResult[];
 	/**
 	 * Iterations per displayed result, the count the ranking's last step ran to, or 0 when no step ran.
@@ -86,6 +88,7 @@ export async function runCoreBulkSim(
 			pairedErrorToBaseline: topResult.pairedErrorToBaseline,
 			pairedDiffToBaseline: topResult.pairedDiffToBaseline,
 			tieGroup: topResult.tieGroup,
+			otherMetrics: topResult.otherMetrics,
 		}));
 
 	context.debugOptimisationRound('core bulk sim complete', {
@@ -100,6 +103,7 @@ export async function runCoreBulkSim(
 
 	return {
 		referenceDpsMetrics: result.baseline.dpsMetrics,
+		referenceOtherMetrics: result.baseline.otherMetrics,
 		topGearResults,
 		iterations: result.stepMetrics.at(-1)?.iterations ?? 0,
 		metrics: getCoreBulkSimTrackingMetrics(result),

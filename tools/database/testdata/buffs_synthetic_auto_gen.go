@@ -125,11 +125,12 @@ func NewSpellDataSynthDevotionAura(unit *core.Unit, isPlayer bool, talentPoints 
 var SynthFrostResistanceAuraCategory = "FrostResistanceAura"
 var synthFrostResistanceAuraSpell = spelldata.MustFind(19898)
 var synthFrostResistanceAuraMeta = &Meta{
-	Label:          "Frost Resistance Aura",
-	Spell:          synthFrostResistanceAuraSpell,
-	Category:       SynthFrostResistanceAuraCategory,
-	SharedCategory: SynthPaladinAuraCategory,
-	SingleAura:     true,
+	Label:            "Frost Resistance Aura",
+	Spell:            synthFrostResistanceAuraSpell,
+	Category:         SynthFrostResistanceAuraCategory,
+	SharedCategory:   SynthPaladinAuraCategory,
+	SingleAura:       true,
+	StacksResistance: true,
 }
 
 func SynthFrostResistanceAuraValue(talentPoints int32) float64 {

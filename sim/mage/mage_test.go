@@ -256,8 +256,8 @@ func TestArcaneMissilesChannelStartProcsClearcasting(t *testing.T) {
 func TestArcaneMissilesMeetTheTargetsFullResistance(t *testing.T) {
 	sim, mage := newMageSimAgainst(ArcaneTalents, longEncounter(1))
 	target := mage.CurrentTarget
-	// An average resist of 300 / (300 + 8 * 60 + 19) leaves no unresisted step at the full share, and
-	// about seven in ten unresisted at a tenth.
+	// An average resist of 0.75 * 300 / (5 * 60) leaves no unresisted step at the full share, and more than
+	// four in ten unresisted at a tenth.
 	target.AddStatDynamic(sim, stats.ArcaneResistance, 300)
 	channel := mage.GetSpell(core.ActionID{SpellID: arcaneMissilesBookRank.ID})
 	missile := core.ActionID{SpellID: arcaneMissilesBookRank.PeriodicEffect().TriggerID}.String() + " "

@@ -70,7 +70,7 @@ func (paladin *Paladin) registerLightsVigilRank(rank *spelldata.Spell) {
 		for _, other := range paladin.lightsVigils {
 			other.auras.DeactivateAll(sim)
 		}
-		vigil.auras.Get(target).Activate(sim)
+		vigil.auras.Get(paladin.allyTarget(target)).Activate(sim)
 	}
 	config.RelatedAuraArrays = vigil.auras.ToMap()
 	paladin.RegisterSpell(config)

@@ -89,6 +89,27 @@ describe('StatOptionRows', () => {
 		expect(screen.getByRole('combobox').closest('.grid')).toBe(grid);
 	});
 
+	// Shadow Protection and Shadow Resistance Aura add up (EV-0350), so each is a buff of its own.
+	it('lists the two shadow resistance buffs beside the other resistances, where both can be on', async () => {
+		const { player, host } = await makeIndividualSim({ config: SPEC });
+		const options = BUFFS_CONFIG.filter(option => option.stats.some(stat => [Stat.StatShadowResistance, Stat.StatFireResistance].includes(stat)));
+		renderWithHost(<StatOptionRows options={[...options, { stats: [], config: ManaTideTotem }]} />, host);
+
+		const protection = await screen.findByRole('switch', { name: 'Shadow Protection' });
+		const aura = screen.getByRole('switch', { name: 'Shadow Resistance Aura' });
+		const names = [...protection.closest('.grid')!.querySelectorAll('[role=switch], [role=combobox]')].map(
+			control => control.getAttribute('aria-label') ?? control.textContent,
+		);
+		expect(names[0]).toBe('Mana Tide Totem');
+		const first = names.indexOf('Shadow Protection');
+		expect(names.slice(first, first + 3)).toEqual(['Shadow Protection', 'Shadow Resistance Aura', 'settings_tab.raid_buffs.fire_resistance']);
+
+		await userEvent.click(protection);
+		await userEvent.click(aura);
+		const { shadowProtection, shadowResistanceAura } = player.getRaid()!.getBuffs();
+		expect([shadowProtection, shadowResistanceAura]).toEqual([true, true]);
+	});
+
 	// The minor armor debuffs share one category in the sim, so only the strongest applies.
 	it('offers a group whose debuffs do not stack as one list, and a pick turns the others off', async () => {
 		const { player, host } = await makeIndividualSim({ config: SPEC });

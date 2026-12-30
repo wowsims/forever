@@ -59,7 +59,7 @@ dps_results: {
  value: {
   dps: 685.30099
   tps: 449.9543
-  dtps: 4.22935
+  dtps: 4.72487
  }
 }
 dps_results: {
@@ -67,7 +67,7 @@ dps_results: {
  value: {
   dps: 664.95742
   tps: 435.64917
-  dtps: 3.9631
+  dtps: 4.40697
  }
 }
 dps_results: {
@@ -75,7 +75,7 @@ dps_results: {
  value: {
   dps: 665.68685
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -83,7 +83,7 @@ dps_results: {
  value: {
   dps: 675.24788
   tps: 441.84371
-  dtps: 3.9612
+  dtps: 4.39875
  }
 }
 dps_results: {
@@ -91,7 +91,7 @@ dps_results: {
  value: {
   dps: 680.14956
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -99,7 +99,7 @@ dps_results: {
  value: {
   dps: 683.44546
   tps: 450.03987
-  dtps: 3.97789
+  dtps: 4.41773
  }
 }
 dps_results: {
@@ -107,7 +107,7 @@ dps_results: {
  value: {
   dps: 667.31507
   tps: 438.35687
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -115,7 +115,7 @@ dps_results: {
  value: {
   dps: 684.32024
   tps: 450.78482
-  dtps: 4.1671
+  dtps: 4.63703
  }
 }
 dps_results: {
@@ -123,7 +123,7 @@ dps_results: {
  value: {
   dps: 681.3531
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -131,7 +131,7 @@ dps_results: {
  value: {
   dps: 695.6197
   tps: 451.88387
-  dtps: 4.2447
+  dtps: 4.7345
  }
 }
 dps_results: {
@@ -139,7 +139,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -147,7 +147,7 @@ dps_results: {
  value: {
   dps: 667.19738
   tps: 438.35687
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -155,7 +155,7 @@ dps_results: {
  value: {
   dps: 677.86456
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -163,7 +163,7 @@ dps_results: {
  value: {
   dps: 664.87837
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -171,7 +171,7 @@ dps_results: {
  value: {
   dps: 691.51222
   tps: 458.05698
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -179,7 +179,7 @@ dps_results: {
  value: {
   dps: 676.41924
   tps: 443.55944
-  dtps: 3.96936
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -187,7 +187,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -195,7 +195,7 @@ dps_results: {
  value: {
   dps: 663.84652
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -203,7 +203,7 @@ dps_results: {
  value: {
   dps: 681.00111
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -211,7 +211,7 @@ dps_results: {
  value: {
   dps: 684.21117
   tps: 450.70334
-  dtps: 4.2887
+  dtps: 4.77898
  }
 }
 dps_results: {
@@ -219,7 +219,7 @@ dps_results: {
  value: {
   dps: 678.36255
   tps: 445.44771
-  dtps: 4.35033
+  dtps: 4.85123
  }
 }
 dps_results: {
@@ -227,7 +227,7 @@ dps_results: {
  value: {
   dps: 692.66854
   tps: 452.41413
-  dtps: 3.96845
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -235,7 +235,7 @@ dps_results: {
  value: {
   dps: 656.53088
   tps: 429.05412
-  dtps: 2.83047
+  dtps: 3.25833
  }
 }
 dps_results: {
@@ -243,7 +243,7 @@ dps_results: {
  value: {
   dps: 619.23899
   tps: 406.30346
-  dtps: 0.58463
+  dtps: 0.6766
  }
 }
 dps_results: {
@@ -251,7 +251,7 @@ dps_results: {
  value: {
   dps: 689.44308
   tps: 455.02705
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -259,7 +259,7 @@ dps_results: {
  value: {
   dps: 655.88768
   tps: 431.14077
-  dtps: 4.24357
+  dtps: 4.75547
  }
 }
 dps_results: {
@@ -267,7 +267,7 @@ dps_results: {
  value: {
   dps: 674.50883
   tps: 445.44497
-  dtps: 2.97214
+  dtps: 3.38527
  }
 }
 dps_results: {
@@ -275,7 +275,7 @@ dps_results: {
  value: {
   dps: 662.43108
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -283,7 +283,7 @@ dps_results: {
  value: {
   dps: 682.527
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -291,7 +291,7 @@ dps_results: {
  value: {
   dps: 681.39006
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -299,7 +299,7 @@ dps_results: {
  value: {
   dps: 680.0702
   tps: 448.78952
-  dtps: 4.05119
+  dtps: 4.49423
  }
 }
 dps_results: {
@@ -307,7 +307,7 @@ dps_results: {
  value: {
   dps: 661.67158
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -315,7 +315,7 @@ dps_results: {
  value: {
   dps: 682.69903
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -323,7 +323,7 @@ dps_results: {
  value: {
   dps: 663.68377
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -331,7 +331,7 @@ dps_results: {
  value: {
   dps: 684.14165
   tps: 450.63498
-  dtps: 3.99806
+  dtps: 4.44437
  }
 }
 dps_results: {
@@ -339,7 +339,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -347,7 +347,7 @@ dps_results: {
  value: {
   dps: 663.96735
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -355,7 +355,7 @@ dps_results: {
  value: {
   dps: 679.16552
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -363,7 +363,7 @@ dps_results: {
  value: {
   dps: 671.03332
   tps: 443.5805
-  dtps: 4.43964
+  dtps: 4.96003
  }
 }
 dps_results: {
@@ -371,7 +371,7 @@ dps_results: {
  value: {
   dps: 676.6596
   tps: 448.23038
-  dtps: 4.45927
+  dtps: 4.98185
  }
 }
 dps_results: {
@@ -379,7 +379,7 @@ dps_results: {
  value: {
   dps: 664.41216
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -387,7 +387,7 @@ dps_results: {
  value: {
   dps: 649.14616
   tps: 426.34848
-  dtps: 4.3142
+  dtps: 4.81213
  }
 }
 dps_results: {
@@ -395,7 +395,7 @@ dps_results: {
  value: {
   dps: 666.01074
   tps: 438.05871
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -403,7 +403,7 @@ dps_results: {
  value: {
   dps: 633.44133
   tps: 414.91122
-  dtps: 4.27037
+  dtps: 4.8416
  }
 }
 dps_results: {
@@ -411,7 +411,7 @@ dps_results: {
  value: {
   dps: 667.50726
   tps: 439.25134
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -419,7 +419,7 @@ dps_results: {
  value: {
   dps: 652.89038
   tps: 427.33734
-  dtps: 4.28171
+  dtps: 4.78012
  }
 }
 dps_results: {
@@ -427,7 +427,7 @@ dps_results: {
  value: {
   dps: 639.73727
   tps: 418.04319
-  dtps: 4.28018
+  dtps: 4.78352
  }
 }
 dps_results: {
@@ -435,7 +435,7 @@ dps_results: {
  value: {
   dps: 678.70436
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -443,7 +443,7 @@ dps_results: {
  value: {
   dps: 625.07522
   tps: 411.30614
-  dtps: 4.31146
+  dtps: 4.86767
  }
 }
 dps_results: {
@@ -451,7 +451,7 @@ dps_results: {
  value: {
   dps: 680.23574
   tps: 447.28179
-  dtps: 4.30196
+  dtps: 4.81157
  }
 }
 dps_results: {
@@ -459,7 +459,7 @@ dps_results: {
  value: {
   dps: 689.38928
   tps: 455.93403
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -467,7 +467,7 @@ dps_results: {
  value: {
   dps: 678.44118
   tps: 447.24326
-  dtps: 3.86433
+  dtps: 4.31148
  }
 }
 dps_results: {
@@ -475,7 +475,7 @@ dps_results: {
  value: {
   dps: 686.30504
   tps: 449.44453
-  dtps: 4.22017
+  dtps: 4.71297
  }
 }
 dps_results: {
@@ -483,7 +483,7 @@ dps_results: {
  value: {
   dps: 678.44419
   tps: 444.55888
-  dtps: 3.96936
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -491,7 +491,7 @@ dps_results: {
  value: {
   dps: 663.31388
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -499,7 +499,15 @@ dps_results: {
  value: {
   dps: 707.89663
   tps: 471.77986
-  dtps: 4.31896
+  dtps: 4.83197
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 683.43327
+  tps: 449.91628
+  dtps: 4.573
  }
 }
 dps_results: {
@@ -507,7 +515,7 @@ dps_results: {
  value: {
   dps: 635.14194
   tps: 419.03385
-  dtps: 4.37974
+  dtps: 4.96145
  }
 }
 dps_results: {
@@ -515,7 +523,7 @@ dps_results: {
  value: {
   dps: 687.72585
   tps: 452.38811
-  dtps: 4.16112
+  dtps: 4.64752
  }
 }
 dps_results: {
@@ -523,7 +531,7 @@ dps_results: {
  value: {
   dps: 691.56783
   tps: 458.11258
-  dtps: 3.7281
+  dtps: 4.17293
  }
 }
 dps_results: {
@@ -531,7 +539,7 @@ dps_results: {
  value: {
   dps: 669.14402
   tps: 437.8627
-  dtps: 4.26609
+  dtps: 4.77502
  }
 }
 dps_results: {
@@ -539,7 +547,7 @@ dps_results: {
  value: {
   dps: 625.33823
   tps: 413.16469
-  dtps: 4.34353
+  dtps: 4.85152
  }
 }
 dps_results: {
@@ -547,7 +555,7 @@ dps_results: {
  value: {
   dps: 680.31586
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -555,7 +563,7 @@ dps_results: {
  value: {
   dps: 667.82428
   tps: 421.06404
-  dtps: 4.05524
+  dtps: 4.50557
  }
 }
 dps_results: {
@@ -563,7 +571,7 @@ dps_results: {
  value: {
   dps: 678.44419
   tps: 444.55888
-  dtps: 3.96936
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -571,7 +579,7 @@ dps_results: {
  value: {
   dps: 683.54528
   tps: 448.46734
-  dtps: 4.24943
+  dtps: 4.73535
  }
 }
 dps_results: {
@@ -579,7 +587,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -587,7 +595,7 @@ dps_results: {
  value: {
   dps: 662.29299
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -595,7 +603,7 @@ dps_results: {
  value: {
   dps: 681.71904
   tps: 447.24496
-  dtps: 4.42125
+  dtps: 4.93765
  }
 }
 dps_results: {
@@ -610,7 +618,7 @@ dps_results: {
  value: {
   dps: 680.6039
   tps: 446.93535
-  dtps: 4.17172
+  dtps: 4.65913
  }
 }
 dps_results: {
@@ -618,7 +626,7 @@ dps_results: {
  value: {
   dps: 684.80208
   tps: 450.68631
-  dtps: 3.97777
+  dtps: 4.43275
  }
 }
 dps_results: {
@@ -626,7 +634,7 @@ dps_results: {
  value: {
   dps: 662.69005
   tps: 437.4624
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -634,7 +642,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -642,7 +650,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -650,7 +658,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -658,7 +666,7 @@ dps_results: {
  value: {
   dps: 680.81411
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -666,7 +674,7 @@ dps_results: {
  value: {
   dps: 664.84768
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -674,7 +682,7 @@ dps_results: {
  value: {
   dps: 662.8188
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -682,7 +690,7 @@ dps_results: {
  value: {
   dps: 666.8183
   tps: 438.28623
-  dtps: 3.96936
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -690,7 +698,7 @@ dps_results: {
  value: {
   dps: 678.86935
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -698,7 +706,7 @@ dps_results: {
  value: {
   dps: 666.96429
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -706,7 +714,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -714,7 +722,7 @@ dps_results: {
  value: {
   dps: 625.75506
   tps: 409.3412
-  dtps: 4.18577
+  dtps: 4.67953
  }
 }
 dps_results: {
@@ -722,7 +730,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -730,7 +738,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -738,7 +746,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -746,7 +754,7 @@ dps_results: {
  value: {
   dps: 664.34957
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -754,7 +762,7 @@ dps_results: {
  value: {
   dps: 681.35148
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -762,7 +770,7 @@ dps_results: {
  value: {
   dps: 681.36679
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -770,7 +778,7 @@ dps_results: {
  value: {
   dps: 683.53866
   tps: 448.74717
-  dtps: 3.96936
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -778,7 +786,7 @@ dps_results: {
  value: {
   dps: 679.03572
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -786,7 +794,7 @@ dps_results: {
  value: {
   dps: 680.85151
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -794,7 +802,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.90122
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -802,7 +810,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -810,7 +818,7 @@ dps_results: {
  value: {
   dps: 664.86149
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -818,7 +826,7 @@ dps_results: {
  value: {
   dps: 660.85756
   tps: 434.70938
-  dtps: 4.33007
+  dtps: 5.02067
  }
 }
 dps_results: {
@@ -826,7 +834,7 @@ dps_results: {
  value: {
   dps: 679.69906
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -834,7 +842,7 @@ dps_results: {
  value: {
   dps: 661.98229
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -842,7 +850,7 @@ dps_results: {
  value: {
   dps: 562.46439
   tps: 362.44801
-  dtps: 2.22108
+  dtps: 2.39502
  }
 }
 dps_results: {
@@ -850,7 +858,7 @@ dps_results: {
  value: {
   dps: 694.22544
   tps: 460.65559
-  dtps: 4.21025
+  dtps: 4.7158
  }
 }
 dps_results: {
@@ -858,7 +866,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 451.01262
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -866,7 +874,7 @@ dps_results: {
  value: {
   dps: 694.8614
   tps: 460.40995
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -874,7 +882,7 @@ dps_results: {
  value: {
   dps: 666.56372
   tps: 438.65503
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -882,7 +890,7 @@ dps_results: {
  value: {
   dps: 664.34135
   tps: 432.04433
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -890,7 +898,7 @@ dps_results: {
  value: {
   dps: 678.5591
   tps: 446.28056
-  dtps: 3.90122
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -898,7 +906,7 @@ dps_results: {
  value: {
   dps: 671.60664
   tps: 440.39455
-  dtps: 3.9612
+  dtps: 4.39875
  }
 }
 dps_results: {
@@ -906,7 +914,7 @@ dps_results: {
  value: {
   dps: 663.0918
   tps: 436.25652
-  dtps: 4.00534
+  dtps: 4.43927
  }
 }
 dps_results: {
@@ -914,7 +922,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -922,7 +930,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -930,7 +938,7 @@ dps_results: {
  value: {
   dps: 691.77385
   tps: 455.54125
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -938,7 +946,7 @@ dps_results: {
  value: {
   dps: 689.61228
   tps: 453.49217
-  dtps: 4.13947
+  dtps: 4.61862
  }
 }
 dps_results: {
@@ -946,7 +954,7 @@ dps_results: {
  value: {
   dps: 689.61228
   tps: 453.49217
-  dtps: 4.13947
+  dtps: 4.61862
  }
 }
 dps_results: {
@@ -954,7 +962,7 @@ dps_results: {
  value: {
   dps: 689.61228
   tps: 453.49217
-  dtps: 4.13947
+  dtps: 4.61862
  }
 }
 dps_results: {
@@ -962,7 +970,7 @@ dps_results: {
  value: {
   dps: 689.61228
   tps: 453.49217
-  dtps: 4.13947
+  dtps: 4.61862
  }
 }
 dps_results: {
@@ -970,7 +978,7 @@ dps_results: {
  value: {
   dps: 690.13917
   tps: 445.0761
-  dtps: 3.9612
+  dtps: 4.39875
  }
 }
 dps_results: {
@@ -978,7 +986,7 @@ dps_results: {
  value: {
   dps: 687.25318
   tps: 460.17714
-  dtps: 3.9612
+  dtps: 4.39875
  }
 }
 dps_results: {
@@ -986,7 +994,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -994,7 +1002,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1002,7 +1010,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1010,7 +1018,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1018,7 +1026,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1026,7 +1034,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1034,7 +1042,7 @@ dps_results: {
  value: {
   dps: 678.40309
   tps: 445.56185
-  dtps: 4.08337
+  dtps: 4.53107
  }
 }
 dps_results: {
@@ -1042,7 +1050,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1050,7 +1058,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1058,7 +1066,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1066,7 +1074,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1074,7 +1082,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1082,7 +1090,7 @@ dps_results: {
  value: {
   dps: 679.18512
   tps: 446.26103
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1090,7 +1098,7 @@ dps_results: {
  value: {
   dps: 666.9881
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1098,7 +1106,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1106,7 +1114,7 @@ dps_results: {
  value: {
   dps: 686.33634
   tps: 452.8811
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1114,7 +1122,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1122,7 +1130,7 @@ dps_results: {
  value: {
   dps: 694.91118
   tps: 456.84281
-  dtps: 4.22017
+  dtps: 4.71297
  }
 }
 dps_results: {
@@ -1130,7 +1138,7 @@ dps_results: {
  value: {
   dps: 684.58955
   tps: 451.13431
-  dtps: 3.99837
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1138,7 +1146,7 @@ dps_results: {
  value: {
   dps: 683.83241
   tps: 450.37717
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1146,7 +1154,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1154,7 +1162,7 @@ dps_results: {
  value: {
   dps: 664.63623
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1162,7 +1170,7 @@ dps_results: {
  value: {
   dps: 660.62295
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1170,7 +1178,7 @@ dps_results: {
  value: {
   dps: 705.022
   tps: 472.5733
-  dtps: 4.5498
+  dtps: 5.07592
  }
 }
 dps_results: {
@@ -1178,7 +1186,7 @@ dps_results: {
  value: {
   dps: 665.72903
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1186,7 +1194,7 @@ dps_results: {
  value: {
   dps: 686.96132
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1194,7 +1202,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1202,7 +1210,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1210,7 +1218,7 @@ dps_results: {
  value: {
   dps: 650.98552
   tps: 433.94554
-  dtps: 4.21555
+  dtps: 4.70135
  }
 }
 dps_results: {
@@ -1218,7 +1226,7 @@ dps_results: {
  value: {
   dps: 678.54523
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1226,7 +1234,7 @@ dps_results: {
  value: {
   dps: 663.58289
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1234,7 +1242,7 @@ dps_results: {
  value: {
   dps: 679.66341
   tps: 448.96625
-  dtps: 4.40507
+  dtps: 4.91017
  }
 }
 dps_results: {
@@ -1242,7 +1250,7 @@ dps_results: {
  value: {
   dps: 671.80817
   tps: 440.85657
-  dtps: 3.93468
+  dtps: 4.37495
  }
 }
 dps_results: {
@@ -1250,7 +1258,7 @@ dps_results: {
  value: {
   dps: 680.17153
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1258,7 +1266,7 @@ dps_results: {
  value: {
   dps: 686.54225
   tps: 452.20886
-  dtps: 3.99067
+  dtps: 4.43615
  }
 }
 dps_results: {
@@ -1266,7 +1274,7 @@ dps_results: {
  value: {
   dps: 663.60486
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1274,7 +1282,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1282,7 +1290,7 @@ dps_results: {
  value: {
   dps: 679.66341
   tps: 448.96625
-  dtps: 4.40507
+  dtps: 4.91017
  }
 }
 dps_results: {
@@ -1290,7 +1298,7 @@ dps_results: {
  value: {
   dps: 664.86741
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1298,7 +1306,7 @@ dps_results: {
  value: {
   dps: 689.95914
   tps: 453.89154
-  dtps: 4.11298
+  dtps: 4.69228
  }
 }
 dps_results: {
@@ -1306,7 +1314,7 @@ dps_results: {
  value: {
   dps: 662.96043
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1314,7 +1322,7 @@ dps_results: {
  value: {
   dps: 675.12521
   tps: 441.14752
-  dtps: 3.75318
+  dtps: 4.21515
  }
 }
 dps_results: {
@@ -1322,7 +1330,7 @@ dps_results: {
  value: {
   dps: 671.14511
   tps: 443.71599
-  dtps: 4.46055
+  dtps: 4.98327
  }
 }
 dps_results: {
@@ -1330,7 +1338,7 @@ dps_results: {
  value: {
   dps: 679.66876
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1338,7 +1346,7 @@ dps_results: {
  value: {
   dps: 669.4796
   tps: 441.69341
-  dtps: 4.40547
+  dtps: 4.92207
  }
 }
 dps_results: {
@@ -1346,7 +1354,7 @@ dps_results: {
  value: {
   dps: 684.18818
   tps: 452.44504
-  dtps: 4.32571
+  dtps: 4.83112
  }
 }
 dps_results: {
@@ -1354,7 +1362,7 @@ dps_results: {
  value: {
   dps: 676.41924
   tps: 443.55944
-  dtps: 3.96936
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -1362,7 +1370,7 @@ dps_results: {
  value: {
   dps: 671.60664
   tps: 440.39455
-  dtps: 3.9612
+  dtps: 4.39875
  }
 }
 dps_results: {
@@ -1370,7 +1378,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1378,7 +1386,7 @@ dps_results: {
  value: {
   dps: 677.90404
   tps: 448.93754
-  dtps: 4.12893
+  dtps: 4.6172
  }
 }
 dps_results: {
@@ -1386,7 +1394,7 @@ dps_results: {
  value: {
   dps: 662.24121
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1394,7 +1402,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1402,7 +1410,7 @@ dps_results: {
  value: {
   dps: 705.30194
   tps: 452.91673
-  dtps: 4.19356
+  dtps: 4.67302
  }
 }
 dps_results: {
@@ -1410,7 +1418,7 @@ dps_results: {
  value: {
   dps: 676.41924
   tps: 443.55944
-  dtps: 3.96936
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -1418,7 +1426,7 @@ dps_results: {
  value: {
   dps: 664.95742
   tps: 435.64917
-  dtps: 3.9631
+  dtps: 4.40697
  }
 }
 dps_results: {
@@ -1426,7 +1434,7 @@ dps_results: {
  value: {
   dps: 684.08876
   tps: 450.62841
-  dtps: 3.99526
+  dtps: 4.44125
  }
 }
 dps_results: {
@@ -1434,7 +1442,7 @@ dps_results: {
  value: {
   dps: 681.19911
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1442,7 +1450,7 @@ dps_results: {
  value: {
   dps: 615.65826
   tps: 403.13404
-  dtps: 3.88133
+  dtps: 4.3095
  }
 }
 dps_results: {
@@ -1450,7 +1458,7 @@ dps_results: {
  value: {
   dps: 677.54591
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1458,7 +1466,7 @@ dps_results: {
  value: {
   dps: 663.30566
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1466,7 +1474,7 @@ dps_results: {
  value: {
   dps: 662.82378
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1474,7 +1482,7 @@ dps_results: {
  value: {
   dps: 663.69117
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1482,7 +1490,7 @@ dps_results: {
  value: {
   dps: 685.56652
   tps: 451.77217
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1490,7 +1498,7 @@ dps_results: {
  value: {
   dps: 663.812
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1498,7 +1506,7 @@ dps_results: {
  value: {
   dps: 682.79703
   tps: 449.59983
-  dtps: 3.79304
+  dtps: 4.21515
  }
 }
 dps_results: {
@@ -1506,7 +1514,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1514,7 +1522,7 @@ dps_results: {
  value: {
   dps: 680.69753
   tps: 446.86196
-  dtps: 4.39586
+  dtps: 4.9215
  }
 }
 dps_results: {
@@ -1522,7 +1530,7 @@ dps_results: {
  value: {
   dps: 664.46248
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1530,7 +1538,7 @@ dps_results: {
  value: {
   dps: 675.17048
   tps: 444.01097
-  dtps: 4.2394
+  dtps: 4.71268
  }
 }
 dps_results: {
@@ -1538,7 +1546,7 @@ dps_results: {
  value: {
   dps: 687.2075
   tps: 448.90471
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1546,7 +1554,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1554,7 +1562,7 @@ dps_results: {
  value: {
   dps: 677.46641
   tps: 442.70063
-  dtps: 3.6841
+  dtps: 4.1803
  }
 }
 dps_results: {
@@ -1562,7 +1570,7 @@ dps_results: {
  value: {
   dps: 690.63458
   tps: 457.31522
-  dtps: 4.30956
+  dtps: 4.7821
  }
 }
 dps_results: {
@@ -1570,7 +1578,7 @@ dps_results: {
  value: {
   dps: 663.68377
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1578,7 +1586,7 @@ dps_results: {
  value: {
   dps: 678.44419
   tps: 444.55888
-  dtps: 3.96936
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -1586,7 +1594,7 @@ dps_results: {
  value: {
   dps: 689.8438
   tps: 455.36476
-  dtps: 4.13454
+  dtps: 4.61238
  }
 }
 dps_results: {
@@ -1594,7 +1602,7 @@ dps_results: {
  value: {
   dps: 660.48055
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1602,7 +1610,7 @@ dps_results: {
  value: {
   dps: 663.83789
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1610,7 +1618,7 @@ dps_results: {
  value: {
   dps: 686.6703
   tps: 453.21505
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1618,7 +1626,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1626,7 +1634,7 @@ dps_results: {
  value: {
   dps: 649.833
   tps: 426.70205
-  dtps: 4.16942
+  dtps: 4.6546
  }
 }
 dps_results: {
@@ -1634,7 +1642,7 @@ dps_results: {
  value: {
   dps: 663.20876
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1642,7 +1650,7 @@ dps_results: {
  value: {
   dps: 661.30092
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1650,7 +1658,7 @@ dps_results: {
  value: {
   dps: 697.81421
   tps: 463.08683
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1658,7 +1666,7 @@ dps_results: {
  value: {
   dps: 663.85449
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1666,7 +1674,7 @@ dps_results: {
  value: {
   dps: 679.99964
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1674,7 +1682,7 @@ dps_results: {
  value: {
   dps: 664.45642
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1682,7 +1690,7 @@ dps_results: {
  value: {
   dps: 683.86603
   tps: 451.41077
-  dtps: 4.22017
+  dtps: 4.71297
  }
 }
 dps_results: {
@@ -1690,7 +1698,7 @@ dps_results: {
  value: {
   dps: 712.61659
   tps: 468.54881
-  dtps: 4.26782
+  dtps: 4.77417
  }
 }
 dps_results: {
@@ -1698,7 +1706,7 @@ dps_results: {
  value: {
   dps: 671.03332
   tps: 443.5805
-  dtps: 4.43964
+  dtps: 4.96003
  }
 }
 dps_results: {
@@ -1706,7 +1714,15 @@ dps_results: {
  value: {
   dps: 676.6596
   tps: 448.23038
-  dtps: 4.45927
+  dtps: 4.98185
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 690.30718
+  tps: 456.37193
+  dtps: 4.84188
  }
 }
 dps_results: {
@@ -1714,7 +1730,7 @@ dps_results: {
  value: {
   dps: 671.24694
   tps: 441.3558
-  dtps: 4.33081
+  dtps: 4.83678
  }
 }
 dps_results: {
@@ -1722,7 +1738,7 @@ dps_results: {
  value: {
   dps: 669.14402
   tps: 437.8627
-  dtps: 4.26609
+  dtps: 4.77502
  }
 }
 dps_results: {
@@ -1730,7 +1746,7 @@ dps_results: {
  value: {
   dps: 625.33823
   tps: 413.16469
-  dtps: 4.34353
+  dtps: 4.85152
  }
 }
 dps_results: {
@@ -1738,7 +1754,7 @@ dps_results: {
  value: {
   dps: 663.73001
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1746,7 +1762,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1754,7 +1770,7 @@ dps_results: {
  value: {
   dps: 678.05706
   tps: 447.76898
-  dtps: 4.18319
+  dtps: 4.6648
  }
 }
 dps_results: {
@@ -1762,7 +1778,7 @@ dps_results: {
  value: {
   dps: 663.93858
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1770,7 +1786,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.82917
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1778,7 +1794,7 @@ dps_results: {
  value: {
   dps: 663.93415
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1786,7 +1802,7 @@ dps_results: {
  value: {
   dps: 683.44546
   tps: 450.04042
-  dtps: 3.97789
+  dtps: 4.41773
  }
 }
 dps_results: {
@@ -1794,7 +1810,7 @@ dps_results: {
  value: {
   dps: 569.94456
   tps: 369.03537
-  dtps: 3.45636
+  dtps: 3.86835
  }
 }
 dps_results: {
@@ -1802,7 +1818,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1810,7 +1826,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1818,7 +1834,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1826,7 +1842,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1834,7 +1850,7 @@ dps_results: {
  value: {
   dps: 679.66341
   tps: 448.96625
-  dtps: 4.40507
+  dtps: 4.91017
  }
 }
 dps_results: {
@@ -1842,7 +1858,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1850,7 +1866,15 @@ dps_results: {
  value: {
   dps: 684.18818
   tps: 452.44504
-  dtps: 4.32571
+  dtps: 4.83112
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-MindCarver-18396"
+ value: {
+  dps: 661.9305
+  tps: 436.26978
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1858,7 +1882,7 @@ dps_results: {
  value: {
   dps: 679.48964
   tps: 445.28614
-  dtps: 0.56723
+  dtps: 0.63467
  }
 }
 dps_results: {
@@ -1866,7 +1890,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1874,7 +1898,7 @@ dps_results: {
  value: {
   dps: 685.37977
   tps: 451.84673
-  dtps: 3.90122
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1882,7 +1906,7 @@ dps_results: {
  value: {
   dps: 670.47668
   tps: 431.69329
-  dtps: 4.09791
+  dtps: 4.54325
  }
 }
 dps_results: {
@@ -1890,7 +1914,7 @@ dps_results: {
  value: {
   dps: 678.70929
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1898,7 +1922,7 @@ dps_results: {
  value: {
   dps: 679.66341
   tps: 448.96625
-  dtps: 4.40507
+  dtps: 4.91017
  }
 }
 dps_results: {
@@ -1906,7 +1930,7 @@ dps_results: {
  value: {
   dps: 606.55756
   tps: 394.14775
-  dtps: 4.3114
+  dtps: 4.8977
  }
 }
 dps_results: {
@@ -1914,7 +1938,7 @@ dps_results: {
  value: {
   dps: 679.17603
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1922,7 +1946,7 @@ dps_results: {
  value: {
   dps: 684.11272
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1930,7 +1954,7 @@ dps_results: {
  value: {
   dps: 679.77877
   tps: 448.43231
-  dtps: 4.41261
+  dtps: 4.92663
  }
 }
 dps_results: {
@@ -1938,7 +1962,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1946,7 +1970,7 @@ dps_results: {
  value: {
   dps: 678.22235
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -1954,7 +1978,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -1962,7 +1986,7 @@ dps_results: {
  value: {
   dps: 663.01797
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -1970,7 +1994,7 @@ dps_results: {
  value: {
   dps: 676.20836
   tps: 448.81952
-  dtps: 3.46131
+  dtps: 3.86637
  }
 }
 dps_results: {
@@ -1978,7 +2002,7 @@ dps_results: {
  value: {
   dps: 676.19376
   tps: 447.81056
-  dtps: 4.40547
+  dtps: 4.92207
  }
 }
 dps_results: {
@@ -1986,7 +2010,7 @@ dps_results: {
  value: {
   dps: 676.19376
   tps: 447.81056
-  dtps: 4.40547
+  dtps: 4.92207
  }
 }
 dps_results: {
@@ -1994,7 +2018,7 @@ dps_results: {
  value: {
   dps: 678.80989
   tps: 450.58016
-  dtps: 4.49293
+  dtps: 5.01925
  }
 }
 dps_results: {
@@ -2002,7 +2026,7 @@ dps_results: {
  value: {
   dps: 678.80989
   tps: 450.58016
-  dtps: 4.49293
+  dtps: 5.01925
  }
 }
 dps_results: {
@@ -2010,7 +2034,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2018,7 +2042,7 @@ dps_results: {
  value: {
   dps: 690.26456
   tps: 456.33704
-  dtps: 4.23538
+  dtps: 4.72543
  }
 }
 dps_results: {
@@ -2026,7 +2050,7 @@ dps_results: {
  value: {
   dps: 677.37142
   tps: 442.41864
-  dtps: 4.17172
+  dtps: 4.65913
  }
 }
 dps_results: {
@@ -2034,7 +2058,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2042,7 +2066,7 @@ dps_results: {
  value: {
   dps: 677.8895
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2050,7 +2074,7 @@ dps_results: {
  value: {
   dps: 667.84671
   tps: 440.94399
-  dtps: 4.46055
+  dtps: 4.98327
  }
 }
 dps_results: {
@@ -2058,7 +2082,7 @@ dps_results: {
  value: {
   dps: 683.72243
   tps: 452.37889
-  dtps: 4.1918
+  dtps: 4.6733
  }
 }
 dps_results: {
@@ -2066,7 +2090,7 @@ dps_results: {
  value: {
   dps: 649.43812
   tps: 426.79057
-  dtps: 3.97148
+  dtps: 4.45117
  }
 }
 dps_results: {
@@ -2074,7 +2098,7 @@ dps_results: {
  value: {
   dps: 666.9881
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2082,7 +2106,7 @@ dps_results: {
  value: {
   dps: 685.30099
   tps: 449.9543
-  dtps: 4.22935
+  dtps: 4.72487
  }
 }
 dps_results: {
@@ -2090,7 +2114,7 @@ dps_results: {
  value: {
   dps: 681.78659
   tps: 448.4565
-  dtps: 4.08368
+  dtps: 4.56875
  }
 }
 dps_results: {
@@ -2098,7 +2122,7 @@ dps_results: {
  value: {
   dps: 679.66341
   tps: 448.96625
-  dtps: 4.40507
+  dtps: 4.91017
  }
 }
 dps_results: {
@@ -2106,7 +2130,7 @@ dps_results: {
  value: {
   dps: 664.96534
   tps: 437.76056
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2114,7 +2138,7 @@ dps_results: {
  value: {
   dps: 664.17865
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2122,7 +2146,15 @@ dps_results: {
  value: {
   dps: 663.31183
   tps: 419.85904
-  dtps: 4.49732
+  dtps: 5.02067
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-RobesofInsight-940"
+ value: {
+  dps: 665.61231
+  tps: 438.66074
+  dtps: 5.02067
  }
 }
 dps_results: {
@@ -2130,7 +2162,7 @@ dps_results: {
  value: {
   dps: 676.61493
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2138,7 +2170,7 @@ dps_results: {
  value: {
   dps: 671.23369
   tps: 439.84765
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2146,7 +2178,7 @@ dps_results: {
  value: {
   dps: 663.17028
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2154,7 +2186,7 @@ dps_results: {
  value: {
   dps: 666.68209
   tps: 438.28623
-  dtps: 3.96936
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -2162,7 +2194,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2170,7 +2202,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2178,7 +2210,7 @@ dps_results: {
  value: {
   dps: 663.30566
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2186,7 +2218,7 @@ dps_results: {
  value: {
   dps: 674.00511
   tps: 441.71991
-  dtps: 4.23258
+  dtps: 4.72232
  }
 }
 dps_results: {
@@ -2194,7 +2226,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 451.59493
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2202,7 +2234,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2210,7 +2242,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.98422
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2218,7 +2250,7 @@ dps_results: {
  value: {
   dps: 663.08011
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2226,7 +2258,7 @@ dps_results: {
  value: {
   dps: 656.70465
   tps: 433.53534
-  dtps: 4.43845
+  dtps: 4.9572
  }
 }
 dps_results: {
@@ -2234,7 +2266,7 @@ dps_results: {
  value: {
   dps: 672.86805
   tps: 442.12622
-  dtps: 4.24943
+  dtps: 4.73535
  }
 }
 dps_results: {
@@ -2242,7 +2274,7 @@ dps_results: {
  value: {
   dps: 623.36939
   tps: 409.35269
-  dtps: 3.70351
+  dtps: 4.19588
  }
 }
 dps_results: {
@@ -2250,7 +2282,7 @@ dps_results: {
  value: {
   dps: 686.38304
   tps: 452.78058
-  dtps: 4.24272
+  dtps: 4.71637
  }
 }
 dps_results: {
@@ -2258,7 +2290,7 @@ dps_results: {
  value: {
   dps: 683.43327
   tps: 449.95661
-  dtps: 4.12468
+  dtps: 4.573
  }
 }
 dps_results: {
@@ -2266,7 +2298,7 @@ dps_results: {
  value: {
   dps: 692.07284
   tps: 458.15341
-  dtps: 3.85662
+  dtps: 4.28683
  }
 }
 dps_results: {
@@ -2274,7 +2306,7 @@ dps_results: {
  value: {
   dps: 662.84536
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2282,7 +2314,7 @@ dps_results: {
  value: {
   dps: 668.5082
   tps: 434.05255
-  dtps: 3.97758
+  dtps: 4.42538
  }
 }
 dps_results: {
@@ -2290,7 +2322,7 @@ dps_results: {
  value: {
   dps: 664.86149
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2298,7 +2330,7 @@ dps_results: {
  value: {
   dps: 694.01252
   tps: 457.18949
-  dtps: 4.24943
+  dtps: 4.73535
  }
 }
 dps_results: {
@@ -2306,7 +2338,7 @@ dps_results: {
  value: {
   dps: 705.32372
   tps: 469.1349
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2314,7 +2346,7 @@ dps_results: {
  value: {
   dps: 686.28695
   tps: 452.8317
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2322,7 +2354,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.90122
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2330,7 +2362,7 @@ dps_results: {
  value: {
   dps: 679.83013
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2338,7 +2370,7 @@ dps_results: {
  value: {
   dps: 664.05366
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2346,7 +2378,7 @@ dps_results: {
  value: {
   dps: 694.80387
   tps: 456.10602
-  dtps: 4.22699
+  dtps: 4.71552
  }
 }
 dps_results: {
@@ -2354,7 +2386,7 @@ dps_results: {
  value: {
   dps: 677.30959
   tps: 446.32629
-  dtps: 4.07023
+  dtps: 4.51152
  }
 }
 dps_results: {
@@ -2362,7 +2394,7 @@ dps_results: {
  value: {
   dps: 680.82586
   tps: 449.05464
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2370,7 +2402,7 @@ dps_results: {
  value: {
   dps: 676.8114
   tps: 440.83807
-  dtps: 4.22235
+  dtps: 4.69568
  }
 }
 dps_results: {
@@ -2378,7 +2410,7 @@ dps_results: {
  value: {
   dps: 694.14908
   tps: 457.86397
-  dtps: 4.00019
+  dtps: 4.47355
  }
 }
 dps_results: {
@@ -2386,7 +2418,7 @@ dps_results: {
  value: {
   dps: 679.02183
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2394,7 +2426,7 @@ dps_results: {
  value: {
   dps: 672.23524
   tps: 442.97142
-  dtps: 4.47239
+  dtps: 4.98497
  }
 }
 dps_results: {
@@ -2402,7 +2434,7 @@ dps_results: {
  value: {
   dps: 565.96525
   tps: 364.54466
-  dtps: 3.98163
+  dtps: 4.42453
  }
 }
 dps_results: {
@@ -2410,7 +2442,7 @@ dps_results: {
  value: {
   dps: 637.86695
   tps: 411.3523
-  dtps: 4.3178
+  dtps: 4.81072
  }
 }
 dps_results: {
@@ -2418,7 +2450,7 @@ dps_results: {
  value: {
   dps: 721.12738
   tps: 474.27249
-  dtps: 3.76049
+  dtps: 4.25963
  }
 }
 dps_results: {
@@ -2426,7 +2458,7 @@ dps_results: {
  value: {
   dps: 680.99536
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2434,7 +2466,7 @@ dps_results: {
  value: {
   dps: 669.87117
   tps: 441.98737
-  dtps: 4.40547
+  dtps: 4.92207
  }
 }
 dps_results: {
@@ -2442,7 +2474,7 @@ dps_results: {
  value: {
   dps: 677.89192
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2450,7 +2482,7 @@ dps_results: {
  value: {
   dps: 664.86741
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2458,7 +2490,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2466,7 +2498,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2474,7 +2506,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2482,7 +2514,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2490,7 +2522,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2498,7 +2530,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2506,7 +2538,7 @@ dps_results: {
  value: {
   dps: 666.07146
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2514,7 +2546,7 @@ dps_results: {
  value: {
   dps: 680.49996
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2522,7 +2554,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2530,7 +2562,7 @@ dps_results: {
  value: {
   dps: 679.19715
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2538,7 +2570,7 @@ dps_results: {
  value: {
   dps: 688.35308
   tps: 451.9455
-  dtps: 4.17565
+  dtps: 4.6682
  }
 }
 dps_results: {
@@ -2546,7 +2578,7 @@ dps_results: {
  value: {
   dps: 680.8985
   tps: 445.86825
-  dtps: 4.24227
+  dtps: 4.72628
  }
 }
 dps_results: {
@@ -2554,7 +2586,7 @@ dps_results: {
  value: {
   dps: 661.51009
   tps: 431.23179
-  dtps: 4.05997
+  dtps: 4.50302
  }
 }
 dps_results: {
@@ -2562,7 +2594,7 @@ dps_results: {
  value: {
   dps: 689.4969
   tps: 452.87303
-  dtps: 4.17565
+  dtps: 4.6682
  }
 }
 dps_results: {
@@ -2570,15 +2602,15 @@ dps_results: {
  value: {
   dps: 681.4683
   tps: 447.24323
-  dtps: 4.00364
+  dtps: 4.44692
  }
 }
 dps_results: {
  key: "TestHunterPets-AllItems-TheElements"
  value: {
-  dps: 567.40966
-  tps: 364.90542
-  dtps: 1.26792
+  dps: 567.38524
+  tps: 364.88101
+  dtps: 1.40165
  }
 }
 dps_results: {
@@ -2586,7 +2618,7 @@ dps_results: {
  value: {
   dps: 620.49676
   tps: 405.95176
-  dtps: 4.10833
+  dtps: 4.6087
  }
 }
 dps_results: {
@@ -2594,7 +2626,7 @@ dps_results: {
  value: {
   dps: 688.35308
   tps: 451.9455
-  dtps: 4.17565
+  dtps: 4.6682
  }
 }
 dps_results: {
@@ -2602,7 +2634,7 @@ dps_results: {
  value: {
   dps: 676.46003
   tps: 442.672
-  dtps: 4.20912
+  dtps: 4.68945
  }
 }
 dps_results: {
@@ -2610,7 +2642,7 @@ dps_results: {
  value: {
   dps: 661.51009
   tps: 431.23179
-  dtps: 4.05997
+  dtps: 4.50302
  }
 }
 dps_results: {
@@ -2618,7 +2650,7 @@ dps_results: {
  value: {
   dps: 689.4969
   tps: 452.87303
-  dtps: 4.17565
+  dtps: 4.6682
  }
 }
 dps_results: {
@@ -2626,7 +2658,7 @@ dps_results: {
  value: {
   dps: 681.4683
   tps: 447.24323
-  dtps: 4.00364
+  dtps: 4.44692
  }
 }
 dps_results: {
@@ -2634,7 +2666,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2642,7 +2674,7 @@ dps_results: {
  value: {
   dps: 665.26196
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2650,7 +2682,7 @@ dps_results: {
  value: {
   dps: 680.83791
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2658,7 +2690,7 @@ dps_results: {
  value: {
   dps: 591.58021
   tps: 386.87572
-  dtps: 3.53739
+  dtps: 3.93125
  }
 }
 dps_results: {
@@ -2666,7 +2698,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2674,7 +2706,7 @@ dps_results: {
  value: {
   dps: 678.4367
   tps: 445.51262
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2682,7 +2714,7 @@ dps_results: {
  value: {
   dps: 675.36835
   tps: 443.91318
-  dtps: 3.97922
+  dtps: 4.42652
  }
 }
 dps_results: {
@@ -2690,7 +2722,7 @@ dps_results: {
  value: {
   dps: 663.57417
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2698,7 +2730,7 @@ dps_results: {
  value: {
   dps: 683.45284
   tps: 450.02555
-  dtps: 3.9529
+  dtps: 4.38883
  }
 }
 dps_results: {
@@ -2706,7 +2738,7 @@ dps_results: {
  value: {
   dps: 668.47587
   tps: 438.28623
-  dtps: 3.96936
+  dtps: 4.40782
  }
 }
 dps_results: {
@@ -2714,7 +2746,7 @@ dps_results: {
  value: {
   dps: 682.51156
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2722,7 +2754,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2730,7 +2762,7 @@ dps_results: {
  value: {
   dps: 677.55738
   tps: 441.15027
-  dtps: 3.95647
+  dtps: 4.39393
  }
 }
 dps_results: {
@@ -2738,7 +2770,7 @@ dps_results: {
  value: {
   dps: 693.22502
   tps: 453.05771
-  dtps: 4.22699
+  dtps: 4.71552
  }
 }
 dps_results: {
@@ -2746,7 +2778,7 @@ dps_results: {
  value: {
   dps: 671.14511
   tps: 443.71599
-  dtps: 4.46055
+  dtps: 4.98327
  }
 }
 dps_results: {
@@ -2754,7 +2786,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2762,7 +2794,7 @@ dps_results: {
  value: {
   dps: 673.10942
   tps: 444.75425
-  dtps: 4.45927
+  dtps: 4.98185
  }
 }
 dps_results: {
@@ -2770,7 +2802,7 @@ dps_results: {
  value: {
   dps: 677.13284
   tps: 446.86469
-  dtps: 4.14845
+  dtps: 4.6444
  }
 }
 dps_results: {
@@ -2778,7 +2810,7 @@ dps_results: {
  value: {
   dps: 559.31613
   tps: 358.12232
-  dtps: 1.11554
+  dtps: 1.17215
  }
 }
 dps_results: {
@@ -2786,7 +2818,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2794,7 +2826,7 @@ dps_results: {
  value: {
   dps: 666.96154
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2802,7 +2834,7 @@ dps_results: {
  value: {
   dps: 612.10981
   tps: 400.35282
-  dtps: 4.36124
+  dtps: 4.86767
  }
 }
 dps_results: {
@@ -2810,7 +2842,7 @@ dps_results: {
  value: {
   dps: 681.37737
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2818,7 +2850,7 @@ dps_results: {
  value: {
   dps: 650.98552
   tps: 433.94554
-  dtps: 4.21555
+  dtps: 4.70135
  }
 }
 dps_results: {
@@ -2826,7 +2858,7 @@ dps_results: {
  value: {
   dps: 683.44084
   tps: 451.23511
-  dtps: 4.11125
+  dtps: 4.56393
  }
 }
 dps_results: {
@@ -2834,7 +2866,7 @@ dps_results: {
  value: {
   dps: 684.8356
   tps: 449.44453
-  dtps: 4.22017
+  dtps: 4.71297
  }
 }
 dps_results: {
@@ -2842,7 +2874,7 @@ dps_results: {
  value: {
   dps: 684.75922
   tps: 450.89684
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2850,7 +2882,7 @@ dps_results: {
  value: {
   dps: 679.33624
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2858,7 +2890,7 @@ dps_results: {
  value: {
   dps: 562.41126
   tps: 360.93684
-  dtps: 1.3107
+  dtps: 1.42347
  }
 }
 dps_results: {
@@ -2866,7 +2898,7 @@ dps_results: {
  value: {
   dps: 701.98571
   tps: 462.3796
-  dtps: 4.36985
+  dtps: 4.87277
  }
 }
 dps_results: {
@@ -2874,7 +2906,7 @@ dps_results: {
  value: {
   dps: 664.43641
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2882,7 +2914,7 @@ dps_results: {
  value: {
   dps: 662.94399
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2890,7 +2922,7 @@ dps_results: {
  value: {
   dps: 678.23357
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2898,7 +2930,7 @@ dps_results: {
  value: {
   dps: 663.9595
   tps: 436.26978
-  dtps: 3.92743
+  dtps: 4.36588
  }
 }
 dps_results: {
@@ -2906,7 +2938,7 @@ dps_results: {
  value: {
   dps: 679.66341
   tps: 448.96625
-  dtps: 4.40507
+  dtps: 4.91017
  }
 }
 dps_results: {
@@ -2914,7 +2946,7 @@ dps_results: {
  value: {
   dps: 684.11838
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2922,7 +2954,7 @@ dps_results: {
  value: {
   dps: 677.88678
   tps: 446.31011
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -2930,7 +2962,7 @@ dps_results: {
  value: {
   dps: 690.57805
   tps: 457.92345
-  dtps: 3.88303
+  dtps: 4.34492
  }
 }
 dps_results: {
@@ -2938,7 +2970,7 @@ dps_results: {
  value: {
   dps: 677.08212
   tps: 444.42744
-  dtps: 4.37308
+  dtps: 4.87843
  }
 }
 dps_results: {
@@ -2946,7 +2978,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2954,7 +2986,7 @@ dps_results: {
  value: {
   dps: 683.45203
   tps: 449.99678
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2962,7 +2994,7 @@ dps_results: {
  value: {
   dps: 686.869
   tps: 453.41376
-  dtps: 3.9848
+  dtps: 4.42963
  }
 }
 dps_results: {
@@ -2970,7 +3002,7 @@ dps_results: {
  value: {
   dps: 693.5986
   tps: 459.50198
-  dtps: 4.16699
+  dtps: 4.66447
  }
 }
 dps_results: {
@@ -2978,7 +3010,7 @@ dps_results: {
  value: {
   dps: 1857.86121
   tps: 1645.48419
-  dtps: 5.69112
+  dtps: 6.41523
  }
 }
 dps_results: {
@@ -2986,7 +3018,7 @@ dps_results: {
  value: {
   dps: 692.42628
   tps: 455.60569
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -3022,7 +3054,7 @@ dps_results: {
  value: {
   dps: 1876.73761
   tps: 1648.23747
-  dtps: 5.53724
+  dtps: 6.20642
  }
 }
 dps_results: {
@@ -3030,7 +3062,7 @@ dps_results: {
  value: {
   dps: 700.52289
   tps: 459.27872
-  dtps: 4.44272
+  dtps: 4.9572
  }
 }
 dps_results: {
@@ -3066,7 +3098,7 @@ dps_results: {
  value: {
   dps: 1894.71823
   tps: 1645.26934
-  dtps: 5.99545
+  dtps: 6.71897
  }
 }
 dps_results: {
@@ -3074,7 +3106,7 @@ dps_results: {
  value: {
   dps: 731.16923
   tps: 457.94427
-  dtps: 4.27023
+  dtps: 4.77247
  }
 }
 dps_results: {
@@ -3110,7 +3142,7 @@ dps_results: {
  value: {
   dps: 1826.57689
   tps: 1648.37214
-  dtps: 5.28714
+  dtps: 5.96672
  }
 }
 dps_results: {
@@ -3118,7 +3150,7 @@ dps_results: {
  value: {
   dps: 662.22612
   tps: 456.73635
-  dtps: 3.92099
+  dtps: 4.38713
  }
 }
 dps_results: {
@@ -3154,7 +3186,7 @@ dps_results: {
  value: {
   dps: 1876.38496
   tps: 1641.15395
-  dtps: 5.66018
+  dtps: 6.3325
  }
 }
 dps_results: {
@@ -3162,7 +3194,7 @@ dps_results: {
  value: {
   dps: 718.67689
   tps: 458.44673
-  dtps: 4.0664
+  dtps: 4.53078
  }
 }
 dps_results: {
@@ -3198,7 +3230,7 @@ dps_results: {
  value: {
   dps: 1906.58798
   tps: 1650.07681
-  dtps: 4.87767
+  dtps: 5.48052
  }
 }
 dps_results: {
@@ -3206,7 +3238,7 @@ dps_results: {
  value: {
   dps: 746.11594
   tps: 461.79572
-  dtps: 4.29083
+  dtps: 4.79287
  }
 }
 dps_results: {
@@ -3242,7 +3274,7 @@ dps_results: {
  value: {
   dps: 1947.62846
   tps: 1645.28028
-  dtps: 5.40589
+  dtps: 6.04577
  }
 }
 dps_results: {
@@ -3250,7 +3282,7 @@ dps_results: {
  value: {
   dps: 729.94594
   tps: 455.70373
-  dtps: 4.03291
+  dtps: 4.5084
  }
 }
 dps_results: {
@@ -3286,7 +3318,7 @@ dps_results: {
  value: {
   dps: 1873.47255
   tps: 1647.4134
-  dtps: 5.90164
+  dtps: 6.62037
  }
 }
 dps_results: {
@@ -3294,7 +3326,7 @@ dps_results: {
  value: {
   dps: 707.5837
   tps: 457.94427
-  dtps: 4.27023
+  dtps: 4.77247
  }
 }
 dps_results: {
@@ -3330,7 +3362,7 @@ dps_results: {
  value: {
   dps: 1851.34425
   tps: 1646.83894
-  dtps: 5.35713
+  dtps: 5.93527
  }
 }
 dps_results: {
@@ -3338,7 +3370,7 @@ dps_results: {
  value: {
   dps: 680.80912
   tps: 455.60569
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -3374,7 +3406,7 @@ dps_results: {
  value: {
   dps: 1848.55836
   tps: 1648.89074
-  dtps: 5.61312
+  dtps: 6.26677
  }
 }
 dps_results: {
@@ -3382,7 +3414,7 @@ dps_results: {
  value: {
   dps: 681.52573
   tps: 454.70419
-  dtps: 4.21713
+  dtps: 4.72402
  }
 }
 dps_results: {
@@ -3418,7 +3450,7 @@ dps_results: {
  value: {
   dps: 1853.52291
   tps: 1648.05954
-  dtps: 4.87832
+  dtps: 5.4468
  }
 }
 dps_results: {
@@ -3426,7 +3458,7 @@ dps_results: {
  value: {
   dps: 684.12831
   tps: 455.60569
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -3462,7 +3494,7 @@ dps_results: {
  value: {
   dps: 1848.16647
   tps: 1648.54792
-  dtps: 5.53214
+  dtps: 6.1489
  }
 }
 dps_results: {
@@ -3470,7 +3502,7 @@ dps_results: {
  value: {
   dps: 680.80912
   tps: 455.60569
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -3506,7 +3538,7 @@ dps_results: {
  value: {
   dps: 1904.64208
   tps: 1645.20863
-  dtps: 5.99944
+  dtps: 6.72662
  }
 }
 dps_results: {
@@ -3514,7 +3546,7 @@ dps_results: {
  value: {
   dps: 737.86411
   tps: 459.27872
-  dtps: 4.44272
+  dtps: 4.9572
  }
 }
 dps_results: {
@@ -3550,7 +3582,7 @@ dps_results: {
  value: {
   dps: 1865.17434
   tps: 1643.26992
-  dtps: 5.93189
+  dtps: 6.6725
  }
 }
 dps_results: {
@@ -3558,7 +3590,7 @@ dps_results: {
  value: {
   dps: 706.36519
   tps: 460.83425
-  dtps: 4.22476
+  dtps: 4.71183
  }
 }
 dps_results: {
@@ -3594,7 +3626,7 @@ dps_results: {
  value: {
   dps: 1857.7741
   tps: 1645.0185
-  dtps: 5.51248
+  dtps: 6.13218
  }
 }
 dps_results: {
@@ -3602,7 +3634,7 @@ dps_results: {
  value: {
   dps: 692.51139
   tps: 456.09268
-  dtps: 3.96794
+  dtps: 4.4778
  }
 }
 dps_results: {
@@ -3638,7 +3670,7 @@ dps_results: {
  value: {
   dps: 1845.29552
   tps: 1650.75777
-  dtps: 4.88875
+  dtps: 5.4672
  }
 }
 dps_results: {
@@ -3646,7 +3678,7 @@ dps_results: {
  value: {
   dps: 679.25213
   tps: 457.06588
-  dtps: 4.25088
+  dtps: 4.74895
  }
 }
 dps_results: {
@@ -3682,7 +3714,7 @@ dps_results: {
  value: {
   dps: 1829.76707
   tps: 1645.48419
-  dtps: 5.69112
+  dtps: 6.41523
  }
 }
 dps_results: {
@@ -3690,7 +3722,7 @@ dps_results: {
  value: {
   dps: 664.21319
   tps: 455.60569
-  dtps: 3.99639
+  dtps: 4.43785
  }
 }
 dps_results: {
@@ -3726,7 +3758,7 @@ dps_results: {
  value: {
   dps: 1889.70564
   tps: 1645.79245
-  dtps: 6.00006
+  dtps: 6.71953
  }
 }
 dps_results: {
@@ -3734,7 +3766,7 @@ dps_results: {
  value: {
   dps: 729.76517
   tps: 458.39935
-  dtps: 4.28709
+  dtps: 4.76992
  }
 }
 dps_results: {
@@ -3770,7 +3802,7 @@ dps_results: {
  value: {
   dps: 1858.0048
   tps: 1650.15327
-  dtps: 5.1625
+  dtps: 5.78793
  }
 }
 dps_results: {
@@ -3778,7 +3810,7 @@ dps_results: {
  value: {
   dps: 690.06233
   tps: 456.0115
-  dtps: 4.3184
+  dtps: 4.81638
  }
 }
 dps_results: {
@@ -3814,6 +3846,6 @@ dps_results: {
  value: {
   dps: 657.99024
   tps: 456.15863
-  dtps: 4.36764
+  dtps: 4.85492
  }
 }

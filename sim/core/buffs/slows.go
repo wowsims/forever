@@ -32,12 +32,20 @@ func AtkSpeedReductionEffect(aura *core.Aura, speedMultiplier float64) *core.Exc
 	return slowEffect(aura, AtkSpeedReductionCategory, speedMultiplier, (*core.Unit).MultiplyAttackSpeed)
 }
 
-// The aura's slow in the category, where only the strongest applies.
+// The aura's slow in the category, where only the strongest applies. On an aura that stacks, multiplier is one stack's and
+// each stack lengthens the time by as much again.
 func slowEffect(aura *core.Aura, category string, multiplier float64, apply func(*core.Unit, *core.Simulation, float64)) *core.ExclusiveEffect {
-	return aura.NewExclusiveEffect(category, false, core.ExclusiveEffect{
-		// How far from 1 the applied factor is, which is the scale every member of the category bids on.
-		Priority: 1 - 1/multiplier,
-		OnGain:   func(ee *core.ExclusiveEffect, sim *core.Simulation) { apply(ee.Aura.Unit, sim, 1/multiplier) },
-		OnExpire: func(ee *core.ExclusiveEffect, sim *core.Simulation) { apply(ee.Aura.Unit, sim, multiplier) },
+	// How far from 1 the applied factor is, which is the scale every member of the category bids on.
+	bid := func(stacks int32) float64 { return 1 - 1/(1+(multiplier-1)*float64(stacks)) }
+	effect := aura.NewExclusiveEffect(category, false, core.ExclusiveEffect{
+		Priority: bid(core.TernaryInt32(aura.MaxStacks > 0, 0, 1)),
+		OnGain:   func(ee *core.ExclusiveEffect, sim *core.Simulation) { apply(ee.Aura.Unit, sim, 1-ee.Priority) },
+		OnExpire: func(ee *core.ExclusiveEffect, sim *core.Simulation) { apply(ee.Aura.Unit, sim, 1/(1-ee.Priority)) },
 	})
+	if aura.MaxStacks > 0 {
+		aura.ApplyOnStacksChange(func(_ *core.Aura, sim *core.Simulation, _ int32, stacks int32) {
+			effect.SetPriority(sim, bid(stacks))
+		})
+	}
+	return effect
 }

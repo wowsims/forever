@@ -101,6 +101,14 @@ func (paladin *Paladin) Initialize() {
 	paladin.registerMenuGroups()
 }
 
+// A buff the rotation aims at the enemy, as a Cast Spell with no target is, goes to the paladin.
+func (paladin *Paladin) allyTarget(target *core.Unit) *core.Unit {
+	if paladin.IsOpponent(target) {
+		return &paladin.Unit
+	}
+	return target
+}
+
 func (paladin *Paladin) Reset(_ *core.Simulation) {
 	paladin.currentSeal = nil
 	for _, echo := range paladin.echoes {

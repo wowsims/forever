@@ -351,6 +351,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 1100.04853
+  tps: 781.03445
+  hps: 49.66417
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-CadaverousGarb"
  value: {
   dps: 1004.54184
@@ -1455,6 +1463,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 1103.8493
+  tps: 783.73301
+  hps: 50.07083
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 1053.85549
@@ -1620,6 +1636,14 @@ dps_results: {
   dps: 1045.41475
   tps: 742.24447
   hps: 43.4625
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-MindCarver-18396"
+ value: {
+  dps: 1016.06074
+  tps: 721.40313
+  hps: 45.69917
  }
 }
 dps_results: {
@@ -1811,6 +1835,14 @@ dps_results: {
  value: {
   dps: 1042.81612
   tps: 710.78347
+  hps: 48.59667
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-RobesofInsight-940"
+ value: {
+  dps: 1042.81612
+  tps: 740.39945
   hps: 48.59667
  }
 }

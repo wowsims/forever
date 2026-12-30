@@ -24,16 +24,45 @@ func TestAverageResistIgnoresTargetLevel(t *testing.T) {
 	}{
 		{"no resistance", 0, false, 0, 0},
 		{"no resistance, tick", 0, true, 0, 0},
-		{"100 resistance", 100, false, 0, 100.0 / (100 + 499)},
-		{"100 resistance, tick", 100, true, 0, 100.0 / (100 + 499) / 10},
-		{"100 resistance, channel tick", 100, true, SpellFlagChanneled, 100.0 / (100 + 499) / 10},
-		{"100 resistance, tick with full resistance", 100, true, SpellFlagFullResistanceTicks, 100.0 / (100 + 499)},
-		{"100 resistance, channel tick with full resistance", 100, true, SpellFlagChanneled | SpellFlagFullResistanceTicks, 100.0 / (100 + 499)},
-		{"100 resistance, hit flagged for a tenth", 100, false, SpellFlagTenthResistance, 100.0 / (100 + 499) / 10},
+		{"100 resistance", 100, false, 0, 0.25},
+		{"300 resistance", 300, false, 0, 0.75},
+		{"500 resistance", 500, false, 0, 1},
+		{"100 resistance, tick", 100, true, 0, 0.25 / 10},
+		{"100 resistance, channel tick", 100, true, SpellFlagChanneled, 0.25 / 10},
+		{"100 resistance, tick with full resistance", 100, true, SpellFlagFullResistanceTicks, 0.25},
+		{"100 resistance, channel tick with full resistance", 100, true, SpellFlagChanneled | SpellFlagFullResistanceTicks, 0.25},
+		{"100 resistance, hit flagged for a tenth", 100, false, SpellFlagTenthResistance, 0.25 / 10},
 	} {
 		spell := &Spell{SpellSchool: SpellSchoolShadow, SchoolIndex: stats.SchoolIndexShadow, Flags: tc.flags}
 		if got := target(tc.resistance).averageResist(spell, attacker, tc.tick); math.Abs(got-tc.want) > 1e-12 {
 			t.Errorf("%s at +3: average resist %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// The caster's level divides the resistance left, whichever side casts.
+func TestAverageResistFollowsTheCastersLevel(t *testing.T) {
+	spell := &Spell{SpellSchool: SpellSchoolShadow, SchoolIndex: stats.SchoolIndexShadow}
+	for _, tc := range []struct {
+		casterLevel int32
+		want        float64
+	}{
+		{50, 0.36},
+		{60, 0.30},
+		{63, 0.75 * 120 / 315},
+	} {
+		for _, side := range []struct {
+			name           string
+			target, caster UnitType
+		}{
+			{"player", PlayerUnit, EnemyUnit},
+			{"mob", EnemyUnit, PlayerUnit},
+		} {
+			target := &Unit{Type: side.target, Level: 60}
+			target.stats[stats.ShadowResistance] = 120
+			if got := target.averageResist(spell, &Unit{Type: side.caster, Level: tc.casterLevel}, false); math.Abs(got-tc.want) > 1e-12 {
+				t.Errorf("a %s's average resist at 120 against a level %d caster = %v, want %v", side.name, tc.casterLevel, got, tc.want)
+			}
 		}
 	}
 }
@@ -49,10 +78,10 @@ func TestBinaryHitChanceFromSpellPiercing(t *testing.T) {
 		want       float64
 	}{
 		{"no piercing", 0.17, 0, 0, 0, 0.83},
-		{"100 resistance", 0.17, 0, 100, 0, 0.83 * (1 - 100.0/(100+499))},
+		{"100 resistance", 0.17, 0, 100, 0, 0.83 * (1 - 0.25)},
 		{"15 piercing, no resistance", 0.17, 15, 0, 0, 1 - (0.17 - 15.0/600)},
 		{"15 piercing, 10 resistance", 0.17, 15, 10, 0, 1 - (0.17 - 5.0/600)},
-		{"15 piercing, 25 resistance", 0.17, 15, 25, 0, 0.83 * (1 - 10.0/(10+499))},
+		{"15 piercing, 25 resistance", 0.17, 15, 25, 0, 0.83 * (1 - 0.025)},
 		{"150 piercing", 0.17, 150, 0, 0, 1},
 		{"15 piercing at a 6% base miss", 0.06, 15, 0, 0, 1 - (0.06 - 15.0/600)},
 		{"40 piercing at a 6% base miss", 0.06, 40, 0, 0, 1},
@@ -164,7 +193,7 @@ func TestSpellFlaggedNoSpellPiercingMeetsTheWholeResistance(t *testing.T) {
 	for _, resistance := range []float64{0, 100} {
 		defender := &Unit{Type: EnemyUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
 		defender.stats[stats.FireResistance] = resistance
-		if got, want := defender.averageResist(spell, attacker, false), resistance/(resistance+499); math.Abs(got-want) > 1e-12 {
+		if got, want := defender.averageResist(spell, attacker, false), 0.15*resistance/60; math.Abs(got-want) > 1e-12 {
 			t.Errorf("average resist with 15 piercing against %v resistance = %v, want %v", resistance, got, want)
 		}
 	}

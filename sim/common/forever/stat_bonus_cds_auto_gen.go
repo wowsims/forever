@@ -11,8 +11,6 @@ func RegisterAllOnUseCds() {
 	defer shared.Generated()()
 
 	//
-	// unsupported: 18820 deals no damage and heals no one (A_MOD_POWER_COST_SCHOOL)
-	// shared.NewSimpleStatActive(940) // Robes of Insight - https://www.wowhead.com/forever/spell=18820
 	// unsupported: 835 deals no damage and heals no one (A_MOD_STUN)
 	// shared.NewSimpleStatActive(1404) // Tidal Charm - https://www.wowhead.com/forever/spell=835
 	// unsupported: 1300364 deals no damage and heals no one (A_MOD_DETECTED_RANGE)
@@ -49,8 +47,6 @@ func RegisterAllOnUseCds() {
 	// on use: 17447 (A_PERIODIC_DAMAGE); not simulated: A_PERIODIC_ENERGIZE
 	// unsupported: the damage lands on implicit target 1, not an enemy
 	// shared.NewSpellDataDamageOnUse(11808) // Circle of Flame - https://www.wowhead.com/forever/spell=17447
-	// unsupported: 15646 deals no damage and heals no one (A_MOD_POWER_COST_SCHOOL)
-	// shared.NewSimpleStatActive(11832) // Burst of Knowledge - https://www.wowhead.com/forever/spell=15646
 	// unsupported: 1308917 deals no damage and heals no one (E_DISPEL_MECHANIC)
 	// shared.NewSimpleStatActive(13213) // Smolderweb's Eye - https://www.wowhead.com/forever/spell=1308917
 	// unsupported: 18400 deals no damage and heals no one (A_PERIODIC_TRIGGER_SPELL)
@@ -203,8 +199,12 @@ func RegisterAllOnUseCds() {
 	shared.NewSimpleStatActive(249470) // Molten Heart of the Mountain - https://www.wowhead.com/forever/spell=1249113
 
 	// Auras
+	// on use: 18820 (A_MOD_POWER_COST_SCHOOL)
+	shared.NewSpellDataAuraOnUse(940) // Robes of Insight - https://www.wowhead.com/forever/spell=18820
 	// on use: 1139 (A_MOD_MELEE_RANGED_HASTE_2); not simulated: A_MOD_DECREASE_SPEED
 	shared.NewSpellDataAuraOnUse(5079) // Cold Basilisk Eye - https://www.wowhead.com/forever/spell=1139
+	// on use: 15646 (A_MOD_POWER_COST_SCHOOL)
+	shared.NewSpellDataAuraOnUse(11832) // Burst of Knowledge - https://www.wowhead.com/forever/spell=15646
 	// on use: 17275 (A_DAMAGE_SHIELD, A_MOD_RESISTANCE)
 	shared.NewSpellDataAuraOnUse(13164) // Heart of the Scale - https://www.wowhead.com/forever/spell=17275
 	// on use: 1287840 (A_MOD_SPELL_HIT_CHANCE)
@@ -397,8 +397,6 @@ func RegisterAllOnUseCds() {
 	// https://www.wowhead.com/forever/spell=23277
 	// Not simulated: Insignia of the Alliance: "Immune Fear/Polymorph/Stun" (23276) - ignored aura type 77
 	// https://www.wowhead.com/forever/spell=23276
-	// Not simulated: Enamored Water Spirit: "Mana Spring Totem" (24854) - ignored effect type 28
-	// https://www.wowhead.com/forever/spell=24854
 	// Not simulated: Defender of the Timbermaw: "Defender of the Timbermaw" (26066) - ignored effect type 28
 	// https://www.wowhead.com/forever/spell=26066
 	// Not simulated: Vanquished Tentacle of C'Thun: "Tentacle Call" (26391) - ignored effect type 28

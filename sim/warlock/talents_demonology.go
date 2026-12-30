@@ -184,10 +184,7 @@ func (warlock *Warlock) applyDemonicSacrifice() {
 	}
 	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
 		pet := warlock.ActivePet
-		// Before the dismissal, so a summon's stun ending does not set the sacrificed demon's swings going again
-		pet.summonStun.Deactivate(sim)
-		pet.Disable(sim)
-		warlock.ActivePet = nil
+		warlock.dismissDemon(sim)
 
 		warlock.DemonicSacrificeAuras[warlock.sacrificedDemon].Deactivate(sim)
 		warlock.sacrificedDemon = pet.summon
