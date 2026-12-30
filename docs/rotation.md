@@ -48,6 +48,10 @@ A Sequence, Strict Sequence or Strict Multidot step queued by the pick lets a ma
 of it in the same way. If a Strict Sequence's next step is a ready major cooldown or a spell off the GCD,
 the sequence keeps control through the pick. It casts that step in the cast-end pass.
 
+A step of a Strict Sequence that casts nothing itself, such as a walk, goes at once, even while the GCD runs. A group
+step runs one action, the first that is ready. With a spell on the GCD above a spell off it, the group runs the second
+while the GCD runs, and the sequence goes on without the first.
+
 A Strict Sequence ranks against the pick by its line in the priority list:
 
 - Until the pick goes off, a Strict Sequence on the pick's line or below it is not ready. A pick due at the cast end

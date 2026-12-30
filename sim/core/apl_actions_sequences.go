@@ -264,13 +264,19 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 			castReady = cast.spell.CanCast(sim, cast.target.Get())
 		case *APLActionChannelSpell:
 			castReady = cast.spell.CanCast(sim, cast.target.Get())
+		case *APLActionMultidot:
+			castReady = cast.spell.CanCast(sim, cast.nextTarget)
+		case *APLActionMultishield:
+			castReady = cast.spell.CanCast(sim, cast.nextTarget)
 		case *APLActionWait, *APLActionWaitUntil, *APLActionItemSwap, *APLActionMove, *APLActionMoveDuration,
 			*APLActionChangeTarget, *APLActionStartAttack, *APLActionPetAttack, *APLActionCancelAura,
 			*APLActionActivateAura, *APLActionActivateAuraWithStacks, *APLActionActivateAllStatBuffProcAuras,
 			*APLActionTriggerICD, *APLActionResetSequence, *APLActionStrictSequence, *APLActionStrictMultidot:
-			// Casts nothing itself, so it goes at once, whatever the GCD. If the step's group has queued a cast
-			// before, the sequence moves on with that cast.
-			castReady = !action.unit.stepCastQueued()
+			castReady = true // Casts nothing itself, so it goes at once, whatever the GCD.
+		}
+		if castReady && step != nextAction && action.castQueued(sim) {
+			// The step's group has queued its cast and has another action ready by now. It runs only one.
+			return action.advanceOnQueuedCast(sim)
 		}
 		if action.curIdx > 0 && action.gate != nil {
 			// A queued cast fires without the gate read again, so a gated cast waits until it can go out.
@@ -294,17 +300,8 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 		action.unit.SetRotationTimer(sim, action.unit.QueuedSpell.queueAction.NextActionAt+time.Duration(1))
 		return nil
 	} else if !action.unit.CanQueueSpell(sim) && action.unit.QueuedSpell.line < 0 {
-		// The spell was already queued at this timestep. Modify it to advance the sequence when it executes.
-		queueAction := action.unit.QueuedSpell.queueAction
-		action.hookQueueAction(queueAction)
-		if !action.unit.QueuedSpell.afterHardcast {
-			action.unit.SetRotationTimer(sim, queueAction.NextActionAt+time.Duration(1))
-		} else if !action.unit.hardcastRuns(sim) {
-			// The cast-end pass, after the pick at this instant queued the step and the hardcast landed.
-			return action.cooldownAheadOfStep(sim)
-		}
-
-		return nil
+		// The spell was already queued at this timestep.
+		return action.advanceOnQueuedCast(sim)
 	} else if action.hookedQueueAction != nil && action.unit.spellQueuedAfterHardcast() {
 		return action.cooldownAheadOfStep(sim)
 	} else if spell := nextAction.spell; spell != nil && spell.IsReady(sim) && spell.waitsForCastEnd(sim) {
@@ -319,6 +316,26 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 		// Return nil to wait for the GCD to become ready.
 		return nil
 	}
+}
+
+// Whether a cast the step queued, at this look or an earlier one that hooked it, has yet to go off.
+func (action *APLActionStrictSequence) castQueued(sim *Simulation) bool {
+	queued := action.unit.QueuedSpell
+	return queued != nil && queued.line < 0 && !queued.queueAction.IsConsumed() &&
+		(!action.unit.CanQueueSpell(sim) || action.hookedQueueAction == queued.queueAction)
+}
+
+// Moves the sequence on when the cast its step queued goes off. The rotation looks again after it.
+func (action *APLActionStrictSequence) advanceOnQueuedCast(sim *Simulation) *APLAction {
+	queueAction := action.unit.QueuedSpell.queueAction
+	action.hookQueueAction(queueAction)
+	if !action.unit.QueuedSpell.afterHardcast {
+		action.unit.SetRotationTimer(sim, queueAction.NextActionAt+time.Duration(1))
+	} else if !action.unit.hardcastRuns(sim) {
+		// The cast-end pass, after the pick at this instant queued the step and the hardcast landed.
+		return action.cooldownAheadOfStep(sim)
+	}
+	return nil
 }
 
 // A step queued at the pick, after the hardcast, goes off in the cast-end pass. A major cooldown, the

@@ -162,12 +162,6 @@ func (unit *Unit) spellQueuedAfterHardcast() bool {
 	return qs != nil && qs.afterHardcast && !qs.queueAction.IsConsumed()
 }
 
-// Whether a spell a sequence's step queued has yet to go off.
-func (unit *Unit) stepCastQueued() bool {
-	qs := unit.QueuedSpell
-	return qs != nil && qs.line < 0 && !qs.queueAction.IsConsumed()
-}
-
 // Whether the spell queued after a hardcast that has ended has yet to go off.
 func (unit *Unit) pickPending(sim *Simulation) bool {
 	return unit.spellQueuedAfterHardcast() && unit.Hardcast.Expires <= sim.CurrentTime
