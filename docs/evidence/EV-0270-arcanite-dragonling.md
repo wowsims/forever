@@ -1,13 +1,13 @@
 # EV-0270: Arcanite Dragonling's Arcanite Dragonling (12473)
 
 - Claim: Arcanite Dragonling's 19804 puts up one Arcanite Dragonling for 60 s at its owner's level with 700 health at
-  level 60 and the creature armor for that level. It swings every 2.0 s for 115 before armor, and a hardcast restarts the
-  swing at the cast end. It casts Flame Buffet 9658 at its target 6 to 24 s after the summon and then 7 to 20 s after
-  each cast end, a fire hit of the spell's amount that then adds a stack of its debuff; each stack, up to 5, adds 80 to
-  the fire damage the target takes from every caster, at each hit's spell coefficient, and stays for the spell's 45 s
-  after the dragonling is gone. It casts Flame Breath 8873 about once a minute, a fire hit of 305 on the enemies in its
-  cone, which takes Flame Buffet's stacks like any fire hit. An orc owner's Command adds nothing to its
-  damage, nor to an orc hunter's hawks or an orc's Battle Chicken.
+  level 60 and the creature armor for that level. It swings every 2.0 s for 115 before armor, and a hardcast restarts
+  the swing at the cast end. It casts Flame Buffet 9658 at its target 6 to 24 s after the summon and then 7 to 20 s
+  after each cast end, a fire hit of the spell's amount that then adds a stack of its debuff; each stack, up to 5, adds
+  80 to the fire damage the target takes from every caster, at each hit's spell coefficient, and stays for the spell's
+  45 s after the dragonling is gone. The dragonlings of two owners stack one debuff on a target. It casts Flame Breath
+  8873 about once a minute, a fire hit of 305 on the enemies in its cone, which takes Flame Buffet's stacks like any
+  fire hit. An orc owner's Command adds nothing to its damage, nor to an orc hunter's hawks or an orc's Battle Chicken.
 - Sources: the player's two summons: the combat log `WoWCombatLog-120526_204250.txt` of a level 60 warlock, uploaded
   as report QmMAKFgwzL7DPtVc fight 1 (Servant of Razelikh, level 57, held at 1 health), and report kDPWzdgwA7RfjxQy
   fights 2 and 3 (Darkmaster Gandling, Scholomance), the same warlock 78 minutes later in a longer log of which fight 1
@@ -44,7 +44,8 @@
   y1pZvGw2HKBcfRTQ ydbTrYDQv8kNnwmX ytQfcY1BkxdrAbF8 ywgZmRfrvYBT2MA9 zY7HNRDbc8ACwLp6
 - Game build: the player's summons 1.60.1.71309, hotfix push not recorded; Rezznik's reports 1.60.1.70959 to
   1.60.1.71309 by the report dates (70959 was listed from 2026-11-17 15:19 UTC in the US and 2026-11-18 02:04 UTC in the
-  EU), hotfixes not recorded; the hunter reports as §Command and the hunter's hawks states
+  EU), hotfixes not recorded; the raid reports as §Flame Buffet's debuff in raids states; the hunter reports as §Command
+  and the hunter's hawks states
 - Date: the player's summons 2026-12-06 01:42 to 03:01 UTC (the local log's 2026-12-05 20:42:50 local time); Rezznik's
   reports 2026-11-18 to 2026-12-06; the hunter reports 2026-12-04 19:01 to 2026-12-06 09:19 UTC
 - Pull request: #1432
@@ -82,6 +83,65 @@ so it is a fit from thin data.
 The warlock is an orc (he casts Blood Fury in the second summon's fight). His dragonling's amounts are Rezznik's or
 lower, never 5% above: Command reaches no guardian. Its rows 20575 and 20576 add their 5 to Tamed Pet Passive, which a
 hunter's pet and a warlock's demon carry. The sim leaves every guardian out of it.
+
+## Flame Buffet's debuff in raids
+
+- Sources: Warcraft Logs, 45 raid fights with a player's dragonling from 34 reports. They come from 54 reports read: all 9
+  indexed reports with two owners, and the newest 15 with one owner from each of the three raids. Report and fight:
+  1MCPDVByc2pLzFjm fight 38; 1P6bBgwRhWdXYVtn fight 45; 1zYkFPf7KxDB8ZRm fights 4, 48 and 61; 2JmAybwVZhrQLdX3 fights 5
+  and 25; 3RNmXGa46n8C9Vfp fight 6; 4N8qvWnxBD19XYyZ fight 23; 8DMcFbtL3WVYxHKJ fight 7; 9qxY6t7TKkDnFPc2 fight 55;
+  ATw7Q6VzWxN1pDrK fights 4 and 8; CTaXwYnVx3qycPbv fight 30; DfhQ7R4L2vpdcw1J fight 12; JQj6ZfB9rtDnWVya fights 7 and
+  43; KytzaAPWh3wVmjLG fights 7 and 36; M6YyGcrZh3pQA7RX fight 26; N349AmtbTpYxCJ71 fight 7; WGB8jTV91FYfaCq2 fight 17;
+  WHnta2MPpFjTG89r fight 1; a3YmkwL1GbRQqJHB fight 1; agfAY36wRT2CGBLJ fights 10 and 50; dD8RG24TFrW1MZKN fight 1;
+  dH27XVZbxMLKWDzh fight 8; jBX6G9Lhw1cKVnQF fight 38; jYPZw4MG1Fz69xyb fight 37; mA9g4cYavZX8tbNV fights 1, 32 and 67;
+  mB4wzY1QJjrgb6hn fight 8; nJyFfHr17GZt3TDA fight 5; nQWrgJ2yX4kd31AR fight 11; qKVzaY86jRNgfH4T fights 1 and 38;
+  rYAtwFcDdb48vV2Q fight 6; trvBYX3PManm6W9h fight 7; wGYAKv6ZdjTBnb1N fight 3; wkg2nZvTNpz8cBxJ fights 27 and 65;
+  yNzvHQpAkD8qmjV2 fight 1; yY2rkd4cvDtBHnMV fight 5
+- Game build: 1.60.1.71619 by report start. The reports are other players', so the hotfix each player ran is not recorded
+- Date: 2026-12-27 19:02 to 2026-12-30 03:34 UTC, by the first Flame Buffet of the first and the last fight
+
+Take every fire hit and dot tick on the target that carries the debuff, in the fight that holds it. Sort the casters into
+the dragonling's owner, the owner's pets, other players, and other players' pets and totems. Keep a hit if all of these
+hold:
+
+- It is no crit, and nothing of it was resisted, absorbed or blocked.
+- The target carries no Fire Vulnerability 22959, which raises only the hits of the mage who applied it.
+
+Divide the amount by 1.10 under Curse of the Elements, then subtract the amount before the target's modifiers. The rest
+is the debuff's share. A hit fits if its share is within 2, plus 0.5 a stack, of 80 a stack times the spell's
+coefficient. Count one kill once: the same owner and target within 2 minutes is a second upload.
+
+| Caster                      | Hits with a stack up | Fit         | Hits with no stack | Fit         |
+| --------------------------- | -------------------- | ----------- | ------------------ | ----------- |
+| Other players               | 1,181                | 1,019 (86%) | 2,020              | 1,779 (88%) |
+| Other players' pets, totems | 624                  | 585 (94%)   | 775                | 709 (91%)   |
+
+The debuff's median share of the hits of other players, their pets and totems, with the number of hits.
+With no stack up, the medians read 0.1 to 1.0:
+
+| Spell             | Coefficient | 80 times it | 1 stack   | 2 stacks   | 3 stacks   |
+| ----------------- | ----------- | ----------- | --------- | ---------- | ---------- |
+| Pyroblast         | 1.0         | 80.0        | 80.9 (14) | 161.1 (12) | 241.0 (18) |
+| Firebolt          | 0.571       | 45.7        | 46.2 (49) | 92.0 (16)  | 137.6 (21) |
+| Fire Blast        | 0.429       | 34.3        | 35.1 (44) | 69.5 (21)  | 103.9 (37) |
+| Searing Pain      | 0.429       | 34.3        | 34.8 (49) | 69.1 (5)   | 103.2 (12) |
+| Flame Shock, hit  | 0.214       | 17.1        | 17.5 (29) | 34.9 (21)  | 51.7 (12)  |
+| Fire Nova         | 0.143       | 11.4        | 11.7 (55) | 23.3 (33)  | 34.8 (37)  |
+| Immolate, tick    | 0.13        | 10.4        | 10.9 (54) | 21.3 (9)   | 31.3 (13)  |
+| Flame Shock, tick | 0.1         | 8.0         | 8.5 (166) | 16.5 (163) | 24.5 (92)  |
+| Magma Totem       | 0.033       | 2.6         | 3.0 (182) | 6.0 (135)  | 8.5 (172)  |
+
+- Every caster gains: the fitting hits of other players come from 75 casters in 30 fights.
+- Hits that do not fit: with a stack up, 125 of 201 read 1.10 or 1.20 times the expected amount. With no stack up, 191 of
+  307 do. So another modifier explains them, mostly on Pyroblast and Fire Blast.
+- Spells with no coefficient gain nothing. The median share is 0.0 for Flame Lash (427 hits), Dragonbreath Chili (86) and
+  Fiery Weapon (41), 0.2 for Goblin Sapper Charge (18) and 0.5 for Explosive Trap (115).
+- Two dragonlings on one target stack one debuff, in both fights that show it: dH27XVZbxMLKWDzh fight 8 and
+  9qxY6t7TKkDnFPc2 fight 55. A hit from either dragonling adds a stack, and it is priced on the stacks of both.
+- Two dragonlings reach 5 stacks 32.4 s and 43.8 s after the first stack. The debuff ends 45.0 s after the last one,
+  whichever dragonling added it.
+- Every event of a shared debuff names the dragonling that landed first as its source. Take the hitter from the damage
+  event.
 
 ## Command and the hunter's hawks
 
@@ -187,8 +247,8 @@ amounts rise by 1.2 with the creature damage change of 2026-12-01 about 22:00 UT
     - Flame Breath: 17 of 26.
 - One owner level: the spell amounts are the same on the player's level 60 dragonling and on Rezznik's. So whether they
   follow the owner's level or a fixed 60 is not measured.
-- Whether two owners' dragonlings on one target share one debuff and its 5 stacks is not measured. The sim gives them
-  one, the smaller bonus.
+- No Flame Buffet in the raid reports landed on a target already at 5 stacks. So whether a hit at the cap restarts the
+  45 s is not measured.
 - The dragonling's swing crits 4 times in the player's 51 swings. A guardian in the sim carries no crit chance.
 - Nothing in the sim damages a guardian, so the dragonling stays up its 60 s.
 - Demonic Brand reads 8.4 a stack on the first summon (8.0 to 8.8 at 95%) and 8.0 on the second. The sim's Imp gains
