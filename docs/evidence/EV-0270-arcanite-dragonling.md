@@ -99,6 +99,7 @@ hunter's pet and a warlock's demon carry. The sim leaves every guardian out of i
   yNzvHQpAkD8qmjV2 fight 1; yY2rkd4cvDtBHnMV fight 5
 - Game build: 1.60.1.71619 by report start. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-12-27 19:02 to 2026-12-30 03:34 UTC, by the first Flame Buffet of the first and the last fight
+- Pull request: #1870
 
 Take every fire hit and dot tick on the target that carries the debuff, in the fight that holds it. Sort the casters into
 the dragonling's owner, the owner's pets, other players, and other players' pets and totems. Keep a hit if all of these
@@ -109,7 +110,8 @@ hold:
 
 Divide the amount by 1.10 under Curse of the Elements, then subtract the amount before the target's modifiers. The rest
 is the debuff's share. A hit fits if its share is within 2, plus 0.5 a stack, of 80 a stack times the spell's
-coefficient. Count one kill once: the same owner and target within 2 minutes is a second upload.
+coefficient. Count one kill once: the same owner and target within 2 minutes, or with the same time between casts, is a
+second upload.
 
 | Caster                      | Hits with a stack up | Fit         | Hits with no stack | Fit         |
 | --------------------------- | -------------------- | ----------- | ------------------ | ----------- |
@@ -133,7 +135,7 @@ With no stack up, the medians read 0.1 to 1.0:
 
 - Every caster gains: the fitting hits of other players come from 75 casters in 30 fights.
 - Hits that do not fit: with a stack up, 125 of 201 read 1.10 or 1.20 times the expected amount. With no stack up, 191 of
-  307 do. So another modifier explains them, mostly on Pyroblast and Fire Blast.
+  307 do, mostly Pyroblast and Fire Blast either way. So that factor is another modifier's.
 - Spells with no coefficient gain nothing. The median share is 0.0 for Flame Lash (427 hits), Dragonbreath Chili (86) and
   Fiery Weapon (41), 0.2 for Goblin Sapper Charge (18) and 0.5 for Explosive Trap (115).
 - Two dragonlings on one target stack one debuff, in both fights that show it: dH27XVZbxMLKWDzh fight 8 and
