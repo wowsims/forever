@@ -1009,6 +1009,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 889.40513
+  tps: 820.72476
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 871.12983
@@ -1139,6 +1146,13 @@ dps_results: {
  value: {
   dps: 883.56889
   tps: 815.65367
+ }
+}
+dps_results: {
+ key: "TestFrost-AllItems-MindCarver-18396"
+ value: {
+  dps: 865.25455
+  tps: 799.31021
  }
 }
 dps_results: {

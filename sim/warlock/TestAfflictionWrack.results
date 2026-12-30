@@ -1261,6 +1261,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 1132.63922
+  tps: 924.39177
+  dtps: 8.93314
+  hps: 89.59829
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 1123.30656
@@ -1420,6 +1429,15 @@ dps_results: {
   tps: 918.54701
   dtps: 8.75297
   hps: 89.29033
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-MindCarver-18396"
+ value: {
+  dps: 1047.47738
+  tps: 856.11129
+  dtps: 8.70684
+  hps: 85.37639
  }
 }
 dps_results: {

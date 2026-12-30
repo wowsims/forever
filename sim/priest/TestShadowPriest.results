@@ -1252,6 +1252,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 1022.79331
+  tps: 755.44841
+  dtps: 5.58448
+  hps: 119.98299
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 1003.53956

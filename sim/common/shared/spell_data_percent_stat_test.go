@@ -66,7 +66,10 @@ func newTestCasterSimAgainst(equipped, swapped []*proto.ItemSpec, targetCount in
 	for i := range targets {
 		targets[i] = &proto.Target{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}
 	}
+	return newTestCasterSimOn(equipped, swapped, targets, playerOpts...)
+}
 
+func newTestCasterSimOn(equipped, swapped []*proto.ItemSpec, targets []*proto.Target, playerOpts ...func(*proto.Player)) *core.Simulation {
 	player := &proto.Player{
 		Name:      "Caster",
 		Class:     proto.Class_ClassShaman,

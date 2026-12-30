@@ -1828,6 +1828,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 570.62907
+  tps: 1921.28631
+  dtps: 353.80488
+  hps: 46.95403
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 551.76878
@@ -2041,6 +2050,15 @@ dps_results: {
   tps: 1900.20982
   dtps: 393.0615
   hps: 48.12605
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-MindCarver-18396"
+ value: {
+  dps: 531.30675
+  tps: 1846.86283
+  dtps: 349.04452
+  hps: 47.65236
  }
 }
 dps_results: {

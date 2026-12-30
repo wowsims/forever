@@ -336,6 +336,21 @@ func init() {
 		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 269741}, furbolgs)
 	}
 
+	// Left Tusk of Umbrinoth
+	// https://www.wowhead.com/forever/item=278990/left-tusk-of-umbrinoth
+	//
+	// Harmful spell casts against Demons have a chance to deal 368 to 416 Shadowflame damage.
+	//
+	// The game files' trigger hears a landing on any target, so the creature type is the tooltip's.
+	// Observed PPM and the landings that roll it in EV-0348.
+	shared.ProcTriggerExtras[278990] = func(character *core.Character, trigger *core.ProcTrigger) {
+		harmfulCastTimePPM(spelldata.MustFind(1309320))(character, trigger)
+		shared.OnlyAgainst(demons)(character, trigger)
+	}
+	shared.DamageProcExtras[278990] = func(character *core.Character, config *core.SpellConfig) {
+		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 278990}, demons)
+	}
+
 	// Right Tusk of Umbrinoth
 	// https://www.wowhead.com/forever/item=280573/right-tusk-of-umbrinoth
 	//

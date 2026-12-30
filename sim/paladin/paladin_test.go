@@ -474,6 +474,57 @@ func TestConsecrationCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	}
 }
 
+// A Judgement rolls Left Tusk of Umbrinoth 278990 once, and the seal's judgement never does (EV-0094).
+func TestJudgementRollsLeftTuskOfUmbrinothOnceUnderEachSeal(t *testing.T) {
+	const casts = 1000
+	chance := core.CastTimePPMChance(float64(spelldata.MustFind(1309320).RPPM), 0)
+	mean, deviation := chance*casts, math.Sqrt(chance*(1-chance)*casts)
+	for _, c := range []struct {
+		name   string
+		seal   *spelldata.Spell
+		misses int64 // The seal's judgement that misses, 0 where it lands.
+		swift  bool
+	}{
+		{"Fury", paladin.SealOfFuryRankMap.Highest(), 0, false},
+		{"Righteousness", paladin.SealOfRighteousnessRankMap.Highest(), 0, false},
+		{"Righteousness, by a Swift Judgement", paladin.SealOfRighteousnessRankMap.Highest(), 0, true},
+		{"Righteousness, whose judgement misses", paladin.SealOfRighteousnessRankMap.Highest(), paladin.SpellMaskJudgementOfRighteousness, false},
+		{"Command", paladin.SealOfCommandRankMap.Highest(), 0, false},
+		{"Wisdom", paladin.SealOfWisdomRankMap.Highest(), 0, false},
+		{"The Crusader", paladin.SealOfTheCrusaderRankMap.Highest(), 0, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			encounter := core.MakeSingleTargetEncounter(0)
+			encounter.Duration = casts
+			encounter.Targets[0].MobType = proto.MobType_MobTypeDemon
+			talents := retributionTalents
+			if c.swift {
+				talents = "-0000000001"
+			}
+			sim, pal, target := paladinTalented(t, talents, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotTrinket1: 278990}, encounter, proto.Race_RaceHuman, &proto.Debuffs{})
+			judgement := pal.Judgement
+			if c.swift {
+				judgement = pal.GetSpell(core.ActionID{SpellID: 1310994})
+			}
+			damage := pal.GetSpell(core.ActionID{SpellID: 1309321})
+			seal := pal.GetSpell(core.ActionID{SpellID: c.seal.ID})
+			for _, spell := range pal.Spellbook {
+				if spell.Matches(c.misses) {
+					pal.AttackTables[target.UnitIndex].Hand(spell).BaseMissChance = 2
+				}
+			}
+			for range casts {
+				seal.SkipCastAndApplyEffects(sim, target)
+				judgement.SkipCastAndApplyEffects(sim, target)
+				core.StepFor(t, sim, spelldata.MustFind(1309320).ICD()+core.SpellBatchWindow)
+			}
+			if got := float64(damage.SpellMetrics[target.UnitIndex].Casts); math.Abs(got-mean) > 4*deviation {
+				t.Errorf("%d Judgements cast 1309321 %v times, want about %.0f", casts, got, mean)
+			}
+		})
+	}
+}
+
 // Landing procs in EV-0115.
 func TestConsecrationCastSetsOffNoTouchOfTheGrave(t *testing.T) {
 	const casts = 100

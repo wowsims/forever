@@ -928,6 +928,13 @@ var Spells = []Override{
 		Source:  "observed",
 	},
 	{
+		SpellID: 1309320,
+		Field:   PPM,
+		Value:   2.15, // TODO: Count more wearers, and tell the rate from a flat chance per landing.
+		Reason:  "Left Tusk of Umbrinoth: 2.15 procs per minute on the cast time of harmful spells landing on Demons, a log fit not yet validated (EV-0348); the game files state none",
+		Source:  "observed",
+	},
+	{
 		SpellID: 1309322,
 		Field:   PPM,
 		Value:   1.75, // TODO: Count more wearers, on weapons of other speeds.
@@ -1073,6 +1080,13 @@ var Spells = []Override{
 		Value:   2.05,
 		Reason:  "Galgann's Firehammer: 2.05 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'",
 		Source:  "EV-0321",
+	},
+	{
+		SpellID: 1302341,
+		Field:   PPM,
+		Value:   3.1,
+		Reason:  "Mind Carver: 3.1 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on landing a damaging spell'",
+		Source:  "EV-0351",
 	},
 	{
 		SpellID: 1297085,

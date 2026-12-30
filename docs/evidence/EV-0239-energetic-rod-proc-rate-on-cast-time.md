@@ -37,10 +37,10 @@ Scripts and inputs are in `forever-energetic-rod-1130`. `rod3d.py` counts the ro
 §Count of the 2026-12-01 to 2026-12-19 reports gives the rate. The paladin reads below and §Per spell come from this
 file's first count.
 
-Leave paladins out of the fit. Hammer of Justice and Judgement of Fury read as the other classes do:
+Leave paladins out of the fit. Hammer of Justice and a Judgement under Seal of Fury read as the other classes do:
 
 - Hammer of Justice: 1.95.
-- Judgement of Fury: 5.3 % a landing, 2.1 a minute on the 1.5 s floor.
+- Judgement under Seal of Fury: 5.3 % a landing, 2.1 a minute on the 1.5 s floor.
 
 Exorcism and Holy Wrath read apart (§Per spell), and Holy Strike, most of
 their landings, almost never rolls it.
@@ -74,8 +74,8 @@ Take cast time as the median measured from each cast's start. An instant or a ch
 
 Mind Flay, Insect Swarm, Shadow Word: Pain and Vampiric Embrace roll on the landing that applies them, which deals no
 damage. Chain Lightning and Holy Nova roll once for each target. Several procs land in one millisecond on a spell that
-hits several targets, so the proc has no ICD. The paladins' Judgement of Fury rolls it at 5.3 % a landing (374 of
-7,068).
+hits several targets, so the proc has no ICD. A Judgement under Seal of Fury rolls it at 5.3 % a landing (374 of
+7,068), and one under another seal rolls it too (EV-0094).
 
 Open: Earth Shock and Flame Shock read 9.0 % as instants, and Exorcism 2.66 a minute. Devouring Plague, Mind Blast,
 Holy Wrath and Faerie Fire read low. None of them is explained.

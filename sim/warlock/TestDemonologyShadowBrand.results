@@ -1130,6 +1130,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 1188.41412
+  tps: 991.10989
+  dtps: 10.73139
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 1170.45064
@@ -1271,6 +1279,14 @@ dps_results: {
   dps: 1177.86101
   tps: 983.07364
   dtps: 10.4662
+ }
+}
+dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-MindCarver-18396"
+ value: {
+  dps: 1092.95007
+  tps: 911.53849
+  dtps: 10.22979
  }
 }
 dps_results: {

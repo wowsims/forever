@@ -1009,6 +1009,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 921.14715
+  tps: 950.75017
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 904.79414
@@ -1139,6 +1146,13 @@ dps_results: {
  value: {
   dps: 907.11681
   tps: 936.63275
+ }
+}
+dps_results: {
+ key: "TestFFB-AllItems-MindCarver-18396"
+ value: {
+  dps: 899.41314
+  tps: 928.66186
  }
 }
 dps_results: {
