@@ -1149,6 +1149,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-MindCarver-18396"
+ value: {
+  dps: 865.25455
+  tps: 799.31021
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-MindQuickeningGem-19339"
  value: {
   dps: 905.91316

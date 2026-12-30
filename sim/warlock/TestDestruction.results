@@ -1274,6 +1274,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDestruction-AllItems-MindCarver-18396"
+ value: {
+  dps: 1008.56515
+  tps: 808.11485
+  dtps: 10.01307
+ }
+}
+dps_results: {
  key: "TestDestruction-AllItems-MindtapTalisman-18371"
  value: {
   dps: 1104.00689

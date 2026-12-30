@@ -459,6 +459,19 @@ func init() {
 			{ItemID: 275630, ItemName: "Depleted Eye of Influence"},
 		})
 
+	// Mind Carver
+	// https://www.wowhead.com/forever/item=18396/mind-carver
+	//
+	// Chance on landing a damaging spell to assault the target's mind, increasing the casting time of all spells by 10%
+	// for 30s. Stacks up to 5 times.
+	//
+	// PPM measurement in EV-0351.
+	shared.NewSpellDataDebuffProc(shared.SpellDataProc{TriggerSpellID: 1302341, BuffSpellID: 1302342,
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1302341))},
+		[]shared.ItemVariant{
+			{ItemID: 18396, ItemName: "Mind Carver"},
+		})
+
 	// Spire of Hakkar
 	// https://www.wowhead.com/forever/item=10844/spire-of-hakkar
 	//

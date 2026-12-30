@@ -8,23 +8,22 @@ import (
 
 // The positions, counted from 1 the way EffectN counts, of the effects that slow the enemy the spell
 // lands on: a speed aura of a negative value on an enemy target that changes its attack or cast speed,
-// as Frostguard's Chilled 16927 states. A row that stacks answers none, since an exclusive slow cannot
-// follow stacks.
+// as Frostguard's Chilled 16927 states.
 func (s *Spell) SlowEffects() []int32 {
-	return s.enemyEffects(s.slows)
+	return s.enemyEffects(slows)
 }
 
 // The positions of the slows and stat changes the spell puts on the enemy it lands on, in order.
 func (s *Spell) DebuffEffects() []int32 {
-	return s.enemyEffects(func(e *Effect) bool { return s.slows(e) || debuffsAStat(e) })
+	return s.enemyEffects(func(e *Effect) bool { return slows(e) || debuffsAStat(e) })
 }
 
 func (s *Spell) enemyEffects(matches func(*Effect) bool) []int32 {
 	return slices.DeleteFunc(EffectsOn(s, AuraOnEnemy), func(i int32) bool { return !matches(s.EffectN(int(i))) })
 }
 
-func (s *Spell) slows(e *Effect) bool {
-	return s.MaxStack <= 0 && (e.ChangesAttackSpeed() || e.ChangesCastSpeed()) && e.BasePoints < 0
+func slows(e *Effect) bool {
+	return (e.ChangesAttackSpeed() || e.ChangesCastSpeed()) && e.BasePoints < 0
 }
 
 // Whether the effect changes a stat of the enemy the spell lands on, in the stats ParseEffects applies

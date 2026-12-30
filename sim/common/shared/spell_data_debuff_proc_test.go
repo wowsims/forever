@@ -17,6 +17,8 @@ import (
 
 const (
 	frostguardChilled      int32 = 16927
+	mindCarverCarvedMind   int32 = 1302342
+	crystalSpiderFang      int32 = 17331
 	lobotomizerBrainDamage int32 = 1290950
 	speedTolerance               = 1e-9
 )
@@ -61,7 +63,7 @@ func permanentSlowNeck(neckID int32, slow func(*core.Unit) *core.Aura) *proto.It
 	return &proto.ItemSpec{Id: neckID}
 }
 
-func newSlowProcSim(t *testing.T, weaponID int32, register func(SpellDataProc), row int32, neck *proto.ItemSpec) (*core.Simulation, *testCaster, *core.Unit) {
+func newSlowProcSim(t *testing.T, weaponID int32, register func(SpellDataProc), row int32, neck *proto.ItemSpec, targetOpts ...func(*proto.Target)) (*core.Simulation, *testCaster, *core.Unit) {
 	t.Helper()
 	core.AddToDatabase(&proto.SimDatabase{Items: []*proto.SimItem{testOneHander(weaponID)}})
 	register(SpellDataProc{Name: "Test Slow Weapon", ItemID: weaponID, TriggerSpellID: row, BuffSpellID: row,
@@ -71,15 +73,20 @@ func newSlowProcSim(t *testing.T, weaponID int32, register func(SpellDataProc), 
 	if neck != nil {
 		items[proto.ItemSlot_ItemSlotNeck] = neck
 	}
-	sim, caster := newWielderSim(items)
+	sim, caster := newWielderSim(items, targetOpts...)
 	caster.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
 	return sim, caster, sim.Encounter.ActiveTargetUnits[0]
 }
 
 // A shaman wielding the test's weapons with auto attacks enabled, which a weapon proc's manager
 // measures the hands against, and its swings cancelled, so only the test's own swings land.
-func newWielderSim(items []*proto.ItemSpec) (*core.Simulation, *testCaster) {
-	sim := newTestCasterSimAgainst(items, nil, 1, func(player *proto.Player) { player.Spec = &proto.Player_EnhancementShaman{} })
+func newWielderSim(items []*proto.ItemSpec, targetOpts ...func(*proto.Target)) (*core.Simulation, *testCaster) {
+	target := &proto.Target{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}
+	for _, opt := range targetOpts {
+		opt(target)
+	}
+	sim := newTestCasterSimOn(items, nil, []*proto.Target{target},
+		func(player *proto.Player) { player.Spec = &proto.Player_EnhancementShaman{} })
 	caster := sim.Raid.Parties[0].Players[0].(*testCaster)
 	caster.AutoAttacks.CancelAutoSwing(sim)
 	return sim, caster
@@ -170,6 +177,65 @@ func TestLobotomizerDamagesAndSlowsTheTargetsCasts(t *testing.T) {
 
 	stepPast(t, sim, start+duration+time.Millisecond)
 	expectSpeeds(t, "past the duration", target, 1, 1)
+}
+
+// Carved Mind 1302342 slows the target's casts by the spell's share for each stack, and no further at full stacks.
+func TestMindCarverSlowsTheTargetsCastsByTheStack(t *testing.T) {
+	editRow(t, mindCarverCarvedMind, alwaysProcs)
+	row := spelldata.MustFind(mindCarverCarvedMind)
+	perStack, stacks := -row.EffectN(1).Average()/100, int(row.MaxStack)
+	if perStack <= 0 || stacks < 2 {
+		t.Fatalf("%d slows by %v a stack up to %d stacks, want a slow that stacks", row.ID, perStack, stacks)
+	}
+	sim, caster, target := newSlowProcSim(t, 991480, registerSpellDataDebuffProc, mindCarverCarvedMind, nil)
+	for hit := 1; hit <= stacks+1; hit++ {
+		landMainHandSwing(sim, caster, target)
+		expectSpeeds(t, fmt.Sprintf("after hit %d", hit), target, 1, 1/(1+perStack*float64(min(hit, stacks))))
+	}
+	stepPast(t, sim, sim.CurrentTime+row.Duration()+time.Millisecond)
+	expectSpeeds(t, "past the duration", target, 1, 1)
+}
+
+// Carved Mind 1302342's stacks bid in the slot of another slow on casts: the target casts at the stronger of the two.
+func TestMindCarversStacksShareTheCastSlowSlot(t *testing.T) {
+	editRow(t, mindCarverCarvedMind, alwaysProcs)
+	row := spelldata.MustFind(mindCarverCarvedMind)
+	perStack, stacks := -row.EffectN(1).Average()/100, int(row.MaxStack)
+	other := 1 + perStack*(float64(stacks)-0.5) // Between the slows of the last two stacks.
+	neck := permanentSlowNeck(991484, func(target *core.Unit) *core.Aura {
+		aura := target.GetOrRegisterAura(core.Aura{Label: "Test Cast Slow", Duration: time.Minute})
+		buffs.CastSpeedReductionEffect(aura, other)
+		return aura
+	})
+	sim, caster, target := newSlowProcSim(t, 991485, registerSpellDataDebuffProc, mindCarverCarvedMind, neck)
+	for hit := 1; hit <= stacks; hit++ {
+		landMainHandSwing(sim, caster, target)
+		expectSpeeds(t, fmt.Sprintf("after hit %d", hit), target, 1, 1/max(other, 1+perStack*float64(hit)))
+	}
+	stepPast(t, sim, sim.CurrentTime+row.Duration()+time.Millisecond)
+	expectSpeeds(t, "past the duration", target, 1, 1/other)
+}
+
+// A raid boss refuses Fang of the Crystal Spider's slow on casts alone, and all of Brain Damage's debuff (EV-0351).
+func TestRaidBossRefusesASlowOnItsCasts(t *testing.T) {
+	raidBoss := func(target *proto.Target) { target.Level = 63 }
+	editRow(t, crystalSpiderFang, alwaysProcs)
+	editRow(t, lobotomizerBrainDamage, alwaysProcs)
+
+	attackSlow := slowedSpeed(t, spelldata.MustFind(crystalSpiderFang).FirstAura(dbcenums.A_MOD_MELEE_HASTE_3))
+	sim, caster, target := newSlowProcSim(t, 991481, registerSpellDataDebuffProc, crystalSpiderFang, nil, raidBoss)
+	landMainHandSwing(sim, caster, target)
+	expectSpeeds(t, "after Fang of the Crystal Spider", target, attackSlow, 1)
+
+	sim, caster, target = newSlowProcSim(t, 991482, registerSpellDataDamageProc, lobotomizerBrainDamage, nil, raidBoss)
+	landMainHandSwing(sim, caster, target)
+	expectSpeeds(t, "after Brain Damage", target, 1, 1)
+	if auras := aurasOfSpell(target, lobotomizerBrainDamage); len(auras) != 0 {
+		t.Errorf("a raid boss carries %q, want Brain Damage's slow refused", auraLabels(auras))
+	}
+	if caster.GetSpell(core.ActionID{SpellID: lobotomizerBrainDamage}).SpellMetrics[target.UnitIndex].TotalDamage == 0 {
+		t.Error("Brain Damage dealt a raid boss no damage")
+	}
 }
 
 // Slow 31589's 50% longer casts and Brain Damage's slow share the cast speed slot: the target under

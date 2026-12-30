@@ -1282,6 +1282,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-MindCarver-18396"
+ value: {
+  dps: 1092.95007
+  tps: 911.53849
+  dtps: 10.22979
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MindtapTalisman-18371"
  value: {
   dps: 1165.75836
