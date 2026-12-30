@@ -2773,19 +2773,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.
-	// https://www.wowhead.com/forever/spell=1309321
-	// unsupported: states no rate
-	// trigger 1309320 (no stated rate, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 1309321
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309320, BuffSpellID: 1309321},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 278990, ItemName: "Left Tusk of Umbrinoth"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Movement speed increased by 2% in Forest and Grassland areas.
 	// https://www.wowhead.com/forever/spell=1308520
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -4464,6 +4451,14 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309005, BuffSpellID: 1309005, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278957, ItemName: "Buriza-Do Kyanon"},
+		})
+
+	// Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.
+	// https://www.wowhead.com/forever/spell=1309321
+	// trigger 1309320 (2.15 ppm, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 1309321
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309320, BuffSpellID: 1309321},
+		[]shared.ItemVariant{
+			{ItemID: 278990, ItemName: "Left Tusk of Umbrinoth"},
 		})
 
 	// Bash the target in the face, causing 14 Physical damage every 2.0 sec for 20 sec.

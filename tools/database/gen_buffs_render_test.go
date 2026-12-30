@@ -92,6 +92,7 @@ func syntheticBuffRows() []ResolvedBuff {
 		{
 			BuffSpec: buffmanifest.BuffSpec{
 				Field: "frost_resistance_aura", Category: "FrostResistanceAura", SharedCategory: "SynthPaladinAura", SingleAura: true,
+				StacksResistance: true,
 			},
 			Scope: buffmanifest.ScopeRaid, Proto: buffmanifest.ProtoBool,
 			Go: "SynthFrostResistanceAura", Name: "Frost Resistance Aura",

@@ -2984,9 +2984,6 @@
 						"frost_resistance": {
 							"type": "string"
 						},
-						"shadow_resistance": {
-							"type": "string"
-						},
 						"nature_resistance": {
 							"type": "string"
 						}
@@ -3012,7 +3009,6 @@
 						"stamina",
 						"fire_resistance",
 						"frost_resistance",
-						"shadow_resistance",
 						"nature_resistance"
 					]
 				},
