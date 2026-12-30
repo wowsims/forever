@@ -158,7 +158,6 @@ var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, demonheartSpellPower)
 		},
 		// "Your Life Tap generates 20% more Mana at no additional Health cost."
-		// TODO: Ingame test needed -- whether the demon's Demonic Energies share grows with it.
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			warlock := agent.(WarlockAgent).GetWarlock()
 			setBonusAura.AttachAdditivePseudoStatBuff(&warlock.lifeTapManaBonus, demonheartLifeTap.EffectN(1).Percent())

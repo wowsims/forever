@@ -1791,18 +1791,23 @@ func TestDemonsNotOutDoNotSwingWhenTheTargetChanges(t *testing.T) {
 	}
 }
 
-// How Demonheart Raiment's 5pc and Improved Life Tap combine in EV-0349.
+// How Demonheart Raiment's 5pc combines with Improved Life Tap and Demonic Energies in EV-0349.
 func TestDemonheartRaimentMultipliesWithImprovedLifeTap(t *testing.T) {
 	fivePieces := []*proto.ItemSpec{{Id: 280887}, {Id: 273942}, {Id: 280883}, {Id: 273941}, {Id: 273940}}
 	manaPerHealth := func(talents string, worn []*proto.ItemSpec) float64 {
-		player := warlockPlayer("Warlock", talents, &proto.WarlockOptions{})
+		player := warlockPlayer("Warlock", talents+"-00000002", &proto.WarlockOptions{Summon: proto.WarlockOptions_Imp})
 		player.Equipment.Items = worn
 		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
 		warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
 		warlock.SpendMana(sim, warlock.CurrentMana(), warlock.NewManaMetrics(core.ActionID{}))
+		demon := warlock.ActivePet
+		demon.SpendMana(sim, demon.CurrentMana(), demon.NewManaMetrics(core.ActionID{}))
 		health := warlock.CurrentHealth()
 		if !warlock.LifeTap.Cast(sim, &warlock.Unit) {
 			t.Fatal("Life Tap was not cast")
+		}
+		if want := warlock.CurrentMana() * warlock.lifeTapPetShare; want <= 0 || math.Abs(demon.CurrentMana()-want) > 1e-9 {
+			t.Errorf("the demon gains %.4f mana from Life Tap with %d pieces, want its Demonic Energies share of the warlock's gain, %.4f", demon.CurrentMana(), len(worn), want)
 		}
 		return warlock.CurrentMana() / (health - warlock.CurrentHealth())
 	}

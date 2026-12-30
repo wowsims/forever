@@ -15,7 +15,7 @@ func (warlock *Warlock) registerLifeTap() {
 
 	manaMetrics := warlock.NewManaMetrics(core.ActionID{SpellID: rankedSpell.ID})
 
-	// Demonic Energies: the demon out gains a share of the mana
+	// Demonic Energies: the demon out gains a share of the mana, the 5pc's part included (EV-0349).
 	petManaMetrics := map[*WarlockPet]*core.ResourceMetrics{}
 	if warlock.lifeTapPetShare > 0 {
 		for _, pet := range warlock.demons() {
