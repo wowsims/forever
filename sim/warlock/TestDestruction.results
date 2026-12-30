@@ -418,9 +418,9 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-AllItems-DemonheartRaiment"
  value: {
-  dps: 1064.89162
-  tps: 849.73177
-  dtps: 10.02993
+  dps: 1067.52014
+  tps: 852.12838
+  dtps: 10.06407
  }
 }
 dps_results: {
