@@ -1216,24 +1216,22 @@ func TestSweepingStrikesCopiedHitRollsNoWindfuryTotem(t *testing.T) {
 	}
 }
 
-// Sweeping Strikes' copied hit equals the hit under Two-Handed Weapon Specialization alone, and a 10%
-// physical damage bonus raises the copy by 10% more.
-func TestSweepingStrikesCopiedHitTakesDamageBonusesAgain(t *testing.T) {
+// A sim of two level 60 targets, and the damage of Sweeping Strikes' copied hit on the second over the damage of the
+// Mortal Strike it copies on the first, for the next one that lands.
+func sweepingStrikesCopySim(t *testing.T) (war *dps.DpsWarrior, first, second *core.Unit, ratio func() float64) {
+	t.Helper()
 	sim, war, _ := swordSpecSim(t, 2, &proto.RaidBuffs{}, 0)
 	// No Sword Specialization swing lands in the batch, so the copy measured is the Mortal Strike's.
 	war.GetAura("Weaponmaster (Sword)").Deactivate(sim)
-	if war.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical] <= 1 {
-		t.Fatal("Two-Handed Weapon Specialization raises no physical damage, so the first check proves nothing")
-	}
 	copied := war.GetSpell(core.ActionID{SpellID: sweepingStrikesHit})
 	if war.MortalStrike == nil || copied == nil || war.SweepingStrikesAura == nil {
 		t.Fatal("the warrior lacks Mortal Strike or Sweeping Strikes")
 	}
-	first := war.CurrentTarget
-	second := war.Env.NextActiveTargetUnit(first)
+	first = war.CurrentTarget
+	second = war.Env.NextActiveTargetUnit(first)
+	first.Level, second.Level = core.CharacterLevel, core.CharacterLevel
 
-	// The copy's damage over the damage of the Mortal Strike it copies, on the first one that lands.
-	ratio := func() float64 {
+	return war, first, second, func() float64 {
 		t.Helper()
 		for range 100 {
 			war.SweepingStrikesAura.Activate(sim)
@@ -1249,6 +1247,15 @@ func TestSweepingStrikesCopiedHitTakesDamageBonusesAgain(t *testing.T) {
 		t.Fatal("100 Mortal Strikes never landed")
 		return 0
 	}
+}
+
+// Sweeping Strikes' copied hit equals the hit under Two-Handed Weapon Specialization alone, and a 10%
+// physical damage bonus raises the copy by 10% more.
+func TestSweepingStrikesCopiedHitTakesDamageBonusesAgain(t *testing.T) {
+	war, _, _, ratio := sweepingStrikesCopySim(t)
+	if war.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical] <= 1 {
+		t.Fatal("Two-Handed Weapon Specialization raises no physical damage, so the first check proves nothing")
+	}
 
 	without := ratio()
 	if math.Abs(without-1) > 1e-9 {
@@ -1257,6 +1264,30 @@ func TestSweepingStrikesCopiedHitTakesDamageBonusesAgain(t *testing.T) {
 	war.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical] *= 1.1
 	if got := ratio() / without; math.Abs(got-1.1) > 1e-9 {
 		t.Errorf("a 10%% physical damage bonus raises the copy against its hit by a factor of %.6f, want 1.1", got)
+	}
+}
+
+// What each target does to Sweeping Strikes' copied hit, as the copy's share of its hit.
+func TestSweepingStrikesCopiedHitReadsBothTargets(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		set  func(first, second *core.Unit)
+		want float64
+	}{
+		{"double damage taken by the first target stays in the hit", func(first, _ *core.Unit) { first.PseudoStats.DamageTakenMultiplier *= 2 }, 1},
+		{"a quarter of the damage taken by the second target", func(_, second *core.Unit) { second.PseudoStats.DamageTakenMultiplier *= 0.25 }, 0.25},
+		{"flat physical damage taken by the second target adds nothing", func(_, second *core.Unit) { second.PseudoStats.BonusPhysicalDamageTaken += 100 }, 1},
+		{"a level 63 first target", func(first, _ *core.Unit) { first.Level = 63 }, core.CreatureStatsByLevel[60].Health / core.CreatureStatsByLevel[63].Health},
+		{"a level 63 second target", func(_, second *core.Unit) { second.Level = 63 }, 1},
+		{"a first target below level 60", func(first, _ *core.Unit) { first.Level = 55 }, 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, first, second, ratio := sweepingStrikesCopySim(t)
+			c.set(first, second)
+			if got := ratio(); math.Abs(got-c.want) > 1e-9 {
+				t.Errorf("the copy is %.6f of its hit, want %.6f", got, c.want)
+			}
+		})
 	}
 }
 

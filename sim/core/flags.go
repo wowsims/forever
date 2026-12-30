@@ -245,6 +245,7 @@ const (
 	SpellFlagChannelPushback                                // Damage taken while channeling cuts the channel short: SpellInterrupts.ChannelInterruptFlags 0x4000.
 	SpellFlagAreaCastLanding                                // The landing an area channel's cast makes on each enemy as the channel starts (spelldata.RegisterAreaCastLanding).
 	SpellFlagCooldownOnEvent                                // Its cooldowns start when its RelatedSelfBuff ends, and it cannot be cast before (EV-0346). spelldata.SpellConfig sets it from the spell.
+	SpellFlagIgnoreTargetFlatPhysical                       // The target's flat physical damage taken (Gift of Arthas) adds nothing to the spell's hits, though its damage taken multipliers apply: Sweeping Strikes' copied hit (EV-0182).
 
 	// Used to let agents categorize their spells.
 	SpellFlagAgentReserved1

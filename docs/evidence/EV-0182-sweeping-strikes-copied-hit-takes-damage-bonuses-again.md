@@ -1,13 +1,15 @@
 # EV-0182: Sweeping Strikes' copied hit takes the attacker's damage bonuses again
 
 - Claim: Sweeping Strikes' copied hit (12723) is the hit it copies, crit included, priced again on the second target's
-  armor, and the attacker's damage bonuses apply to it a second time, except one that needs a weapon: Enrage's +10%
-  physical damage done counts twice, Two-Handed Weapon Specialization once.
+  armor, the attacker's damage bonuses apply to it a second time, except one that needs a weapon (Enrage's +10%
+  physical damage done counts twice, Two-Handed Weapon Specialization once), the second target's percent damage taken
+  applies, and a first target above level 60 lowers it by the health that level adds.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every fight of the 148 reports under Reports, from the
   event streams of the 148 warriors in them that log 12723.
 - Game build: 1.60.1.70862 to 1.60.1.71037 by report date; the hotfix each player ran is not recorded
 - Date: 2026-11-07 to 2026-11-22
 - Pull request: #1177
+- Later count: both targets' damage taken and the first target's level, §Count of the 2026-12-14 to 2026-12-28 reports
 
 ## Method
 
@@ -90,3 +92,82 @@ vjykNnZ7b6BmTVhJ, VLmAcpbQxWf1CtaR, VLz78BfZyWa3Cxr2, vyzbt6kgRhTq4fdr, w9jRArgM
 Wn8wHhaxy31MLzjp, wrVYM4xbWLNaczhP, xbvpjkzYJ7hqGw4Z, xnrg9m6jDMR1kaLN, y6FZRHQnckD8YjAC, ybFmNGwXcnBQW1rz,
 yC6t8PJx9VRLrj4F, YX61J8CKqc42paNZ, z3YfqBgbt1GjFD4W, zc1hygaCXjDAPxL6, ZJgFdtvGTYQVCqyb, ZK8YCvy9wba13cpk,
 ZkA3Vhz72n9Gy4dY, ZQtv6AqYmdJFWwhy, ZTxYXrtHQkcNGjA1, zXAnmG7MqPwBcyjK.
+
+## Count of the 2026-12-14 to 2026-12-28 reports
+
+- Sources: Warcraft Logs (forever.warcraftlogs.com, the raid zones), every fight of the 23 reports at the end of this
+  section, 5,698 copies of 27 warriors
+- Game build: 1.60.1.71346 in 1 report, 71427 in 2, 71542 in 13 and 71619 in 7 by report date; the hotfix each player
+  ran is not recorded
+- Date: 2026-12-14 to 2026-12-28
+- Pull request: #1881
+
+Pair each copy with its hit as in §Method. Take the target's armor and level from each damage event. An armor
+multiplier is 5500 / (5500 + armor). Leave out a pair when a counted aura comes or goes on either target within 20 ms
+of it. Take these auras from every source:
+
+- Barkskin (1289128), 75% less damage taken
+- Savage Guidance (1289138, 1289139), 5% less damage taken
+- Stun (1289143), 25% more damage taken
+- Dreamless Waking (1270648), 100% more damage taken
+- Gift of Arthas (11374), 8 more physical damage taken
+
+A copy's unmitigatedAmount is the copy after the second target's armor and before its damage taken. So read two shares:
+
+- The copy's amount over its unmitigatedAmount is what the second target's damage taken does.
+- The copy's unmitigatedAmount over its hit, with the first target's armor taken out and the second's put in, is what
+  the first target does.
+
+### The first target's level
+
+| First target | Copies | Warriors | Share, median | Middle half    | Health(60) / Health(level) |
+| ------------ | ------ | -------- | ------------- | -------------- | -------------------------- |
+| Level 60     | 627    | 22       | 1.000         | 1.000 to 1.018 | 1.000                      |
+| Level 61     | 1,855  | 23       | 0.970         | 0.968 to 0.996 | 0.971                      |
+| Level 62     | 725    | 20       | 0.942         | 0.934 to 0.946 | 0.943                      |
+| Level 63     | 2,109  | 24       | 0.916         | 0.911 to 0.952 | 0.916                      |
+
+- The last column is a creature's health at level 60 over its health at the target's level, from ExpectedStat in the
+  game files.
+- The second target's level does not count: copies from a level 63 target to a level 60 one read 0.914 (934 copies).
+- A direct hit has no such factor. White swings and specials on level 63 targets read 0.990 [0.977, 1.005] of the same
+  warrior's on level 60 targets at the same attack power (7,892 hits, 21 warriors, reports from 2026-12-08).
+- Dungeon creatures are not in this table. Their copies read lower still: a level 61 one reads 0.74 (174 copies, reports
+  from 2026-11-14 to 2026-12-08).
+- The normalized strike 26654 was not counted.
+
+### The second target's damage taken
+
+| On the second target            | Copies | Warriors | Amount / unmitigatedAmount, median | Middle half    | Stated |
+| ------------------------------- | ------ | -------- | ---------------------------------- | -------------- | ------ |
+| None of the auras               | 3,990  | 27       | 1.000                              | 1.000 to 1.000 | 1.000  |
+| Savage Guidance                 | 331    | 9        | 0.951                              | 0.950 to 0.952 | 0.950  |
+| Barkskin                        | 61     | 7        | 0.250                              | 0.250 to 0.252 | 0.250  |
+| Barkskin and Savage Guidance    | 65     | 7        | 0.238                              | 0.237 to 0.239 | 0.2375 |
+| All three percent auras         | 5      | 1        | 0.297                              | 0.297 to 0.297 | 0.297  |
+| Gift of Arthas                  | 1,107  | 16       | 1.000                              | 1.000 to 1.001 | -      |
+| Gift of Arthas, Savage Guidance | 77     | 6        | 0.951                              | 0.950 to 0.952 | 0.950  |
+
+- Each percent aura applies to the copy in full.
+- Stun alone is not in the table. The 9 copies of 2 warriors that log it without Savage Guidance read 1.188, the value of
+  both together (1.1875). Whether Savage Guidance was up without an event is open.
+- Gift of Arthas adds nothing. A direct hit on a target under it lands 7 above its unmitigatedAmount after armor
+  (25,851 hits). A copy on a level 60 target under it lands exactly on its unmitigatedAmount in all 95 copies.
+
+### The first target's damage taken
+
+Divide the first target's level out as well. The share then reads:
+
+- Dreamless Waking on the first target: 0.998 (middle half 0.997 to 0.999, 30 copies, 10 warriors).
+- Savage Guidance: 1.003 (304 copies, 10 warriors).
+- Barkskin: 1.005 (106 copies, 7 warriors).
+- None of the percent auras: 1.000 (5,179 copies, 27 warriors).
+
+So the hit's damage passes to the copy with the first target's damage taken in it.
+
+### Reports of this count
+
+17q46dBzAwcaQtHM, 2vdZtqTGAfDcLMgV, 7vqcJzPQNrxwRkZp, 9ZfJ2v7z4FkPNqhp, AF4B9rQ1xJcKkjhZ, LzJZgkCN3pnyfqj2,
+NL2z7ctjhrTXvdF8, PafAHLmznbyt2WCp, QvfDnMNYLxWwqGHb, TP9jDZ1xXprkFJMR, TcxGXQwjypkrLma4, TpfFAQPWg8hb7C9k,
+Tq8xXvRMwGnkNdc6, VGha3mQbwxWp7MjX, VxWv1KP62CnZA9cM, YzhxtVf7dQgGvnJN, ajVzpXZQtT6kqLvP, dvHPbKjNAWQp814J,
+jmW4ngVY1NTZtR3y, maJBnfLDZtXy2Kz9, p9cnvkNZT7yKbMdA, paNFtP2wYMzg9vJZ, qfrR6kygHwNGnQV4.

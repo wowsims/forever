@@ -388,7 +388,7 @@ func (warrior *Warrior) registerSweepingStrikes() {
 		SpellSchool: core.SpellSchoolPhysical,
 		ProcMask:    core.ProcMaskMeleeSpecial,
 		DefenseType: core.DefenseTypeNone,
-		Flags:       core.SpellFlagIgnoreTargetModifiers | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
+		Flags:       core.SpellFlagIgnoreTargetFlatPhysical | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
@@ -442,6 +442,10 @@ func (warrior *Warrior) registerSweepingStrikes() {
 				warrior.SweepingStrikesNormalizedAttack.Cast(sim, nextTarget)
 			} else {
 				copyDamage = result.Damage / result.ArmorAndResistanceMultiplier
+				// The copy of a hit on a target above level 60 is lower by the health its level adds (EV-0182).
+				if level := result.Target.Level; level > core.CharacterLevel {
+					copyDamage *= core.CreatureHealthMaxLevel / core.CreatureStatsByLevel[level].Health
+				}
 				hitSpell.Cast(sim, nextTarget)
 			}
 
