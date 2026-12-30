@@ -40,7 +40,7 @@ func (warlock *Warlock) registerBaneOfHavoc() {
 	})
 	// The warlock's damage to themself is not copied (EV-0354).
 	mirror := func(sim *core.Simulation, result *core.SpellResult) {
-		if cursed != nil && result.Target != cursed && result.Target != &warlock.Unit && result.Damage > 0 {
+		if cursed != nil && result.Target != cursed && warlock.IsOpponent(result.Target) && result.Damage > 0 {
 			havocDamage.CalcAndDealDamage(sim, cursed, result.Damage*havocShare, havocDamage.OutcomeAlwaysHit)
 		}
 	}

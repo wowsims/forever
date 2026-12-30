@@ -589,8 +589,7 @@ func TestBaneAndAssignedCurseOnAllTargets(t *testing.T) {
 	}
 }
 
-// Bane of Havoc deals a hit on another enemy again to its target. It copies neither a hit on its own target nor the
-// warlock's damage to themself.
+// Bane of Havoc copies a hit on another enemy, and none on its own target or on the warlock.
 func TestBaneOfHavocCopiesHitsOnOtherEnemiesAlone(t *testing.T) {
 	// Bane of Havoc is the 13th destruction talent.
 	sim, warlock, cursed, other := newTwoTargetWarlockSim("--0000000000001", &proto.WarlockOptions{})
