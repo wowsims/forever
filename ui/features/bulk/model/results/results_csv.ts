@@ -15,7 +15,7 @@ import { settingsLabel } from '../builds/settings_entries';
 import { talentsLabel } from '../builds/talents';
 import { changedEnchantLabels } from './compare';
 import { formatBulkItemLabel } from './format';
-import { bulkRowMetrics, byGain, gainPct } from './row_metrics';
+import { bulkRowMetrics, byGain, gainPct, otherRowMetrics } from './row_metrics';
 
 export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-upgrades-results.csv';
 
@@ -28,7 +28,7 @@ export const bulkResultsCsvFileName = (typed: string): string => {
 	return stem ? `${stem}.csv` : BULK_RESULTS_CSV_FILE_NAME;
 };
 
-const columns = (metric: PrecisionMetric) => [
+const columns = (metric: PrecisionMetric, otherMetrics: readonly PrecisionMetric[]) => [
 	'encounter',
 	'duration',
 	'variation',
@@ -38,6 +38,7 @@ const columns = (metric: PrecisionMetric) => [
 	`${metricKeyOf(metric)}_margin_95`,
 	'diff',
 	'diff_pct',
+	...otherMetrics.map(metricKeyOf).flatMap(key => [key, `${key}_margin_95`, `${key}_diff`, `${key}_diff_pct`]),
 	'talents',
 	'talents_string',
 	'gear_set',
@@ -62,8 +63,12 @@ const slotCells = (equipped: EquippedItem | null): CsvValue[] => {
 // One row per ranked set of every finished encounter, in the order the Results pane lists them, with the full gear set
 // and each row's value, margin and diff as `bulkRowMetrics` gives them. The value columns name the metric the run ranked
 // on. In Drops the rows run largest gain in that metric first and the current gear's row has no rank, as the pane shows
-// it.
-export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops = false }: { drops?: boolean }): string => {
+// it. `otherMetrics` are the metrics the pane lists under the ranked value, each with four columns, empty where a row does
+// not show it.
+export const bulkResultsCsv = (
+	entries: readonly BulkEncounterResults[],
+	{ drops = false, otherMetrics = [] }: { drops?: boolean; otherMetrics?: readonly PrecisionMetric[] },
+): string => {
 	const slots: ItemSlot[] = entries[0]?.results.originalGearResults.gear.getItemSlots() ?? [];
 	const metric = entries[0]?.results.metric ?? PrecisionMetric.PrecisionMetricDps;
 	const rows = entries.flatMap(entry => {
@@ -86,6 +91,10 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops
 				plusMinus,
 				diff,
 				diffPct,
+				...otherMetrics.flatMap((metric): CsvValue[] => {
+					const [other] = otherRowMetrics(result, entry.results, [metric], { drops });
+					return other ? [other.avg, other.plusMinus, other.diff, gainPct(other.diff, other.baselineAvg)] : ['', '', '', ''];
+				}),
 				csvText(talentsLabel(result.talents)),
 				result.talents.talentsString,
 				// The Builds reference row wears the current gear, which no gear setup stands for.
@@ -99,5 +108,5 @@ export const bulkResultsCsv = (entries: readonly BulkEncounterResults[], { drops
 			];
 		});
 	});
-	return toCsv([[...columns(metric), ...slots.flatMap(slotHeaders)], ...rows]);
+	return toCsv([[...columns(metric, otherMetrics), ...slots.flatMap(slotHeaders)], ...rows]);
 };

@@ -29,6 +29,7 @@ import {
 	dropsDbFixture,
 	dropsItemsFixture,
 	dropsNamesFixture,
+	dropsOtherMetric,
 	dropsResultsFixture,
 	FELSTRIKER,
 	MARK,
@@ -686,6 +687,79 @@ describe('DropsResults', () => {
 		expect(within(rowOf(MARK)).getByTestId('topline-result-stdev').textContent).toBe('(2)');
 		// 1.96 * the paired error of 2, where the row's own ± is 1.96.
 		expect(within(rowOf(DRACORIAN)).getByTestId('topline-result-stdev').textContent).toBe('(4)');
+	});
+
+	it('lists the metrics the run did not rank on under each row’s value, coloured by what is better in each', () => {
+		const { PrecisionMetricTps: TPS, PrecisionMetricDtps: DTPS } = PrecisionMetric;
+		mount({
+			view: 'items',
+			threat: true,
+			tank: true,
+			chains: chains => {
+				for (const row of chains.flat()) {
+					const current = !row.pairedErrorToBaseline;
+					const other = (metric: PrecisionMetric, avg: number, diff: number) =>
+						current ? dropsOtherMetric(metric, avg) : dropsOtherMetric(metric, avg, diff, 1);
+					row.otherMetrics = [other(TPS, 1000, -20), other(DTPS, 400, -8)];
+				}
+				return chains;
+			},
+		});
+
+		const diffs = (row: HTMLElement) =>
+			within(row)
+				.getAllByTestId('bulk-other-metric-diff')
+				.map(diff => [diff.textContent, diff.getAttribute('data-tone')]);
+		expect(within(rowOf(FELSTRIKER)).getByTestId('bulk-other-metrics').textContent).toMatch(/980\.0 ±2-2\.00%.*392\.0 ±2-2\.00%/);
+		expect(diffs(rowOf(FELSTRIKER))).toEqual([
+			['-2.00%', 'negative'],
+			['-2.00%', 'positive'],
+		]);
+		expect(diffs(resultRows().find(isCurrentRow)!)).toEqual([
+			['', null],
+			['', null],
+		]);
+
+		// Damage alone shows no other metric.
+		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: false }));
+		expect(screen.queryByTestId('bulk-other-metrics')).toBeNull();
+	});
+
+	it('hides the clear downgrades while the box is ticked, and stores the tick', async () => {
+		mount({ view: 'items', itemOrder: 'slot' });
+		const before = slotSections().flat();
+
+		await userEvent.click(screen.getByRole('checkbox', { name: `${RESULTS}.hide_downgrades#2` }));
+
+		// Blackblade of Shahram and Dracorian Gauntlets prove a loss.
+		const downgrades = [BLACKBLADE, DRACORIAN];
+		expect(before).toEqual(expect.arrayContaining(downgrades));
+		expect(slotSections().flat()).toEqual(before.filter(entry => !downgrades.includes(entry as number)));
+		expect(loadStoredBulkDropsSettings(player)?.dropsHideDowngrades).toBe(true);
+	});
+
+	it('counts the filtered card’s downgrades alone, and keeps a loss that gains in another listed metric', () => {
+		mount({
+			itemOrder: 'gain',
+			threat: true,
+			tank: true,
+			chains: chains => {
+				for (const row of chains.flat()) {
+					const gains = row.gear.getEquippedItem(ItemSlot.ItemSlotHands)?.id === DRACORIAN;
+					row.otherMetrics = [
+						gains ? dropsOtherMetric(PrecisionMetric.PrecisionMetricDtps, 392, -8, 1) : dropsOtherMetric(PrecisionMetric.PrecisionMetricDtps, 400),
+					];
+				}
+				return chains;
+			},
+		});
+		fireEvent.click(view('items'));
+		expect(screen.getByRole('checkbox', { name: `${RESULTS}.hide_downgrades#1` })).toBeTruthy();
+
+		fireEvent.click(view('sources'));
+		fireEvent.click(within(cards()[0]).getByTestId('drops-source-filter-button'));
+
+		expect(screen.getByRole('checkbox', { name: `${RESULTS}.hide_downgrades#0` })).toBeTruthy();
 	});
 
 	it('keeps the run’s cards when the race changes after the run', () => {

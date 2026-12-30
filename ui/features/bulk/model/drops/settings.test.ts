@@ -22,6 +22,7 @@ import {
 	setDropsCombinedGain,
 	setDropsExcluded,
 	setDropsFilters,
+	setDropsHideDowngrades,
 	setDropsItemOrder,
 	setDropsItemsSelected,
 	setDropsMetric,
@@ -209,6 +210,7 @@ describe('Drops setters', () => {
 			dropsView: 'sources',
 			dropsOrder: 'recommended',
 			dropsItemOrder: 'slot',
+			dropsHideDowngrades: false,
 			dropsFilters: null,
 			dropsCombinedGain: false,
 			dropsTarget: ROUND_DEFAULT_TARGET_ERROR_PCT,
@@ -221,6 +223,7 @@ describe('Drops setters', () => {
 		setDropsView(player, 'items');
 		setDropsOrder(player, 'zone');
 		setDropsItemOrder(player, 'slot');
+		setDropsHideDowngrades(player, true);
 		setDropsCombinedGain(player, true);
 		setDropsTarget(player, 0.35);
 		setDropsMetric(player, PrecisionMetric.PrecisionMetricTmi);
@@ -233,6 +236,7 @@ describe('Drops setters', () => {
 			dropsView: 'items',
 			dropsOrder: 'zone',
 			dropsItemOrder: 'slot',
+			dropsHideDowngrades: true,
 			dropsFilters: narrowed,
 			dropsCombinedGain: true,
 			dropsTarget: 0.35,
