@@ -1631,6 +1631,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-MindCarver-18396"
+ value: {
+  dps: 1016.06074
+  tps: 721.40313
+  hps: 45.69917
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-MindtapTalisman-18371"
  value: {
   dps: 1100.04853

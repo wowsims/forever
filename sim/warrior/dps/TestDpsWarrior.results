@@ -1828,6 +1828,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-MindCarver-18396"
+ value: {
+  dps: 550.93306
+  tps: 491.8135
+  dtps: 2.94371
+  hps: 45.27556
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-MindtapTalisman-18371"
  value: {
   dps: 581.91231

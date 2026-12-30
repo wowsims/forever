@@ -1142,6 +1142,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-MindCarver-18396"
+ value: {
+  dps: 899.41314
+  tps: 928.66186
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-MindQuickeningGem-19339"
  value: {
   dps: 941.44783

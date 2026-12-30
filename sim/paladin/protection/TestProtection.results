@@ -1936,6 +1936,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtection-AllItems-MindCarver-18396"
+ value: {
+  dps: 375.5192
+  tps: 1239.98385
+  dtps: 335.88853
+  hps: 36.68361
+ }
+}
+dps_results: {
  key: "TestProtection-AllItems-MindtapTalisman-18371"
  value: {
   dps: 373.44271

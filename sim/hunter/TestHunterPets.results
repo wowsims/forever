@@ -1862,6 +1862,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-MindCarver-18396"
+ value: {
+  dps: 661.9305
+  tps: 436.26978
+  dtps: 3.92743
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-MindtapTalisman-18371"
  value: {
   dps: 679.48964

@@ -1423,6 +1423,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyFireBrand-AllItems-MindCarver-18396"
+ value: {
+  dps: 1046.57049
+  tps: 828.05514
+  dtps: 8.14713
+  hps: 1.23225
+ }
+}
+dps_results: {
  key: "TestDemonologyFireBrand-AllItems-MindtapTalisman-18371"
  value: {
   dps: 1126.70943

@@ -1069,22 +1069,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Chance on landing a damaging spell to assault the target's mind, increasing the casting time of all spells
-	// by 10% for 30s. Stacks up to 5 times.
-	// https://www.wowhead.com/forever/spell=1302342
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 18396, ItemName: "Mind Carver"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Increases run speed by 35% for 10s.
 	// https://www.wowhead.com/forever/spell=22863
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{

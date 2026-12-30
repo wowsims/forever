@@ -1075,6 +1075,13 @@ var Spells = []Override{
 		Source:  "EV-0321",
 	},
 	{
+		SpellID: 1302341,
+		Field:   PPM,
+		Value:   3.1,
+		Reason:  "Mind Carver: 3.1 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on landing a damaging spell'",
+		Source:  "EV-0351",
+	},
+	{
 		SpellID: 1297085,
 		Field:   PPM,
 		Value:   0.9,

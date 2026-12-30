@@ -824,12 +824,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		18396, // Mind Carver
-		[
-			"Chance on landing a damaging spell to assault the target's mind, increasing the casting time of all spells by 10% for 30s. Stacks up to 5 times.", // 1302342 - https://www.wowhead.com/forever/spell=1302342
-		]
-	],
-	[
 		18410, // Sprinter's Sword
 		[
 			"Increases run speed by 35% for 10s.", // 22863 - https://www.wowhead.com/forever/spell=22863
