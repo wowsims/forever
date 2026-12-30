@@ -189,6 +189,15 @@ func (unit *Unit) castDueQueuedSpell(sim *Simulation) {
 	queueAction.OnAction(sim)
 }
 
+// When the timers a cast from the rotation waits for are all ready: the hardcast, the cooldowns and the GCD.
+func (spell *Spell) timersReadyAt() time.Duration {
+	readyAt := max(spell.Unit.Hardcast.Expires, BothTimersReadyAt(spell.CD.Timer, spell.SharedCD.Timer))
+	if (spell.DefaultCast.GCD > 0) || spell.Flags.Matches(SpellFlagMCD) {
+		readyAt = max(readyAt, spell.Unit.GCD.ReadyAt())
+	}
+	return readyAt
+}
+
 func (spell *Spell) CastOrQueue(sim *Simulation, target *Unit) {
 	spell.castOrQueue(sim, target, nil)
 }
@@ -199,15 +208,8 @@ func (spell *Spell) castOrQueue(sim *Simulation, target *Unit, channelAction *AP
 		spell.Unit.setRotationCastEntryPath(entryPath)
 		spell.castForRotation(sim, target, channelAction)
 	} else if spell.CanQueue(sim, target) {
-		// Determine which timer the spell is waiting on
-		queueTime := max(spell.Unit.Hardcast.Expires, BothTimersReadyAt(spell.CD.Timer, spell.SharedCD.Timer))
-
-		if (spell.DefaultCast.GCD > 0) || spell.Flags.Matches(SpellFlagMCD) {
-			queueTime = max(queueTime, spell.Unit.GCD.ReadyAt())
-		}
-
 		// Schedule the cast to go off without delay
-		spell.Unit.QueueSpell(sim, spell, target, queueTime)
+		spell.Unit.QueueSpell(sim, spell, target, spell.timersReadyAt())
 		spell.Unit.QueuedSpell.channelAction = channelAction
 		spell.Unit.QueuedSpell.entryPath = entryPath
 		spell.Unit.QueuedSpell.line = -1
