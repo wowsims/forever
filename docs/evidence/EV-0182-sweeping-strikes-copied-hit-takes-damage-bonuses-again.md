@@ -3,7 +3,7 @@
 - Claim: Sweeping Strikes' copied hit (12723) is the hit it copies, crit included, priced again on the second target's
   armor, the attacker's damage bonuses apply to it a second time, except one that needs a weapon (Enrage's +10%
   physical damage done counts twice, Two-Handed Weapon Specialization once), the second target's percent damage taken
-  applies, and a first target above level 60 lowers it by the health that level adds.
+  applies, and a raid creature above level 60 as the first target lowers it by the health that level adds.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every fight of the 148 reports under Reports, from the
   event streams of the 148 warriors in them that log 12723.
 - Game build: 1.60.1.70862 to 1.60.1.71037 by report date; the hotfix each player ran is not recorded
@@ -116,7 +116,8 @@ A copy's unmitigatedAmount is the copy after the second target's armor and befor
 
 - The copy's amount over its unmitigatedAmount is what the second target's damage taken does.
 - The copy's unmitigatedAmount over its hit, with the first target's armor taken out and the second's put in, is what
-  the first target does.
+  the first target does. The attacker's bonuses that count twice, such as Enrage, are still in this share and raise its
+  upper quartile. So read its median.
 
 ### The first target's level
 
@@ -129,30 +130,36 @@ A copy's unmitigatedAmount is the copy after the second target's armor and befor
 
 - The last column is a creature's health at level 60 over its health at the target's level, from ExpectedStat in the
   game files.
-- The second target's level does not count: copies from a level 63 target to a level 60 one read 0.914 (934 copies).
-- A direct hit has no such factor. White swings and specials on level 63 targets read 0.990 [0.977, 1.005] of the same
-  warrior's on level 60 targets at the same attack power (7,892 hits, 21 warriors, reports from 2026-12-08).
-- Dungeon creatures are not in this table. Their copies read lower still: a level 61 one reads 0.74 (174 copies, reports
-  from 2026-11-14 to 2026-12-08).
+- The second target's level does not count. Copies between two level 63 targets read 0.917 (716 copies, 20 warriors),
+  between two level 61 targets 0.970 (1,564 copies, 20 warriors).
+- A direct hit has no such factor. White swings and specials on level 63 targets read 0.990 [0.976, 1.005] of the same
+  warrior's on level 60 targets at the same attack power (7,892 hits, 21 warriors).
+- First targets of level 55 to 59 are not in the table (382 copies, 7 warriors, median 0.934). What sets their share is
+  open.
+- Dungeon creatures were not counted.
 - The normalized strike 26654 was not counted.
 
 ### The second target's damage taken
 
-| On the second target            | Copies | Warriors | Amount / unmitigatedAmount, median | Middle half    | Stated |
-| ------------------------------- | ------ | -------- | ---------------------------------- | -------------- | ------ |
-| None of the auras               | 3,990  | 27       | 1.000                              | 1.000 to 1.000 | 1.000  |
-| Savage Guidance                 | 331    | 9        | 0.951                              | 0.950 to 0.952 | 0.950  |
-| Barkskin                        | 61     | 7        | 0.250                              | 0.250 to 0.252 | 0.250  |
-| Barkskin and Savage Guidance    | 65     | 7        | 0.238                              | 0.237 to 0.239 | 0.2375 |
-| All three percent auras         | 5      | 1        | 0.297                              | 0.297 to 0.297 | 0.297  |
-| Gift of Arthas                  | 1,107  | 16       | 1.000                              | 1.000 to 1.001 | -      |
-| Gift of Arthas, Savage Guidance | 77     | 6        | 0.951                              | 0.950 to 0.952 | 0.950  |
+Each row counts the copies with Gift of Arthas on the second target too, and its last two columns give those alone.
 
-- Each percent aura applies to the copy in full.
-- Stun alone is not in the table. The 9 copies of 2 warriors that log it without Savage Guidance read 1.188, the value of
-  both together (1.1875). Whether Savage Guidance was up without an event is open.
+| Percent auras on the second target | Copies | Warriors | Amount / unmitigatedAmount, median | Middle half    | Stated | With Gift of Arthas | Median |
+| ---------------------------------- | ------ | -------- | ---------------------------------- | -------------- | ------ | ------------------- | ------ |
+| None                               | 5,097  | 27       | 1.000                              | 1.000 to 1.000 | 1.000  | 1,107               | 1.000  |
+| Savage Guidance                    | 408    | 10       | 0.951                              | 0.950 to 0.952 | 0.950  | 77                  | 0.951  |
+| Barkskin                           | 87     | 7        | 0.250                              | 0.249 to 0.252 | 0.250  | 26                  | 0.250  |
+| Barkskin and Savage Guidance       | 88     | 7        | 0.238                              | 0.237 to 0.239 | 0.2375 | 23                  | 0.238  |
+| Stun                               | 9      | 2        | 1.188                              | 1.187 to 1.189 | 1.250  | 3                   | 1.188  |
+| Stun and Savage Guidance           | 4      | 2        | 1.190                              | 1.190 to 1.192 | 1.1875 | 4                   | 1.190  |
+| Barkskin, Savage Guidance and Stun | 5      | 1        | 0.297                              | 0.297 to 0.297 | 0.297  | 0                   |        |
+
+- Barkskin and Savage Guidance apply to the copy in full.
+- Stun applies in full on the 9 copies that log Savage Guidance with it. The 9 that log it alone read the value of both
+  together. Whether Savage Guidance was up without an event is open.
+- No second target had Dreamless Waking.
 - Gift of Arthas adds nothing. A direct hit on a target under it lands 7 above its unmitigatedAmount after armor
-  (25,851 hits). A copy on a level 60 target under it lands exactly on its unmitigatedAmount in all 95 copies.
+  (25,851 hits). A copy on a level 60 target under it lands exactly on its unmitigatedAmount in all 95 copies. On level
+  61 targets about half of all copies land 2 above it, with Gift of Arthas (284 of 520) and without (755 of 1,471).
 
 ### The first target's damage taken
 

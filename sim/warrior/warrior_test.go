@@ -1279,7 +1279,6 @@ func TestSweepingStrikesCopiedHitReadsBothTargets(t *testing.T) {
 		{"flat physical damage taken by the second target adds nothing", func(_, second *core.Unit) { second.PseudoStats.BonusPhysicalDamageTaken += 100 }, 1},
 		{"a level 63 first target", func(first, _ *core.Unit) { first.Level = 63 }, core.CreatureStatsByLevel[60].Health / core.CreatureStatsByLevel[63].Health},
 		{"a level 63 second target", func(_, second *core.Unit) { second.Level = 63 }, 1},
-		{"a first target below level 60", func(first, _ *core.Unit) { first.Level = 55 }, 1},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			_, first, second, ratio := sweepingStrikesCopySim(t)
