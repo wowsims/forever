@@ -3,6 +3,7 @@ package paladin_test
 import (
 	"fmt"
 	"math"
+	"slices"
 	"testing"
 	"time"
 
@@ -738,6 +739,37 @@ func TestHealsAimedAtTheEnemyHealThePaladin(t *testing.T) {
 		}
 		if healing == 0 {
 			t.Errorf("%s healed the paladin for nothing", name)
+		}
+	}
+}
+
+// With no target Oath of Light and Light's Vigil go on the paladin, and with one they go only on the unit it names.
+func TestAllyBuffsAimedAtTheEnemyBuffThePaladin(t *testing.T) {
+	for _, spell := range []struct {
+		name         string
+		castID, aura int32
+	}{
+		{"Oath of Light", 1328548, 1328548},
+		{"Light's Vigil", paladin.LightsVigilRankMap.Highest().ID, 1311597},
+	} {
+		hasBuff := func(unit *proto.UnitMetrics) bool {
+			return slices.ContainsFunc(unit.Auras, func(aura *proto.AuraMetrics) bool {
+				return aura.Id.GetSpellId() == spell.aura && aura.UptimeSecondsAvg > 0
+			})
+		}
+		for _, target := range []struct {
+			json         string
+			caster, ally bool
+		}{
+			{"", true, false},
+			{`, "target": {"type": "Self"}`, true, false},
+			{`, "target": {"type": "Player", "index": 1}`, false, true},
+		} {
+			players := paladinsCasting(t, spell.castID, target.json)
+			if caster, ally := hasBuff(players[0]), hasBuff(players[1]); caster != target.caster || ally != target.ally {
+				t.Errorf("%s cast with %q: on the paladin %v and on the ally %v, want %v and %v",
+					spell.name, target.json, caster, ally, target.caster, target.ally)
+			}
 		}
 	}
 }
