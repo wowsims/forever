@@ -1,6 +1,8 @@
-# EV-0091: The spell resistance constant fits 8L + 19
+# EV-0091: The Spell Piercing constant fits 8L + 19
 
-- Claim: the constant K in a = R / (R + K), L being the caster's level, fits 8L + 19; ExpectedStat's ArmorConstant × 0.088 fits nearly as well, and at level 60 the reports do not tell the two apart.
+- Claim: Spell Piercing p beyond the target's resistance adds p / (p + K) on average, and K, L being the caster's level,
+  fits 8L + 19; ExpectedStat's ArmorConstant × 0.088 fits nearly as well, and at level 60 the reports do not tell the two
+  apart. Resistance left after piercing follows EV-0352.
 - Sources: Spell Piercing logs from level 20 to 50 and mobs near level 38 casting at players of known resistance (a tracking issue, #76, holds the per-level data and charts); at level 49 to 51 the logs of a mage with 15 Spell Piercing
 - Game build: not recorded; every log is from before the 2026-11-19 hotfix (1.60.1.71037, hotfixes 114309, 114310, 114312, 114313 and 114314) after which binary spells take the Spell Piercing bonus (EV-0142)
 - Date: 2026-11-11 and 2026-11-12 for the level 49 to 51 logs, the others not recorded; all before the 2026-11-19 hotfix
@@ -26,6 +28,9 @@ Leave out the binary spells, which took none before the hotfix:
 - Frostbolt 0 of 67
 
 So the hotfix does not touch the fit.
+
+The row near level 38 is the only one of mobs on players, whose resistance is above 0. It read the same hyperbola and lies
+under the line of EV-0352, for a cause not found.
 
 | Level                      | Measured K       | 8L + 19                 | 9L   | ArmorConstant × 0.088 |
 | -------------------------- | ---------------- | ----------------------- | ---- | --------------------- |

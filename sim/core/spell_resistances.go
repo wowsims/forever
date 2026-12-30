@@ -71,24 +71,32 @@ func resistedShare(tenths int) float64 {
 	return min(0.1*float64(tenths), 0.75)
 }
 
-// The average share of a spell's damage the target resists, R / (R + 8L + 19) for the resistance R left after
-// Spell Piercing and the caster's level L. Piercing beyond the resistance makes the share negative, and the roll
-// pays it out as bonus damage (EV-0142). A target above the caster's level resists no more for its level.
+// The average share of a spell's damage the target resists. The resistance R left after Spell Piercing gives
+// 0.75R / 5L, L being the caster's level (EV-0352). Piercing p beyond the resistance makes the share negative,
+// -p / (p + 8L + 19), and the roll pays it out as bonus damage (EV-0142). A target above the caster's level resists
+// no more for its level.
 func (unit *Unit) averageResist(spell *Spell, attacker *Unit, isPeriodic bool) float64 {
 	resistance := unit.resistanceAfterPiercing(spell, attacker)
 	if resistance == 0 {
 		return 0
 	}
-	// TODO: 8L + 19 is a fit to the logs (EV-0091). ExpectedStat's ArmorConstant × 0.088 fits them nearly
-	// as well; a level 60 log tells the two apart only with a large sample of direct hits.
-	resistanceConstant := 8*float64(attacker.Level) + 19
-	averageResist := resistance / (math.Abs(resistance) + resistanceConstant)
 
-	// TODO: In-game testing required: whether a resistance share under 1% resists anything. A level 60
-	// player with 5 resistance (0.99%) against one with 6 (1.19%), each taking a level 60 mob's plain
-	// spell, settles it; the sim keeps the share.
-	if averageResist < 0 && averageResist > -0.01 {
-		averageResist = 0
+	var averageResist float64
+	if resistance > 0 {
+		// TODO: In-game testing required: whether the average itself stops at 75%. A level 60 player with 400
+		// Fire resistance taking a level 60 mob's plain spell settles it: hits that lose 60% mean it does.
+		// TODO: In-game testing required: whether a resistance share under 1% resists anything. A level 60 player
+		// with 3 resistance (0.75%) against one with 4 (1%), each taking a level 60 mob's plain spell, settles it.
+		averageResist = min(0.75*resistance/(5*float64(attacker.Level)), 1)
+	} else {
+		// TODO: 8L + 19 is a fit to the logs (EV-0091). ExpectedStat's ArmorConstant × 0.088 fits them nearly
+		// as well; a level 60 log tells the two apart only with a large sample of direct hits.
+		averageResist = resistance / (-resistance + 8*float64(attacker.Level) + 19)
+
+		// The 1% cut in EV-0142.
+		if averageResist > -0.01 {
+			averageResist = 0
+		}
 	}
 
 	// Tick resistance in EV-0092, EV-0142.
