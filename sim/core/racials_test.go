@@ -878,8 +878,8 @@ func TestTouchOfTheGraveIgnoresShadowModifiers(t *testing.T) {
 	}
 }
 
-// The drain heals the caster for its leech share of the damage it dealt as a heal of its own, which the
-// caster's healing taken scales. The caster's healing done, healing power and crit chance do not.
+// The drain heals the caster for its leech share of the damage it dealt, less the health the target's level adds, as a
+// heal of its own, which the caster's healing taken scales. The caster's healing done, healing power and crit chance do not.
 func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
 	sim, fw, _ := setupTouchOfTheGraveWarlock(t)
 	target := fw.CurrentTarget
@@ -905,8 +905,8 @@ func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
 		t.Fatalf("the drain dealt no damage, so the test proves nothing")
 	}
 	share := touchOfTheGrave(1260201).HealShare
-	if !WithinToleranceFloat64(dealt*share*0.5, healed.TotalHealing, 1e-6) {
-		t.Errorf("the drain healed %.3f for %.3f damage dealt, want x%.2f of it under x0.5 healing taken", healed.TotalHealing, dealt, share)
+	if !WithinToleranceFloat64(dealt*share*0.5*target.DerivedDamageMultiplier(), healed.TotalHealing, 1e-6) {
+		t.Errorf("the drain healed %.3f for %.3f damage dealt, want x%.2f of it under x0.5 healing taken, less the target's level", healed.TotalHealing, dealt, share)
 	}
 	if healed.Crits != 0 {
 		t.Errorf("the heal crit %d times, want never", healed.Crits)

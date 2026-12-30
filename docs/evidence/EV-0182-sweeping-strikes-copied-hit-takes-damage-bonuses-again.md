@@ -3,7 +3,7 @@
 - Claim: Sweeping Strikes' copied hit (12723) is the hit it copies, crit included, priced again on the second target's
   armor, the attacker's damage bonuses apply to it a second time, except one that needs a weapon (Enrage's +10%
   physical damage done counts twice, Two-Handed Weapon Specialization once), the second target's percent damage taken
-  applies, and a raid creature above level 60 as the first target lowers it by the health that level adds.
+  applies, and the first target's level lowers it as EV-0355 says.
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every fight of the 148 reports under Reports, from the
   event streams of the 148 warriors in them that log 12723.
 - Game build: 1.60.1.70862 to 1.60.1.71037 by report date; the hotfix each player ran is not recorded

@@ -526,6 +526,32 @@ func TestJudgementRollsLeftTuskOfUmbrinothOnceUnderEachSeal(t *testing.T) {
 	}
 }
 
+// Seal of Fury's shield is worth the seal's hit less the health the target's level adds.
+func TestSealOfFuryShieldLosesTheHealthOfTheTargetsLevel(t *testing.T) {
+	sim, pal, target := paladinWearing(t, map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotOffHand: 13083}) // Garrett Family Crest
+	seal := paladin.SealOfFuryRankMap.Highest()
+	var hit *core.Spell
+	for _, spell := range pal.Spellbook {
+		if spell.Matches(paladin.SpellMaskSealOfFuryProc) && spell.Tag == 0 {
+			hit = spell
+		}
+	}
+	shield := pal.GetAuraByID(core.ActionID{SpellID: seal.ID}.WithTag(1))
+	if hit == nil || shield == nil {
+		t.Fatalf("the paladin has the seal's hit %v and its shield %v, want both", hit != nil, shield != nil)
+	}
+	taken := func() float64 { return hit.CalcAndDealDamage(sim, &pal.Unit, 100, hit.OutcomeAlwaysHit).Damage }
+	bare := taken()
+
+	hit.SkipCastAndApplyEffects(sim, target)
+	core.StepFor(t, sim, 2*core.SpellBatchWindow)
+	dealt := hit.SpellMetrics[target.UnitIndex].TotalDamage
+	absorbed := bare - taken()
+	if want := dealt * target.DerivedDamageMultiplier(); dealt == 0 || math.Abs(absorbed-want) > 1e-6 {
+		t.Errorf("a hit of %.3f raised a shield of %.3f, want %.3f", dealt, absorbed, want)
+	}
+}
+
 // Landing procs in EV-0115.
 func TestConsecrationCastSetsOffNoTouchOfTheGrave(t *testing.T) {
 	const casts = 100

@@ -441,11 +441,7 @@ func (warrior *Warrior) registerSweepingStrikes() {
 			if spellData.Execute.Contains(spell) && result.Target.IsExecutePhase20() {
 				warrior.SweepingStrikesNormalizedAttack.Cast(sim, nextTarget)
 			} else {
-				copyDamage = result.Damage / result.ArmorAndResistanceMultiplier
-				// The copy of a hit on a target above level 60 is lower by the health its level adds (EV-0182).
-				if level := min(result.Target.Level, core.CharacterLevel+3); level > core.CharacterLevel {
-					copyDamage *= core.CreatureHealthMaxLevel / core.CreatureStatsByLevel[level].Health
-				}
+				copyDamage = result.Damage / result.ArmorAndResistanceMultiplier * result.Target.DerivedDamageMultiplier()
 				hitSpell.Cast(sim, nextTarget)
 			}
 

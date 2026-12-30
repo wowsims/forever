@@ -1019,9 +1019,9 @@ dps_results: {
  key: "TestElemental-AllItems-FarrakiKris-274647"
  value: {
   dps: 1017.77481
-  tps: 894.26235
+  tps: 894.24668
   dtps: 2.41889
-  hps: 1.45139
+  hps: 1.33011
  }
 }
 dps_results: {
@@ -1812,9 +1812,9 @@ dps_results: {
  key: "TestElemental-AllItems-NecropileRaiment"
  value: {
   dps: 923.07286
-  tps: 808.65754
+  tps: 808.64046
   dtps: 2.80417
-  hps: 2.49052
+  hps: 2.28241
  }
 }
 dps_results: {
@@ -2205,9 +2205,9 @@ dps_results: {
  key: "TestElemental-AllItems-SpireofHakkar-10844"
  value: {
   dps: 990.26618
-  tps: 868.64409
+  tps: 868.61647
   dtps: 2.82444
-  hps: 3.11111
+  hps: 2.85114
  }
 }
 dps_results: {

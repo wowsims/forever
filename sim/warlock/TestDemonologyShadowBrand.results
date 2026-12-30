@@ -788,9 +788,9 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-FarrakiKris-274647"
  value: {
   dps: 1074.28111
-  tps: 895.97255
+  tps: 895.90435
   dtps: 11.79568
-  hps: 1.74585
+  hps: 1.59997
  }
 }
 dps_results: {
@@ -1325,9 +1325,9 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-NecropileRaiment"
  value: {
   dps: 1009.54953
-  tps: 841.7044
+  tps: 841.60582
   dtps: 11.7099
-  hps: 2.63879
+  hps: 2.41829
  }
 }
 dps_results: {
@@ -1614,9 +1614,9 @@ dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SpireofHakkar-10844"
  value: {
   dps: 1146.5176
-  tps: 960.2201
+  tps: 960.089
   dtps: 11.84924
-  hps: 3.4608
+  hps: 3.17161
  }
 }
 dps_results: {

@@ -1286,8 +1286,8 @@ func TestBoltsChargedEyeballHearsPoisonTicksButNotPoisonHits(t *testing.T) {
 	}
 }
 
-// Blade Flurry's copy takes the first target's armor out of the hit and pays the second target's, and adds no
-// flat physical damage of its own.
+// Blade Flurry's copy takes the first target's armor out of the hit and pays the second target's, loses the health the
+// first target's level adds, and adds no flat physical damage of its own.
 func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 	player := &proto.Player{
 		Name:          "Rogue",
@@ -1324,7 +1324,7 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 		rogue.SinisterStrike.SkipCastAndApplyEffects(sim, first)
 		hit := rogue.SinisterStrike.SpellMetrics[first.UnitIndex].TotalDamage - hitBefore
 		copyDamage := copied.SpellMetrics[second.UnitIndex].TotalDamage - copyBefore
-		if want := hit / firstArmor * secondArmor; hit == 0 || math.Abs(copyDamage-want) > 1e-6*want {
+		if want := hit / firstArmor * secondArmor * first.DerivedDamageMultiplier(); hit == 0 || math.Abs(copyDamage-want) > 1e-6*want {
 			t.Fatalf("a Sinister Strike of %v brings a copy of %v, want %v", hit, copyDamage, want)
 		}
 	}

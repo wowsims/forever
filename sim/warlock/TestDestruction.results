@@ -780,9 +780,9 @@ dps_results: {
  key: "TestDestruction-AllItems-FarrakiKris-274647"
  value: {
   dps: 995.30635
-  tps: 797.7434
+  tps: 797.69171
   dtps: 11.25233
-  hps: 1.58376
+  hps: 1.45142
  }
 }
 dps_results: {
@@ -1317,9 +1317,9 @@ dps_results: {
  key: "TestDestruction-AllItems-NecropileRaiment"
  value: {
   dps: 984.74801
-  tps: 788.75036
+  tps: 788.66587
   dtps: 11.288
-  hps: 2.69428
+  hps: 2.46915
  }
 }
 dps_results: {
@@ -1606,9 +1606,9 @@ dps_results: {
  key: "TestDestruction-AllItems-SpireofHakkar-10844"
  value: {
   dps: 1055.97087
-  tps: 846.28135
+  tps: 846.18594
   dtps: 11.145
-  hps: 3.02556
+  hps: 2.77274
  }
 }
 dps_results: {
@@ -1910,8 +1910,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-Settings-Gnome-destro-Destruction-destro-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5526.67735
-  tps: 4395.78165
+  dps: 5469.82425
+  tps: 4350.29917
   dtps: 9.98344
  }
 }
@@ -1934,8 +1934,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-Settings-Gnome-destro-Destruction-destro-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 2821.92639
-  tps: 2266.39288
+  dps: 2792.90891
+  tps: 2243.1789
  }
 }
 dps_results: {
@@ -1955,8 +1955,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-Settings-Orc-destro-Destruction-destro-FullBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 5247.21619
-  tps: 4170.64245
+  dps: 5193.30237
+  tps: 4127.51139
   dtps: 9.72428
  }
 }
@@ -1979,8 +1979,8 @@ dps_results: {
 dps_results: {
  key: "TestDestruction-Settings-Orc-destro-Destruction-destro-NoBuffs-20.0yards-LongMultiTarget"
  value: {
-  dps: 2837.8364
-  tps: 2279.72351
+  dps: 2808.67596
+  tps: 2256.39516
  }
 }
 dps_results: {

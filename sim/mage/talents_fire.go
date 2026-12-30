@@ -74,7 +74,7 @@ func (mage *Mage) registerIgnite() {
 		func(sim *core.Simulation, _ *core.Spell, result *core.SpellResult) {
 			target := result.Target
 			dot := mage.Ignite.Dot(target)
-			totalDamage := dot.OutstandingDmg() + result.Damage*igniteFraction
+			totalDamage := dot.OutstandingDmg() + result.Damage*igniteFraction*target.DerivedDamageMultiplier()
 
 			mage.Ignite.Cast(sim, target)
 			dot.SnapshotBaseDamage = totalDamage / float64(dot.BaseTickCount)
