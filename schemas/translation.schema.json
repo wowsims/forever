@@ -5673,6 +5673,12 @@
 									"additionalProperties": false,
 									"required": ["gain", "slot"]
 								},
+								"hide_downgrades": {
+									"type": "string"
+								},
+								"hide_downgrades_tooltip": {
+									"type": "string"
+								},
 								"slot_upgrades_one": {
 									"type": "string"
 								},
@@ -5728,6 +5734,8 @@
 								"order_label",
 								"order",
 								"item_order",
+								"hide_downgrades",
+								"hide_downgrades_tooltip",
 								"slot_upgrades_one",
 								"slot_upgrades_other",
 								"run_again",
@@ -6555,6 +6563,9 @@
 						"margin_of_error": {
 							"type": "string"
 						},
+						"other_margin_of_error": {
+							"type": "string"
+						},
 						"tied_group": {
 							"type": "string"
 						},
@@ -6620,6 +6631,7 @@
 						"gear_unchanged",
 						"current_gear",
 						"margin_of_error",
+						"other_margin_of_error",
 						"tied_group",
 						"encounters",
 						"encounters_caption",
