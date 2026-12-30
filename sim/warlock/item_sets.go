@@ -157,9 +157,9 @@ var ItemSetDemonheartRaiment = core.NewItemSet(core.ItemSet{
 			shared.AttachSpellDamageVersus(setBonusAura, demonheartDemons).ExposeToAPL(demonheartDemons.ID)
 			spelldata.ParseEffects(agent.GetCharacter(), setBonusAura, demonheartSpellPower)
 		},
-		// "Your Life Tap generates 20% more Mana at no additional Health cost."
-		// TODO: Ingame test needed -- whether the 20% adds to Improved Life Tap or multiplies with it, and
-		// whether the demon's Demonic Energies share grows with it.
+		// "Your Life Tap generates 20% more Mana at no additional Health cost." It multiplies with Improved Life
+		// Tap (EV-0349).
+		// TODO: Ingame test needed -- whether the demon's Demonic Energies share grows with it.
 		5: func(agent core.Agent, setBonusAura *core.Aura) {
 			warlock := agent.(WarlockAgent).GetWarlock()
 			setBonusAura.AttachAdditivePseudoStatBuff(&warlock.lifeTapManaBonus, demonheartLifeTap.EffectN(1).Percent())

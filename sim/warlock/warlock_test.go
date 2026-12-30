@@ -1698,3 +1698,31 @@ func TestDemonTakesItsShareOfTheWarlocksVersusSpellDamage(t *testing.T) {
 		}
 	}
 }
+
+// Demonheart Raiment's 5pc multiplies with Improved Life Tap: each raises the mana Life Tap gains, and neither the health
+// it takes.
+func TestDemonheartRaimentMultipliesWithImprovedLifeTap(t *testing.T) {
+	fivePieces := []*proto.ItemSpec{{Id: 280887}, {Id: 273942}, {Id: 280883}, {Id: 273941}, {Id: 273940}}
+	manaPerHealth := func(talents string, worn []*proto.ItemSpec) float64 {
+		player := warlockPlayer("Warlock", talents, &proto.WarlockOptions{})
+		player.Equipment.Items = worn
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
+		warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
+		if want := len(worn) > 0; (warlock.lifeTapManaBonus > 0) != want {
+			t.Fatalf("%d pieces give Life Tap a mana bonus of %.2f", len(worn), warlock.lifeTapManaBonus)
+		}
+		warlock.SpendMana(sim, warlock.CurrentMana(), warlock.NewManaMetrics(core.ActionID{}))
+		health := warlock.CurrentHealth()
+		if !warlock.LifeTap.Cast(sim, &warlock.Unit) {
+			t.Fatal("Life Tap was not cast")
+		}
+		return warlock.CurrentMana() / (health - warlock.CurrentHealth())
+	}
+	talent, set, both := manaPerHealth("2", nil), manaPerHealth("", fivePieces), manaPerHealth("2", fivePieces)
+	if talent <= 1 || set <= 1 {
+		t.Fatalf("Life Tap gains %.4f mana a health with Improved Life Tap and %.4f with 5 pieces, want over 1 each", talent, set)
+	}
+	if want := talent * set; math.Abs(both-want) > 1e-9 {
+		t.Errorf("Life Tap gains %.4f mana a health with both, want the talent's %.4f times the set's %.4f, %.4f", both, talent, set, want)
+	}
+}
