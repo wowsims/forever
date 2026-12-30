@@ -380,6 +380,6 @@ and 1 − 0.92^(2k) with two.
 |           1 |   152 |      31 |                   32.0 |                      55.3 |
 |           2 |   222 |      81 |                   44.0 |                      76.3 |
 
-- Judgement casts proc it 5.5% of the time with one copy (9 of 165) and 11.8% with two (24 of 203).
+- Judgement: a copy worn rolls once on a Judgement cast (EV-0094).
 - Buff 1318930: no apply logs while it is up in either session. When both copies proc on one hit, the second logs as a
   refresh, so two copies never stack it.

@@ -1167,6 +1167,7 @@ func registerHarmfulSpellLeech(itemID int32, name string, triggerID int32) {
 }
 
 // Narrows the trigger to the wearer's harmful spells landing on an enemy (EV-0025, EV-0219).
+// TODO: A Judgement rolls once under every seal (EV-0094). Only the callers that name it roll it here.
 func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 	condition := trigger.ExtraCondition
 	trigger.ProcMask = core.ProcMaskUnknown

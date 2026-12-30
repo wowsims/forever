@@ -468,7 +468,7 @@ func TestConsecrationCastRollsDraconicInfusedEmblemPerEnemy(t *testing.T) {
 	}
 }
 
-// How a Judgement rolls a harmful spell trigger, Left Tusk of Umbrinoth 278990's here, in EV-0094.
+// A Judgement rolls Left Tusk of Umbrinoth 278990 once, and the seal's judgement never does (EV-0094).
 func TestJudgementRollsLeftTuskOfUmbrinothOnceUnderEachSeal(t *testing.T) {
 	const casts = 1000
 	chance := core.CastTimePPMChance(float64(spelldata.MustFind(1309320).RPPM), 0)
@@ -481,7 +481,9 @@ func TestJudgementRollsLeftTuskOfUmbrinothOnceUnderEachSeal(t *testing.T) {
 		{"Fury", paladin.SealOfFuryRankMap.Highest(), 0},
 		{"Righteousness", paladin.SealOfRighteousnessRankMap.Highest(), 0},
 		{"Righteousness, whose judgement misses", paladin.SealOfRighteousnessRankMap.Highest(), paladin.SpellMaskJudgementOfRighteousness},
+		{"Command", paladin.SealOfCommandRankMap.Highest(), 0},
 		{"Wisdom", paladin.SealOfWisdomRankMap.Highest(), 0},
+		{"The Crusader", paladin.SealOfTheCrusaderRankMap.Highest(), 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			encounter := core.MakeSingleTargetEncounter(0)

@@ -1,8 +1,8 @@
 # EV-0094: A harmful-spell-only proc mask procs at the spell's landing
 
 - Claim: Libram of Divinity 23201's trigger 28853, whose proc mask is the harmful-spell bit alone (0x10000), procs when
-  the Judgement lands and never when the Judgement itself is immune or evaded, and under every seal a Judgement gives
-  that mask one roll.
+  the Judgement lands and never when the Judgement itself is immune or evaded, and a Judgement gives that
+  mask one roll under every seal counted.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the wearer streams on disk of 198 paladins who wear the libram, in
   206 reports listed with their fights under §Reports
 - Game build: 1.60.1.70938 to 1.60.1.71542 by report start, as EV-0136 §Count of the 2026-11-05 to 2026-12-19 reports
@@ -60,7 +60,8 @@ Count a proc when the libram's heal 1302540 logs from 20 ms before to 100 ms aft
 ## Count of the 2026-12-01 to 2026-12-29 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), the wearer streams on disk of 123 paladins who
-  wear Draconic Infused Emblem 22268, in the 169 reports listed below
+  wear Draconic Infused Emblem 22268, in the 169 reports listed below, and of 12 who wear Prism of Duality
+  278304, in 18
 - Game build: 1.60.1.71139 to 1.60.1.71619 by report start, as EV-0136 dates them. The reports are other players', so the
   hotfix each player ran is not recorded
 - Date: 2026-12-01 to 2026-12-29
@@ -85,14 +86,16 @@ The emblem's trigger 1318931 carries the same mask, takes every harmful spell an
 | Missed                |       15 / 130 | 11.5% [5.7, 21.3] |      30 |
 | All, unnamed included | 2,339 / 32,710 | 7.2% [6.7, 7.5]   |     123 |
 
-- Every seal: a Judgement rolls once. Two rolls, one for Judgement and one for the seal's judgement, would give 15.4%.
+- Every seal counted: a Judgement rolls once. Two rolls, one for Judgement and one for the seal's judgement, would give
+  15.4%. The share reads under the stated 8%, which is not explained.
+- Justice: not settled, 0 of 5.
 - Missed: the roll does not need the seal's judgement to land.
-- Mind Carver 18396 and Energetic Rod 18321: they carry the mask too, and proc on 256 of 3,657 and 43 of 653 such casts.
-  Judgements of Righteousness, Wisdom and Light are among them.
-- Prism of Duality 278304: it carries the mask and procs on 0 of 2,108. A landing that deals no damage does not roll it
-  (EV-0297), and Judgement 20271 deals none.
+- Prism of Duality 278304: it carries the mask and procs on 0 of 2,108 such casts, by 12 paladins. Its bolts fly, so the
+  window for it is 1.3 s in place of 160 ms. A landing that deals no damage does not roll it (EV-0297), and Judgement 20271 deals none.
 
 `pal_judge.py` in `requests/forever-umbrinoth-left-1230` in the log parser's folder runs it.
+
+Draconic Infused Emblem:
 
 1NfdgBDayj2nQXJx; 2F9qMy7HvfGd1zVn; 2d4Bczhq61MK7PDJ; 2z1xbFgaBNJMmq6G; 2zWKdFMng8PZBmrD; 329Vm7hAZnNdpqRH;
 3CxqVwbgkv41MPZf; 3wxGCjcf6ZnyJMvW; 4Lt2kv6bQhpPVdBZ; 6ayGzCkcrQZ7djBW; 6b2Wk1C4HcQMXmRy; 6pKT8HAwV24yBkf7;
@@ -123,3 +126,9 @@ rQDWqYwgfBKN7xck; rndHbAW3XZ6aR8Mt; rw9yRWCcJbHk3tTj; rz3QhC98DN6qnHgm; tnW4gv76
 txvLk3w9ZV7ap4PK; tzXpRf3cxQYL2ab7; v2fzrDXMKWtRQyBx; vRr9qmpzPh3fL7dD; vwc7MzRjWyk1dmT2; wC3LKbpjAx2Zgvt4;
 xDkX16NLTnBpgMVH; yW7kXHKAN4vxRTpG; yqtZJXa14Pfbzx6M; z4TLPh1MRbk6Fcr7; zkt36Kbx1amqjTgy; zmG6jXxyprVDRqL8;
 zy4rQxfRLYjKt69D.
+
+Prism of Duality:
+
+8aJCwvbMkDZTBNA3; D7rcQ8RJGdajYn3g; FnJR3XZbkDATycrH; KjNMGCvATPhzR3W4; L9RbMpAcFK8aBW6P; LfjgkAR8YdX61bGc;
+QfHNpWX1z4wKyaRJ; RGV2WatZcPC8yzbF; RzVhqxv2XjyK9mTF; T6cV2d8xXGMrWBCQ; fMhB4bTqKcH3CGAw; hmAPHV2NCDZ7brMg;
+jP816N7am4tkYKzZ; p28c6LxXtVNgWFjv; qCtfw2KL9Qmp3JTP; vA8jYhHzGWBD2xnP; xgMKtPbBYCAw7QZj; ymrN7tbWqan2FJVX.

@@ -46,7 +46,7 @@ func (paladin *Paladin) judgementConfig(rank *spelldata.Spell, classMask int64) 
 		paladin.ReactToEvent(sim, false, false)
 	}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
-		// Its own landing, which a harmful spell proc rolls on whatever the seal's judgement does (EV-0094).
+		// Judgement lands as a spell of its own, whether or not the seal's judgement does (EV-0094).
 		spell.CalcAndDealOutcome(sim, target, spell.OutcomeAlwaysHitNoHitCounter)
 		paladin.activeSeal().judgement.Cast(sim, target)
 
