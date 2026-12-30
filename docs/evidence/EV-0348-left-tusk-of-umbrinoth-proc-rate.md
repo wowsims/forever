@@ -7,7 +7,7 @@
 - Game build: 1.60.1.71619, by report region and start time. The logs are other players', so the hotfix each ran on is
   not recorded
 - Date: 2026-12-23 to 2026-12-29
-- Pull request: PRNUM
+- Pull request: #1864
 
 The game files give the trigger 1309320 a 100 ms ICD and no rate. The tooltip names Demons, which no field of the trigger
 does.

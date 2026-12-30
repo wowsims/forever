@@ -64,7 +64,7 @@ Count a proc when the libram's heal 1302540 logs from 20 ms before to 100 ms aft
 - Game build: 1.60.1.71139 to 1.60.1.71619 by report start, as EV-0136 dates them. The reports are other players', so the
   hotfix each player ran is not recorded
 - Date: 2026-12-01 to 2026-12-29
-- Pull request: PRNUM
+- Pull request: #1864
 
 The emblem's trigger 1318931 carries the same mask, takes every harmful spell and states 8% (EV-0115).
 
