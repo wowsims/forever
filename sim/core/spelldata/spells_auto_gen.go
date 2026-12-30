@@ -36274,10 +36274,10 @@ var generatedSpells = []Spell{
 			{ID: 1314934, SpellID: 1293886, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_DUMMY, BasePoints: 50, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 			{ID: 1314935, SpellID: 1293886, Index: 1, Type: dbcenums.E_REMOVE_AURA_2, PvpMult: 1, TriggerID: 1293885, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
-	{ID: 1293980, Name: "Firebolt", School: 4, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, SpellLevel: 30, MaxRange: 100, DefenseType: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 100, RPPM: 2, RefIDs: []int32{18083}, ProcChanceSource: ProcChancePPM,
+	{ID: 1293980, Name: "Firebolt", School: 4, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, SpellLevel: 30, MaxRange: 100, DefenseType: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 100, RPPM: 2.05, RefIDs: []int32{18083}, ProcChanceSource: ProcChancePPM,
 		Effects: []Effect{
 			{ID: 1315088, SpellID: 1293980, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, Variance: 0.3333333432674408, PvpMult: 1, TriggerID: 18083, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: PPM 2 -- Galgann's Firehammer: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'
+		}}, // override: PPM 2.05 -- Galgann's Firehammer: 2.05 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'
 	{ID: 1294006, Name: "Nutritious Food", School: 1, Attr: [17]uint32{0: 0x18000180, 15: 0x2000}, DurationMs: 10000, CategoryCooldownMs: 1000, Category: 11, InterruptFlags: 1, AuraInterrupt: [2]uint32{0: 0x40080}, RefIDs: []int32{1294007},
 		Effects: []Effect{
 			{ID: 1315124, SpellID: 1294006, Type: dbcenums.E_TRIGGER_SPELL, PvpMult: 1, Amplitude: 1, TriggerID: 1131, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
@@ -36397,10 +36397,10 @@ var generatedSpells = []Spell{
 			{ID: 1316094, SpellID: 1294626, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_STUN, PvpMult: 1, ChainAmp: 1, Mechanic: 12, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 			{ID: 1316097, SpellID: 1294626, Index: 1, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_TRANSFORM, PvpMult: 1, RadiusMax: 10, Misc: 7269, Misc2: 9, ChainAmp: 1, Mechanic: 11, Target: [2]dbcenums.ImplicitTarget{22, 15}},
 		}},
-	{ID: 1294644, Name: "Blood Sacrifice", School: 32, Attr: [17]uint32{0: 0x101c0, 15: 0x2000}, SpellLevel: 20, MaxRange: 100, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 100, RPPM: 1.75, RefIDs: []int32{1294645}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintHeals,
+	{ID: 1294644, Name: "Blood Sacrifice", School: 32, Attr: [17]uint32{0: 0x101c0, 15: 0x2000}, SpellLevel: 20, MaxRange: 100, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 100, RPPM: 1.8, RefIDs: []int32{1294645}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintHeals,
 		Effects: []Effect{
 			{ID: 1316123, SpellID: 1294644, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, Variance: 0.009999999776482582, PvpMult: 1, Amplitude: 1, TriggerID: 1294645, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: PPM 1.75 -- Farraki Kris: 1.75 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'
+		}}, // override: PPM 1.8 -- Farraki Kris: 1.8 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast'
 	{ID: 1294645, Name: "Blood Sacrifice", School: 32, Attr: [17]uint32{0: 0x9010000, 1: 0x20, 2: 0x84000, 5: 0x60008, 6: 0x1000, 8: 0x20, 9: 0x800, 10: 0x400000, 11: 0x4000000, 13: 0x2, 14: 0x10, 15: 0x2000}, SpellLevel: 20, DurationMs: 6000, MaxRange: 100, DefenseType: 1, DispelType: 1, PreventionType: 1, ProcHint: core.ProcHintHeals,
 		Effects: []Effect{
 			{ID: 1316124, SpellID: 1294645, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PERIODIC_LEECH, BasePoints: 19, PvpMult: 1, Amplitude: 1, PeriodMs: 2000, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
@@ -36604,10 +36604,10 @@ var generatedSpells = []Spell{
 			{ID: 1319980, SpellID: 1297082, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_ATTACK_POWER, BasePoints: -60, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 			{ID: 1319981, SpellID: 1297082, Index: 1, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_RANGED_ATTACK_POWER, BasePoints: -60, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 		}},
-	{ID: 1297085, Name: "Eye of Influence", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, RPPM: 0.9, RefIDs: []int32{1297082}, ProcChanceSource: ProcChancePPM,
+	{ID: 1297085, Name: "Eye of Influence", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, RPPM: 0.95, RefIDs: []int32{1297082}, ProcChanceSource: ProcChancePPM,
 		Effects: []Effect{
 			{ID: 1319985, SpellID: 1297085, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, BaseLevel: 60, PvpMult: 1, TriggerID: 1297082, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: PPM 0.9 -- Depleted Eye of Influence: 0.9 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast', a log fit not yet validated (EV-0321)
+		}}, // override: PPM 0.95 -- Depleted Eye of Influence: 0.95 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on harmful spell cast', a log fit not yet validated (EV-0321)
 	{ID: 1297109, Name: "Foxtail Ward", School: 1, Attr: [17]uint32{0: 0x40010000, 1: 0x88, 15: 0x2000}, SpellLevel: 35, DurationMs: 10000, DefenseType: 1, Mechanic: 5, PreventionType: 2, TargetCreatureType: 1,
 		Effects: []Effect{
 			{ID: 1320022, SpellID: 1297109, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_FEAR, PvpMult: 1, RadiusMax: 10, Misc: 2, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{22, 15}},
@@ -36854,10 +36854,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1324373, SpellID: 1299943, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PERIODIC_LEECH, BasePoints: 28, BaseLevel: 60, PvpMult: 1, Amplitude: 1, PeriodMs: 2000, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
 		}},
-	{ID: 1299948, Name: "Blood Siphon", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, SpellLevel: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 10, RPPM: 1.85, RefIDs: []int32{1299943}, ProcChanceSource: ProcChancePPM,
+	{ID: 1299948, Name: "Blood Siphon", School: 1, Attr: [17]uint32{0: 0x1c0, 15: 0x2000}, SpellLevel: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 10, RPPM: 2, RefIDs: []int32{1299943}, ProcChanceSource: ProcChancePPM,
 		Effects: []Effect{
 			{ID: 1324383, SpellID: 1299948, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, Variance: 0.6666666865348816, PvpMult: 1, TriggerID: 1299943, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: PPM 1.85 -- Spire of Hakkar: 1.85 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Harmful spell casts have a chance'
+		}}, // override: PPM 2 -- Spire of Hakkar: 2 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on a spell that deals no damage or on an area channel's landings; column reads 100, tooltip says 'Harmful spell casts have a chance'
 	{ID: 1300001, Name: "Resist Sleep 03", School: 1, Attr: [17]uint32{0: 0xc0, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true,
 		Effects: []Effect{
 			{ID: 1324434, SpellID: 1300001, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MECHANIC_RESISTANCE, BasePoints: 3, BaseLevel: 60, PvpMult: 1, Misc: 10, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
@@ -37517,10 +37517,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1327867, SpellID: 1302312, Type: dbcenums.E_360, PvpMult: 1, Misc: 8717, ChainAmp: 1},
 		}},
-	{ID: 1302341, Name: "Carve Mind", School: 64, Attr: [17]uint32{0: 0x101c0, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, MaxRange: 100, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, RefIDs: []int32{1302342}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintDamage,
+	{ID: 1302341, Name: "Carve Mind", School: 64, Attr: [17]uint32{0: 0x101c0, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, MaxRange: 100, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, RPPM: 3.1, RefIDs: []int32{1302342}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintDamage,
 		Effects: []Effect{
 			{ID: 1327904, SpellID: 1302341, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, BaseLevel: 60, PvpMult: 1, TriggerID: 1302342, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}},
+		}}, // override: PPM 3.1 -- Mind Carver: 3.1 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s; column reads 100, tooltip says 'Chance on landing a damaging spell'
 	{ID: 1302342, Name: "Carved Mind", School: 64, Attr: [17]uint32{0: 0x10000, 15: 0x2000}, DurationMs: 30000, MaxRange: 100, GCDMs: 1500, StartRecoveryCategory: 133, DefenseType: 1, DispelType: 1, PreventionType: 1, MaxStack: 5, ProcChance: 101, ProcChanceSource: ProcChanceAlways, ProcHint: core.ProcHintDamage,
 		Effects: []Effect{
 			{ID: 1327905, SpellID: 1302342, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_CASTING_SPEED_NOT_STACK, BasePoints: -10, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
@@ -38324,10 +38324,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1336449, SpellID: 1308118, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_HEALING, BasePoints: 252, PvpMult: 1, Misc: 126, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
-	{ID: 1308128, Name: "Prism of Duality", School: 1, Attr: [17]uint32{0: 0xc0, 1: 0x10000000, 15: 0x2000}, SpellLevel: 60, DefenseType: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 100, RPPM: 2.6, VersusFamilies: []int32{19}, RefIDs: []int32{1308132}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintCastTrigger,
+	{ID: 1308128, Name: "Prism of Duality", School: 1, Attr: [17]uint32{0: 0xc0, 1: 0x10000000, 15: 0x2000}, SpellLevel: 60, DefenseType: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 100, RPPM: 2.65, VersusFamilies: []int32{19}, RefIDs: []int32{1308132}, ProcChanceSource: ProcChancePPM, ProcHint: core.ProcHintCastTrigger,
 		Effects: []Effect{
 			{ID: 1336464, SpellID: 1308128, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_DUMMY, BasePoints: 3, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: PPM 2.6 -- Prism of Duality: 2.6 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on an area channel's landings; column reads 100, tooltip says 'Chance on harmful spellcast' // override: VersusBonus x3 ($s1) against CreatureFamilyElf -- Prism of Duality: 'Deals $s1 times as much damage to Elves'
+		}}, // override: PPM 2.65 -- Prism of Duality: 2.65 procs per minute on the cast time of the cast behind each landed harmful spell, at least 1.5 s, and nothing on a spell that deals no damage or on an area channel's landings; column reads 100, tooltip says 'Chance on harmful spellcast' // override: VersusBonus x3 ($s1) against CreatureFamilyElf -- Prism of Duality: 'Deals $s1 times as much damage to Elves'
 	{ID: 1308131, Name: "Prism of Duality", School: 8, Speed: 35, Attr: [17]uint32{5: 0x2000000, 15: 0x2000}, SpellLevel: 60, MaxRange: 100, DefenseType: 1, RefIDs: []int32{1308128},
 		Effects: []Effect{
 			{ID: 1336469, SpellID: 1308131, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 154, Variance: 0.4000000059604645, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
@@ -38475,10 +38475,10 @@ var generatedSpells = []Spell{
 			{ID: 1338275, SpellID: 1309318, Index: 2, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_SCALE, BasePoints: 20, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 			{ID: 1338276, SpellID: 1309318, Index: 3, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_MELEE_ATTACK_POWER_VERSUS, BasePoints: 60, PvpMult: 1, Misc: 4, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
-	{ID: 1309320, Name: "Left Tusk of Umbrinoth", School: 1, Attr: [17]uint32{0: 0xc0, 1: 0x10000000, 15: 0x2000}, SpellLevel: 60, DefenseType: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 100, RefIDs: []int32{1309321}, ProcChanceSource: ProcChancePPM,
+	{ID: 1309320, Name: "Left Tusk of Umbrinoth", School: 1, Attr: [17]uint32{0: 0xc0, 1: 0x10000000, 15: 0x2000}, SpellLevel: 60, DefenseType: 1, ProcChance: 100, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 100, RPPM: 2.15, RefIDs: []int32{1309321}, ProcChanceSource: ProcChancePPM,
 		Effects: []Effect{
 			{ID: 1338279, SpellID: 1309320, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, PvpMult: 1, TriggerID: 1309321, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}},
+		}}, // override: PPM 2.15 -- Left Tusk of Umbrinoth: 2.15 procs per minute on the cast time of harmful spells landing on Demons, a log fit not yet validated (EV-0348); the game files state none
 	{ID: 1309321, Name: "Left Tusk of Umbrinoth", School: 36, Speed: 35, Attr: [17]uint32{15: 0x2000}, SpellLevel: 60, MaxRange: 100, DefenseType: 1,
 		Effects: []Effect{
 			{ID: 1338280, SpellID: 1309321, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 392, Variance: 0.12300000339746475, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},

@@ -1189,6 +1189,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 1148.57038
+  tps: 933.11516
+  dtps: 8.43947
+  hps: 24.11194
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 1128.03008
@@ -1461,10 +1470,10 @@ dps_results: {
 dps_results: {
  key: "TestEnhancement-AllItems-PrismofDuality-278304"
  value: {
-  dps: 1139.43185
-  tps: 925.42273
+  dps: 1140.36541
+  tps: 926.21185
   dtps: 8.27036
-  hps: 23.95944
+  hps: 23.97639
  }
 }
 dps_results: {

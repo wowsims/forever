@@ -688,9 +688,9 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-FarrakiKris-274647"
  value: {
-  dps: 859.45179
-  tps: 794.26775
-  hps: 1.45719
+  dps: 858.80536
+  tps: 793.6906
+  hps: 1.50364
  }
 }
 dps_results: {
@@ -1009,6 +1009,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 889.40513
+  tps: 820.72476
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 871.12983
@@ -1142,6 +1149,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFrost-AllItems-MindCarver-18396"
+ value: {
+  dps: 865.25455
+  tps: 799.31021
+ }
+}
+dps_results: {
  key: "TestFrost-AllItems-MindQuickeningGem-19339"
  value: {
   dps: 905.91316
@@ -1215,8 +1229,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-PrismofDuality-278304"
  value: {
-  dps: 901.30153
-  tps: 832.3755
+  dps: 901.79118
+  tps: 832.81051
  }
 }
 dps_results: {
@@ -1439,9 +1453,9 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 847.43722
-  tps: 783.69197
-  hps: 3.34444
+  dps: 847.62389
+  tps: 783.87864
+  hps: 3.53111
  }
 }
 dps_results: {

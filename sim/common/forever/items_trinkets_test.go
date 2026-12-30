@@ -1036,6 +1036,46 @@ func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheirCastTime(t *testing.T)
 	}
 }
 
+// Left Tusk of Umbrinoth 278990 rolls 1309320 on the cast time, on Demons alone, and on a curse that deals no damage.
+func TestLeftTuskOfUmbrinothRollsHarmfulSpellsOnDemonsOnTheirCastTime(t *testing.T) {
+	sim, character := itemWearerInEncounter(t, proto.Class_ClassDruid, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 278990}),
+		&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}}, Duration: 7200})
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Left Tusk of Umbrinoth")
+	damage := character.GetSpell(core.ActionID{SpellID: 1309321})
+	if proc == nil || proc.Dpm != nil || damage == nil {
+		t.Fatal("278990 registers no 1309321, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1309320, func() int32 { return procCasts(sim, damage) })
+	stepTo(t, sim, sim.CurrentTime+damage.TravelTime())
+
+	curse := fireSpell(&character.Unit)
+	curse.ProcMask = core.ProcMaskEmpty
+	// An hour's cast is a chance that cannot fail.
+	curse.CurCast.CastTime = time.Hour
+	for _, landing := range []struct {
+		mobType proto.MobType
+		want    int
+	}{
+		{proto.MobType_MobTypeDemon, 1},
+		{proto.MobType_MobTypeUndead, 0},
+	} {
+		character.CurrentTarget.MobType = landing.mobType
+		lines := damageLines(sim, func() {
+			result := &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit}
+			character.OnCastResult(sim, curse, result)
+			character.OnSpellHitDealt(sim, curse, result)
+			stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow+damage.TravelTime())
+		})
+		if len(lines) != landing.want {
+			t.Errorf("a curse on a %v logs %q, want %d damage lines", landing.mobType, lines, landing.want)
+		}
+		if tag := ") [Versus Demon: {ItemID: 278990} proc only]"; len(lines) == 1 && !strings.HasSuffix(lines[0], tag) {
+			t.Errorf("a curse on a %v logs %q, want it to end with %q", landing.mobType, lines[0], tag)
+		}
+	}
+}
+
 // Right Tusk of Umbrinoth 280573 rolls 1309322's rate on the main hand's speed for a swing. It casts 1309323 on Demons
 // alone, and a landed special that deals no damage rolls it too.
 func TestRightTuskOfUmbrinothProcsOnlyAgainstDemons(t *testing.T) {
@@ -1604,6 +1644,11 @@ func TestDraconicInfusedEmblemRollsOnLandedSpellHits(t *testing.T) {
 			spell.ProcMask = core.ProcMaskEmpty
 			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit})
 		}},
+		{"landed Judgement", 1, func(sim *core.Simulation, character *core.Character, spell *core.Spell) {
+			spell.ActionID, spell.Flags = core.ActionID{SpellID: 20271}, core.SpellFlagPassiveSpell
+			spell.ProcMask, spell.DefenseType = core.ProcMaskEmpty, core.DefenseTypeNone
+			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit})
+		}},
 		{"landed heal", 0, func(sim *core.Simulation, character *core.Character, _ *core.Spell) {
 			character.OnHealDealt(sim, healSpell(&character.Unit), &core.SpellResult{Target: &character.Unit, Outcome: core.OutcomeHit, Damage: 100})
 		}},
@@ -1864,42 +1909,10 @@ func TestPrismOfDualityRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 		checkCastTimeRate(t, sim, character, 1308128, func() int32 { return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) })
 	})
 
-	// An area channel's landing on each enemy rolls no proc (EV-0297).
-	t.Run("area channel's cast landing", func(t *testing.T) {
-		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
-		spell := fireSpell(&character.Unit)
-		spell.Flags |= core.SpellFlagAreaCastLanding
-		for range 400 {
-			landCastHits(t, sim, character, spell, time.Hour, 1308128)
-		}
-		if got := procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]); got != 0 {
-			t.Errorf("400 landings of an area channel's cast procced 1308128 %d times, want 0", got)
-		}
-	})
-
 	// A landing with no damage rolls only when its spell deals damage over time (EV-0297).
 	t.Run("landing with no damage", func(t *testing.T) {
 		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
-		target := sim.Encounter.ActiveTargetUnits[0]
-		const landings = 400
-		land := func(spell *core.Spell) int32 {
-			before := procCasts(sim, bolts[0]) + procCasts(sim, bolts[1])
-			for range landings {
-				result := &core.SpellResult{Target: target, Outcome: core.OutcomeHit}
-				spell.CurCast.CastTime = time.Hour
-				character.OnCastResult(sim, spell, result)
-				spell.CurCast.CastTime = 0
-				character.OnSpellHitDealt(sim, spell, result)
-				stepTo(t, sim, sim.CurrentTime+spelldata.MustFind(1308128).ICD())
-			}
-			return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) - before
-		}
-		if got := land(fireSpell(&character.Unit)); got != 0 {
-			t.Errorf("%d landings that deal no damage procced 1308128 %d times, want 0", landings, got)
-		}
-		if got := land(character.GetSpell(stubInsectSwarm)); got != landings {
-			t.Errorf("%d certain landings of a damage over time spell with no damage procced 1308128 %d times, want each", landings, got)
-		}
+		checkNoDamageLandings(t, sim, character, 1308128, func() int32 { return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) })
 	})
 
 	t.Run("school", func(t *testing.T) {

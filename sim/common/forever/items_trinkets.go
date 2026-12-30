@@ -311,10 +311,7 @@ func init() {
 				bolt = bolts[1]
 			}
 			bolt.Cast(sim, result.Target)
-		}, castTimePPM(row), noAreaChannelLandings, harmfulSpells)
-		// A landing that deals no damage rolls only for a spell that deals damage over time. A curse's rolls
-		// nothing (EV-0297).
-		trigger.RequireDamageComponent = true
+		}, castTimePPM(row), harmfulSpells, damagingSpells)
 		trigger.TriggerImmediately = true
 		registerItemProc(character, 278304, "Prism of Duality", trigger)
 	})
@@ -337,6 +334,21 @@ func init() {
 		})
 	shared.DamageProcExtras[269741] = func(character *core.Character, config *core.SpellConfig) {
 		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 269741}, furbolgs)
+	}
+
+	// Left Tusk of Umbrinoth
+	// https://www.wowhead.com/forever/item=278990/left-tusk-of-umbrinoth
+	//
+	// Harmful spell casts against Demons have a chance to deal 368 to 416 Shadowflame damage.
+	//
+	// The game files' trigger hears a landing on any target, so the creature type is the tooltip's.
+	// Observed PPM and the landings that roll it in EV-0348.
+	shared.ProcTriggerExtras[278990] = func(character *core.Character, trigger *core.ProcTrigger) {
+		harmfulCastTimePPM(spelldata.MustFind(1309320))(character, trigger)
+		shared.OnlyAgainst(demons)(character, trigger)
+	}
+	shared.DamageProcExtras[278990] = func(character *core.Character, config *core.SpellConfig) {
+		config.VersusProc = character.RegisterVersusProc(core.ActionID{ItemID: 278990}, demons)
 	}
 
 	// Right Tusk of Umbrinoth

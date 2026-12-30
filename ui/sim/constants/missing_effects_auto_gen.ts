@@ -824,12 +824,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		18396, // Mind Carver
-		[
-			"Chance on landing a damaging spell to assault the target's mind, increasing the casting time of all spells by 10% for 30s. Stacks up to 5 times.", // 1302342 - https://www.wowhead.com/forever/spell=1302342
-		]
-	],
-	[
 		18410, // Sprinter's Sword
 		[
 			"Increases run speed by 35% for 10s.", // 22863 - https://www.wowhead.com/forever/spell=22863
@@ -2044,12 +2038,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		278938, // Venomclasp Gauntlets
 		[
 			"Your healing spells have a 7% chance to remove 1 Poison effect from the target.", // 1308910 - https://www.wowhead.com/forever/spell=1308910
-		]
-	],
-	[
-		278990, // Left Tusk of Umbrinoth
-		[
-			"Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.", // 1309321 - https://www.wowhead.com/forever/spell=1309321
 		]
 	],
 	[

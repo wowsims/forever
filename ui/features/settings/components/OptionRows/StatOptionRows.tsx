@@ -15,7 +15,8 @@ export interface StatOptionRowsProps {
 /**
  * The buff, party buff or debuff options a section offers, in one grid: the single buffs as boxes to press or lists of
  * their levels, a buff's own input under its row, then the buffs with several choices and the groups whose buffs do not
- * stack as fields. On a phone each field takes a line of its own, where half of one leaves too little of its name.
+ * stack as fields, with a single buff between them where its option says so (`amongLists`). On a phone each field takes
+ * a line of its own, where half of one leaves too little of its name.
  */
 export const StatOptionRows = ({ options }: StatOptionRowsProps) => {
 	const player = usePlayer();
@@ -34,7 +35,7 @@ export const StatOptionRows = ({ options }: StatOptionRowsProps) => {
 			);
 		} else {
 			const row = <ToggleRow key={index} player={player} config={option.config} />;
-			toggles.push(
+			(option.amongLists ? choices : toggles).push(
 				option.input ? (
 					<div key={index} className="flex min-w-0 flex-col justify-center gap-1 empty:hidden">
 						{row}
