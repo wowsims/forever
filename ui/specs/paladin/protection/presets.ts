@@ -9,7 +9,7 @@ import DefaultsJson from './defaults.siml';
 import BalancedBisGear from './gear_sets/balanced_bis.gear.siml';
 import BalancedPreBisGear from './gear_sets/balanced_prebis.gear.siml';
 import DefaultGear from './gear_sets/default.gear.siml';
-import OffensiveBisGear from './gear_sets/offensive_bis.gear.siml';
+import OffensivePreBisGear from './gear_sets/offensive_prebis.gear.siml';
 
 // The spec's defaults, from defaults.siml.
 export const Defaults = PresetUtils.specDefaultsFromSettings(Spec.SpecProtectionPaladin, DefaultsJson);
@@ -31,7 +31,7 @@ export const GEAR_BALANCED_BIS = PresetUtils.makePresetGear('BiS', BalancedBisGe
 	tooltip: 'Phase 1 raid gear with 440 defense and 8.3% melee hit on a Human.',
 });
 
-export const GEAR_OFFENSIVE_BIS = PresetUtils.makePresetGear('BiS', OffensiveBisGear, {
+export const GEAR_OFFENSIVE_PREBIS = PresetUtils.makePresetGear('Pre-BiS', OffensivePreBisGear, {
 	group: 'Offensive',
 	tooltip: 'Built for damage and threat at the cost of more damage taken.',
 });
@@ -126,9 +126,9 @@ export const BalancedBisBuild = PresetUtils.makePresetBuild('BiS', {
 	epWeights: BalancedBisEpWeights,
 });
 
-export const OffensiveBisBuild = PresetUtils.makePresetBuild('BiS', {
+export const OffensivePreBisBuild = PresetUtils.makePresetBuild('Pre-BiS', {
 	group: 'Offensive',
-	gear: GEAR_OFFENSIVE_BIS,
+	gear: GEAR_OFFENSIVE_PREBIS,
 	talents: DefaultTalents,
 	rotation: APL_PRESET,
 });
