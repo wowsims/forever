@@ -33,6 +33,7 @@
 | Landing hit (22703)   | 200 on each of 439 hits, 27 misses, no crit                                | the spell's amount                              |
 | Inferno's hit (22699) | the warlock's, with crits, 200 plus the warlock's Fire spell power         | the spell's amount and coefficient of 1         |
 
+- Health, armor and attack power: the Infernals of the other three warlocks logged no swing to read them from.
 - Whole numbers: the game rounds damage down, so the sim's 377.2 reads about 376.7 in a log.
 - Owner: over 112 warlocks with 30 hits or more, the mean swing varies no more than its own roll does. Five of the
   warlocks have Unholy Power, Soul Link, Master Demonologist and Demonic Knowledge, and their Infernals hit no harder.
@@ -79,7 +80,7 @@ Subjugate Demon went on 164 times over the 163 summons. How each of them ended:
 | another demon was summoned                      |     2 |
 | no end logged within 5 minutes                  |    52 |
 
-Subjugate Demon broke early 33 times in 343 minutes, about once every 10 minutes. The sim keeps the Infernal for all 5.
+Subjugate Demon ended early with the Infernal fighting on 33 times in 343 minutes, about once every 10 minutes. The sim keeps the Infernal for all 5.
 
 ## Reports
 

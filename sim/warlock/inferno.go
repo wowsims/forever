@@ -34,9 +34,9 @@ func (infernal *InfernalPet) GetPet() *core.Pet                   { return &infe
 func (infernal *InfernalPet) Reset(_ *core.Simulation)            {}
 func (infernal *InfernalPet) OnEncounterStart(_ *core.Simulation) {}
 
-// An Infernal only swings and burns: its rotation sleeps for as long as it can be up.
+// An Infernal only swings and burns, which needs no rotation.
 func (infernal *InfernalPet) ExecuteCustomRotation(sim *core.Simulation) {
-	infernal.WaitUntil(sim, sim.CurrentTime+subjugateDemonRow.Duration())
+	infernal.WaitUntil(sim, core.NeverExpires)
 }
 
 func (warlock *Warlock) newInfernal() *InfernalPet {
