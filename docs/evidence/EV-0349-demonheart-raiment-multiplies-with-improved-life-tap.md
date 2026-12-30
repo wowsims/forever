@@ -7,7 +7,7 @@
 - Game build: 1.60.1.71619, by the reports' region and start time. The reports are another player's, so the hotfix they
   ran on is not recorded
 - Date: 2026-12-29 to 2026-12-30
-- Pull request: PRNUM
+- Pull request: #1863
 
 1. Fetch the warlock's Life Tap casts (11689) and mana gains (31818) with `includeResources`.
 2. Pair each cast with the mana gain logged 1 to 2 ms before it.
