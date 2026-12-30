@@ -39,8 +39,9 @@ func (rogue *Rogue) registerDeathMark() {
 
 	currentCap := func(target *core.Unit) float64 {
 		points := float64(comboPoints)
-		// $mcrit is the melee crit chance the character sheet shows, before the target's level takes any.
-		critFactor := 1 + rogue.GetStat(stats.PhysicalCritPercent)/100
+		// $mcrit is the melee crit chance the character sheet shows, before the target's level takes any. A sharpening
+		// stone's crit shows there (EV-0310), and the sim keeps it on the attacks, outside the stat.
+		critFactor := 1 + (rogue.GetStat(stats.PhysicalCritPercent)+rogue.AutoAttacks.MHAuto().BonusCritPercent)/100
 		return (deathMarkCapBase + deathMarkCapPerPoint*points + deathMarkCapAPPerPoint*points*rogue.DeathMark.MeleeAttackPower(target)) *
 			critFactor * coupDeGrace * deathMarkCapCoup
 	}
