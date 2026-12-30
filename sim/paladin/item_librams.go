@@ -160,7 +160,8 @@ func init() {
 	//
 	// Causes Judgement to heal all nearby party members for 25.
 	//
-	// Every Judgement cast heals, one the target avoids included, and Swift Judgement never does (EV-0347).
+	// The sim's Judgement rolls no hit of its own, so the cast stands for its landing. Swift Judgement never heals
+	// (EV-0094).
 	core.NewItemEffect(23201, func(agent core.Agent) {
 		paladin := agent.(PaladinAgent).GetPaladin()
 		row := spelldata.MustFind(1302540)
@@ -168,7 +169,7 @@ func init() {
 
 		config := spelldata.SpellConfig(&paladin.Unit, row,
 			spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
-		config.DefenseType = core.DefenseTypeMagic // The row states none.
+		config.DefenseType = core.DefenseTypeMagic // Not in game files, and a crit panics without one.
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			for _, agent := range paladin.Party.PlayersAndPets {
 				if pet, isPet := agent.(core.PetAgent); isPet && pet.GetPet().IsGuardian() {
@@ -186,9 +187,7 @@ func init() {
 			ActionID:       core.ActionID{SpellID: 28853},
 			Callback:       core.CallbackOnCastComplete,
 			ClassSpellMask: SpellMaskJudgement,
-			Handler: func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-				partyHeal.Cast(sim, &paladin.Unit)
-			},
+			Handler:        core.CastOnSelf(partyHeal),
 		}))
 	})
 

@@ -2,7 +2,6 @@ package shaman
 
 import (
 	"cmp"
-	"slices"
 	"time"
 
 	"github.com/wowsims/forever/sim/common/shared"
@@ -56,18 +55,18 @@ func init() {
 	core.NewItemEffect(20503, func(agent core.Agent) {
 		shaman := agent.(ShamanAgent).GetShaman()
 		rank := spelldata.MustFind(24854)
-		effects := core.GetItemByID(20503).ItemEffects
-		onUse := effects[slices.IndexFunc(effects, func(effect *proto.ItemEffect) bool { return effect.GetOnUse() != nil })]
 
-		aura := shaman.RegisterAura(spelldata.AuraConfig(rank, spelldata.Label("Enamored Water Spirit")))
-		spelldata.ParseEffects(&shaman.Character, aura, rank.Refs()[0], spelldata.BuffAuras(),
-			spelldata.ScaledBy(spellData.RestorativeTotems.Rank(shaman.Talents.RestorativeTotems).EffectN(1)),
-			spelldata.ExclusivePerStat(buffs.ManaSpringTotemCategory))
+		aura := buffs.NewSpellDataEnamoredWaterSpiritAura(&shaman.Unit, rank.Refs()[0], shaman.Talents.RestorativeTotems)
+		aura.Duration = rank.Duration()
+		// A trinket swap before the pull ends the aura early, so the slot's timer ends with it.
+		aura.ApplyOnExpire(func(_ *core.Aura, sim *core.Simulation) {
+			shaman.TotemExpirations[WaterTotem] = sim.CurrentTime
+		})
 
 		config := shaman.newTotemSpellConfig(rank)
 		config.ActionID = core.ActionID{ItemID: 20503}
 		config.RelatedSelfBuff = aura
-		itemCast := shared.OnUseCast(&shaman.Character, onUse)
+		itemCast := shared.OnUseCast(&shaman.Character, shared.ItemOnUse(20503))
 		config.Cast.CD, config.Cast.SharedCD = itemCast.CD, itemCast.SharedCD
 		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
 			shaman.dropTotem(sim, WaterTotem, spell, rank.Duration())

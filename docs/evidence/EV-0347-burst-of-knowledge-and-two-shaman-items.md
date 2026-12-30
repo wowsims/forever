@@ -1,8 +1,8 @@
-# EV-0347: What Libram of Divinity, Burst of Knowledge, Enamored Water Spirit and Totem of Sustaining do
+# EV-0347: What Burst of Knowledge, Enamored Water Spirit and Totem of Sustaining do
 
-- Claim: Libram of Divinity heals the party on every Judgement cast and on no Swift Judgement, Burst of Knowledge takes
-  its 150 mana off a spell's base cost before the talents' percentages, Enamored Water Spirit is a water totem that
-  Restorative Totems strengthens, and Totem of Sustaining lets Water Shield hold a fourth charge.
+- Claim: Burst of Knowledge takes its 150 mana off a spell's base cost before the talents' percentages, Enamored Water
+  Spirit is a water totem that Restorative Totems strengthens, and Totem of Sustaining lets Water Shield hold a fourth
+  charge.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), the reports each section names, boss fights only
 - Game build: 1.60.1.71346 to 1.60.1.71619 by report start. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-12-09 to 2026-12-24
@@ -14,34 +14,10 @@
 2. Take every event the wearer is the source of in up to eight fights of a report.
 3. Read each item as its section says.
 
-## Libram of Divinity
-
-Pair each Judgement cast (20271) and each Swift Judgement cast (1310994) with the heals of 1302540 in the 300 ms after
-it.
-
-| Report           | Fights                        | Judgements | Healed |
-| ---------------- | ----------------------------- | ---------: | -----: |
-| QtRyTH71xB4nZ6CG | 1 to 6, 12, 13                |         61 |     61 |
-| 9kVPfLt7jyBmhGMZ | 70, 72, 73, 81 to 85          |         95 |     95 |
-| 9kVPfLt7jyBmhGMZ | 70, 72, 73, 81 to 83          |         67 |     67 |
-| YCLTrzxQ9nZPg3Hm | 23, 44                        |          3 |      3 |
-| LZa72J6GrXwhyVxz | 3, 7, 15, 20, 30              |         81 |     81 |
-| rBZCztYaVDf3Kd8A | 6, 13, 19, 28, 36, 37, 43, 44 |        158 |    158 |
-| MVJqN4pCaL1YT26w | 1, 9, 10, 11, 15, 16          |         88 |     87 |
-
-- Judgement: 552 of 553 casts healed. The row 9kVPfLt7jyBmhGMZ stands twice for its two wearers.
-- An avoided Judgement: the target avoided the damage of 4 casts, and all 4 healed.
-- Swift Judgement: 27 casts by 4 of the wearers, and none healed.
-- Targets: a proc healed 1 to 6 units, 5 of them on 373 of 554 procs. The party's pets are among them. Two of the
-  554 are not in the table: they healed 14 and 25 ms into a fight, too early for a
-  Judgement cast after the pull.
-- Amount: 2,583 heals, of which 452 crit. The normal heals run evenly from 23 to 27, and 34 are lower. The wearer's
-  spell power adds nothing.
-
 ## Burst of Knowledge
 
-The cost a cast event states is the spell's base cost with the buff and without it, so read the mana the caster has
-before and after the cast instead. Compare the casts under 15646 with the same caster's other casts of the spell.
+A cast event states the spell's base cost with the buff and without it. So read the mana the caster has before and after
+the cast. Compare the casts under 15646 with the same caster's other casts of the spell.
 
 - Sources: FXDyKHPmYGaAfpqM (two wearers), zjJVyFYvKaW7Apf4, 24wjDRzWJTc9HNp3, rBZCztYaVDf3Kd8A, Z4zhqmkBDaCHy96L,
   WJX2ZwPyKhzmgjQN, LZa72J6GrXwhyVxz (three wearers), hjvRWQV4xC7XqM1d (two wearers), xY8pnD1jLCKf37rd
@@ -61,10 +37,10 @@ before and after the cast instead. Compare the casts under 15646 with the same c
   the buff too, the same spells often read 10 to 20 mana below their usual figure.
 - Order: the two orders differ by 8 mana or more on 26 casts of the spells above and the three below. 23 of them paid more
   than 150 off last allows, so the 150 comes off the base cost first.
-- The other three: Healing Wave 10396 paid 354 of 560 once, Prayer of Mending 1240827 paid 182 of 390 once, and Healing
-  Wave 8005 paid 158 of 340 once. Each is the figure for 150 off last or within 2 of it. The first two spells have
+- The other three, one cast each: Healing Wave 10396 paid 354 of 560, Prayer of Mending 1240827 182 of 390, and Healing
+  Wave 8005 158 of 340. Each is the figure for 150 off last or within 2 of it. The first two spells have
   higher readings from the same casters, 365 and 203. The first order gives 171 for the third.
-- Casts left out of the table: those two Healing Waves, and Seal of Wisdom 20357, which paid 38 of 200 where the first
+- Casts left out of the table: those two Healing Waves and Seal of Wisdom 20357. The seal paid 38 of 200, where the first
   order gives 45 and the other 30.
 - Duration: the buff lasts 9.98 to 10.02 s and no cast ends it.
 
@@ -85,12 +61,12 @@ Take each summon of 24854 and the mana that 24853 gives from it.
 - Ticks: one every 2 s for 24 s, to the shaman and the party.
 - Restorative Totems: 33 mana with the talent's 25% is 41.25. The log gives 41 on 634 ticks and 42 on 215, a mean of
   41.25. The sim rounds down to 41, as it does Mana Spring's.
-- The water slot: on the 4 uses with another water totem placed before the 24 s were over, 8166 three times and 10497
-  once, the ticks stopped there.
+- The water slot: another water totem was placed inside the 24 s on 4 uses, 8166 three times and 10497 once. The ticks
+  stopped there each time.
 - Global cooldown: the shaman's next spell came 1.4 s or more after most uses. The shorter gaps are to Serenity
   1291103 and Restore Mana 17530, which state no global cooldown.
-- Another shaman's Mana Spring: no party in the reports had one ticking together with the spirit, so whether the two add
-  up is not known.
+- Another shaman's Mana Spring: no party in the reports had one ticking together with the spirit. Whether the two add up
+  is not known.
 
 ## Totem of Sustaining
 

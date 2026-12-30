@@ -718,47 +718,43 @@ func TestLayOnHandsManaCountsForItsTarget(t *testing.T) {
 
 // Runs the sim for d, failing the test if the encounter ends first.
 
-// Libram of Divinity 23201: a Judgement heals the paladin's party, one the target avoids included, and a Swift
+// Libram of Divinity 23201: a Judgement heals the paladin, also when its seal's judgement misses, and a Swift
 // Judgement does not.
 func TestLibramOfDivinityHealsOnJudgementAlone(t *testing.T) {
 	sim, pal, target := paladinTalented(t, "-0000000001", map[proto.ItemSlot]int32{proto.ItemSlot_ItemSlotRanged: 23201},
 		core.MakeSingleTargetEncounter(0), proto.Race_RaceHuman, &proto.Debuffs{})
 	seal := pal.GetSpell(core.ActionID{SpellID: paladin.SealOfRighteousnessRankMap.Highest().ID})
+	unleashed := pal.GetSpell(core.ActionID{SpellID: 20286})
+	swift := pal.GetSpell(core.ActionID{SpellID: 1310994})
 	heal := pal.GetSpell(core.ActionID{SpellID: 1302540})
-	if seal == nil || heal == nil {
-		t.Fatalf("seal %v, heal %v; want both registered", seal, heal)
-	}
-	var swift *core.Spell
-	for _, spell := range pal.Spellbook {
-		if spell.Matches(paladin.SpellMaskSwiftJudgement) {
-			swift = spell
-		}
-	}
-	if swift == nil {
-		t.Fatal("the paladin has no Swift Judgement")
+	if seal == nil || unleashed == nil || swift == nil || heal == nil {
+		t.Fatalf("seal %v, its judgement %v, Swift Judgement %v, heal %v; want all registered", seal, unleashed, swift, heal)
 	}
 
-	healed := func(judgement *core.Spell, spellHit float64) int32 {
-		t.Helper()
-		change := stats.Stats{stats.SpellHitPercent: spellHit, stats.PhysicalHitPercent: spellHit}
-		pal.AddStatsDynamic(sim, change)
-		defer pal.AddStatsDynamic(sim, change.Invert())
+	strike, healing := &unleashed.SpellMetrics[target.UnitIndex], &heal.SpellMetrics[pal.UnitIndex]
+	for _, tc := range []struct {
+		name                 string
+		judgement            *core.Spell
+		missChance           float64
+		wantMisses, wantHeal int32
+	}{
+		{"a Judgement that lands", pal.Judgement, 0, 0, 1},
+		{"a Judgement whose seal's judgement misses", pal.Judgement, 1, 1, 1},
+		{"a Swift Judgement", swift, 0, 0, 0},
+	} {
+		pal.AttackTables[target.UnitIndex].Hand(unleashed).BaseMissChance = tc.missChance
 		seal.SkipCastAndApplyEffects(sim, &pal.Unit)
-		judgement.CD.Reset()
-		before := heal.SpellMetrics[pal.UnitIndex].Casts
-		if !judgement.Cast(sim, target) {
-			t.Fatalf("%v could not be cast", judgement.ActionID)
+		tc.judgement.CD.Reset()
+		misses, heals := strike.Misses, healing.Hits+healing.Crits
+		if !tc.judgement.Cast(sim, target) {
+			t.Fatalf("%s could not be cast", tc.name)
 		}
 		core.StepFor(t, sim, 2*time.Second)
-		return heal.SpellMetrics[pal.UnitIndex].Casts - before
-	}
-	if got := healed(pal.Judgement, 100); got != 1 {
-		t.Errorf("a Judgement that lands heals the party %d times, want 1", got)
-	}
-	if got := healed(pal.Judgement, -1000); got != 1 {
-		t.Errorf("a Judgement the target avoids heals the party %d times, want 1", got)
-	}
-	if got := healed(swift, 100); got != 0 {
-		t.Errorf("a Swift Judgement heals the party %d times, want 0", got)
+		if got := strike.Misses - misses; got != tc.wantMisses {
+			t.Fatalf("%s: the seal's judgement missed %d times, want %d", tc.name, got, tc.wantMisses)
+		}
+		if got := healing.Hits + healing.Crits - heals; got != tc.wantHeal {
+			t.Errorf("%s heals the paladin %d times, want %d", tc.name, got, tc.wantHeal)
+		}
 	}
 }

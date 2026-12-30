@@ -1037,6 +1037,16 @@ func TestParseStaticSchoolCostModifier(t *testing.T) {
 	if got := physical.Cost.GetCurrentCost(); got != 100 {
 		t.Errorf("a physical spell costs %v, want the 100 the magic mask leaves alone", got)
 	}
+
+	// The flat cut comes off the base cost before the percentage: (100 - 30) * 1.2.
+	ParseStatic(character, oneEffectRow(dbcenums.A_MOD_POWER_COST_SCHOOL, miscMagicSchool, -30))
+
+	if got := arcane.Cost.GetCurrentCost(); math.Abs(got-84) > 1e-9 {
+		t.Errorf("an arcane spell costs %v under the flat cut, want 84", got)
+	}
+	if got := physical.Cost.GetCurrentCost(); got != 100 {
+		t.Errorf("a physical spell costs %v under the flat cut, want 100", got)
+	}
 }
 
 // A threat modifier on some schools scales the whole threat of the spells whose first school it names,
