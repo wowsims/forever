@@ -1,12 +1,10 @@
 package hunter
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -114,17 +112,11 @@ func init() {
 
 // A DPS cooldown on the cooldown and the category cooldown the item's on-use effect states.
 func registerTrinketOnUse(character *core.Character, itemID int32, buff *core.Aura, apply core.ApplySpellResults, shouldActivate core.CooldownActivationCondition) {
-	effects := core.GetItemByID(itemID).ItemEffects
-	i := slices.IndexFunc(effects, func(effect *proto.ItemEffect) bool { return effect.GetOnUse() != nil })
-	if i < 0 {
-		panic(fmt.Sprintf("item %d has no on-use effect", itemID))
-	}
-
 	character.AddMajorCooldown(core.MajorCooldown{
 		Spell: character.RegisterSpell(core.SpellConfig{
 			ActionID:        core.ActionID{ItemID: itemID},
 			Flags:           core.SpellFlagNoOnCastComplete,
-			Cast:            shared.OnUseCast(character, effects[i]),
+			Cast:            shared.OnUseCast(character, shared.ItemOnUse(itemID)),
 			ApplyEffects:    apply,
 			RelatedSelfBuff: buff,
 		}),

@@ -431,6 +431,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 1033.5945
+  tps: 906.76188
+  dtps: 2.38011
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-CadaverousGarb"
  value: {
   dps: 868.34305
@@ -733,6 +741,14 @@ dps_results: {
   dps: 965.97712
   tps: 847.6725
   dtps: 2.34497
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-EnamoredWaterSpirit-20503"
+ value: {
+  dps: 1026.33681
+  tps: 899.74568
+  dtps: 3.04817
  }
 }
 dps_results: {
@@ -1986,6 +2002,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-RobesofInsight-940"
+ value: {
+  dps: 1026.02171
+  tps: 901.48862
+  dtps: 2.12397
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-RockonStick-279852"
  value: {
   dps: 965.97712
@@ -2607,6 +2631,14 @@ dps_results: {
   dps: 1033.31922
   tps: 908.50339
   dtps: 2.11336
+ }
+}
+dps_results: {
+ key: "TestElemental-AllItems-TotemofSustaining-23200"
+ value: {
+  dps: 1031.63182
+  tps: 907.00079
+  dtps: 1.98697
  }
 }
 dps_results: {

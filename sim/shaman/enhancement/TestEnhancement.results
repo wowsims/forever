@@ -325,6 +325,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 1131.98063
+  tps: 917.59956
+  dtps: 6.84653
+  hps: 23.68833
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-CadaverousGarb"
  value: {
   dps: 1007.07467
@@ -556,6 +565,15 @@ dps_results: {
   tps: 903.86594
   dtps: 8.38447
   hps: 23.16306
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-EnamoredWaterSpirit-20503"
+ value: {
+  dps: 1121.13413
+  tps: 908.58768
+  dtps: 6.96092
+  hps: 23.62056
  }
 }
 dps_results: {
@@ -1549,6 +1567,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestEnhancement-AllItems-RobesofInsight-940"
+ value: {
+  dps: 1113.56856
+  tps: 903.0795
+  dtps: 6.96164
+  hps: 23.34944
+ }
+}
+dps_results: {
  key: "TestEnhancement-AllItems-ScaleoftheGods"
  value: {
   dps: 1134.07669
@@ -2075,6 +2102,15 @@ dps_results: {
  value: {
   dps: 1141.9135
   tps: 928.68694
+  dtps: 8.34992
+  hps: 23.72222
+ }
+}
+dps_results: {
+ key: "TestEnhancement-AllItems-TotemofSustaining-23200"
+ value: {
+  dps: 1137.69473
+  tps: 923.8162
   dtps: 8.34992
   hps: 23.72222
  }

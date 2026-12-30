@@ -351,6 +351,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestRogue-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 1100.04853
+  tps: 781.03445
+  hps: 49.66417
+ }
+}
+dps_results: {
  key: "TestRogue-AllItems-CadaverousGarb"
  value: {
   dps: 1004.54184
@@ -1819,6 +1827,14 @@ dps_results: {
  value: {
   dps: 1042.81612
   tps: 710.78347
+  hps: 48.59667
+ }
+}
+dps_results: {
+ key: "TestRogue-AllItems-RobesofInsight-940"
+ value: {
+  dps: 1042.81612
+  tps: 740.39945
   hps: 48.59667
  }
 }

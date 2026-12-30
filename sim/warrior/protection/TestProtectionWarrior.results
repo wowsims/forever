@@ -505,6 +505,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestProtectionWarrior-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 570.59839
+  tps: 1919.18404
+  dtps: 353.79302
+  hps: 46.92014
+ }
+}
+dps_results: {
  key: "TestProtectionWarrior-AllItems-CadaverousGarb"
  value: {
   dps: 546.44966
@@ -2356,6 +2365,15 @@ dps_results: {
   tps: 1810.70944
   dtps: 369.73675
   hps: 45.88278
+ }
+}
+dps_results: {
+ key: "TestProtectionWarrior-AllItems-RobesofInsight-940"
+ value: {
+  dps: 561.82503
+  tps: 1881.87812
+  dtps: 370.72489
+  hps: 45.84889
  }
 }
 dps_results: {

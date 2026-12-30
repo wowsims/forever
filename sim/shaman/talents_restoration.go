@@ -54,8 +54,9 @@ func (shaman *Shaman) applyManaTideTotem() {
 		buffs.NewSpellDataManaTideTotemsAura(&shaman.Unit, true, 0))
 
 	shaman.AddMajorCooldown(core.MajorCooldown{
-		Spell: manaTideTotem,
-		Type:  core.CooldownTypeMana,
+		Spell:          manaTideTotem,
+		Type:           core.CooldownTypeMana,
+		ShouldActivate: shaman.waterSlotOpenToAutocast,
 	})
 }
 

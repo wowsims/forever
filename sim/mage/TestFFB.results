@@ -244,6 +244,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFFB-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 903.22266
+  tps: 928.29946
+ }
+}
+dps_results: {
  key: "TestFFB-AllItems-CannonballRunner-13382"
  value: {
   dps: 916.07183
@@ -1273,6 +1280,13 @@ dps_results: {
  value: {
   dps: 892.1015
   tps: 884.365
+ }
+}
+dps_results: {
+ key: "TestFFB-AllItems-RobesofInsight-940"
+ value: {
+  dps: 899.76752
+  tps: 925.30199
  }
 }
 dps_results: {

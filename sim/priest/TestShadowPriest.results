@@ -280,6 +280,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestShadowPriest-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 1014.942
+  tps: 750.29462
+  dtps: 5.26791
+  hps: 120.08187
+ }
+}
+dps_results: {
  key: "TestShadowPriest-AllItems-CannonballRunner-13382"
  value: {
   dps: 1019.59607
@@ -1573,6 +1582,15 @@ dps_results: {
   tps: 705.53505
   dtps: 5.48422
   hps: 117.88655
+ }
+}
+dps_results: {
+ key: "TestShadowPriest-AllItems-RobesofInsight-940"
+ value: {
+  dps: 993.25434
+  tps: 734.5615
+  dtps: 5.59529
+  hps: 118.22369
  }
 }
 dps_results: {

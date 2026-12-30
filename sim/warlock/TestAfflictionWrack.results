@@ -271,6 +271,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 1125.58562
+  tps: 917.98625
+  dtps: 8.46374
+  hps: 89.01096
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-CannonballRunner-13382"
  value: {
   dps: 1127.51532
@@ -1591,6 +1600,15 @@ dps_results: {
   tps: 873.03184
   dtps: 8.75297
   hps: 88.5685
+ }
+}
+dps_results: {
+ key: "TestAfflictionWrack-AllItems-RobesofInsight-940"
+ value: {
+  dps: 1114.39714
+  tps: 907.53488
+  dtps: 6.73312
+  hps: 88.58375
  }
 }
 dps_results: {

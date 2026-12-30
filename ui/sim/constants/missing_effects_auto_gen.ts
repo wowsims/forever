@@ -16,12 +16,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		940, // Robes of Insight
-		[
-			"Reduces the Mana cost of all spells by 200 for 12s.", // 18820 - https://www.wowhead.com/forever/spell=18820
-		]
-	],
-	[
 		1265, // Scorpion Sting
 		[
 			"Poisons target for 13 Nature damage every 5.0 sec for 25s.", // 18208 - https://www.wowhead.com/forever/spell=18208
@@ -548,12 +542,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		11808, // Circle of Flame
 		[
 			"Channels 79 health into mana every 1.0 sec for 10s.", // 17447 - https://www.wowhead.com/forever/spell=17447
-		]
-	],
-	[
-		11832, // Burst of Knowledge
-		[
-			"Reduces the Mana cost of all spells by 150 for 10s.", // 15646 - https://www.wowhead.com/forever/spell=15646
 		]
 	],
 	[
@@ -1340,12 +1328,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		20503, // Enamored Water Spirit
-		[
-			"", // 1300667 - https://www.wowhead.com/forever/spell=1300667
-		]
-	],
-	[
 		20534, // Abyss Shard
 		[
 			"Casts your Summon Voidwalker spell with no mana or Soul Shard requirements.", // 25112 - https://www.wowhead.com/forever/spell=25112
@@ -1464,18 +1446,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		22870, // Blood Guard's Silk Handwraps
 		[
 			"Increases the damage absorbed by your Mana Shield by 285.", // 23037 - https://www.wowhead.com/forever/spell=23037
-		]
-	],
-	[
-		23200, // Totem of Sustaining
-		[
-			"Increases the maximum number of charges on your Water Shield by 1.", // 28856 - https://www.wowhead.com/forever/spell=28856
-		]
-	],
-	[
-		23201, // Libram of Divinity
-		[
-			"Causes Judgement to heal all nearby party members for 25.", // 1302540 - https://www.wowhead.com/forever/spell=1302540
 		]
 	],
 	[

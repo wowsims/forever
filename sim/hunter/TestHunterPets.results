@@ -503,6 +503,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 683.43327
+  tps: 449.91628
+  dtps: 4.12468
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-CadaverousGarb"
  value: {
   dps: 635.14194
@@ -2130,6 +2138,14 @@ dps_results: {
  value: {
   dps: 663.31183
   tps: 419.85904
+  dtps: 4.49732
+ }
+}
+dps_results: {
+ key: "TestHunterPets-AllItems-RobesofInsight-940"
+ value: {
+  dps: 665.61231
+  tps: 438.66074
   dtps: 4.49732
  }
 }

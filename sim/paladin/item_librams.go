@@ -155,6 +155,41 @@ func init() {
 		})
 	})
 
+	// Libram of Divinity
+	// https://www.wowhead.com/forever/item=23201/libram-of-divinity
+	//
+	// Causes Judgement to heal all nearby party members for 25.
+	//
+	// The cast stands for Judgement's landing, which never misses. Swift Judgement never heals (EV-0094).
+	core.NewItemEffect(23201, func(agent core.Agent) {
+		paladin := agent.(PaladinAgent).GetPaladin()
+		row := spelldata.MustFind(1302540)
+		heal := row.HealEffect()
+
+		config := spelldata.SpellConfig(&paladin.Unit, row,
+			spelldata.Magic(core.ProcMaskSpellHealing), spelldata.Proc(), spelldata.Triggered())
+		config.DefenseType = core.DefenseTypeMagic // Not in game files, and a crit panics without one.
+		config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, spell *core.Spell) {
+			for _, agent := range paladin.Party.PlayersAndPets {
+				if pet, isPet := agent.(core.PetAgent); isPet && pet.GetPet().IsGuardian() {
+					continue
+				}
+				if member := &agent.GetCharacter().Unit; member.IsEnabled() {
+					spell.CalcAndDealHealing(sim, member, heal.Roll(sim), spell.OutcomeHealingCrit)
+				}
+			}
+		}
+		partyHeal := paladin.RegisterSpell(config)
+
+		paladin.ItemSwap.RegisterProc(23201, paladin.MakeProcTriggerAura(core.ProcTrigger{
+			Name:           "Libram of Divinity" + paladin.Label,
+			ActionID:       core.ActionID{SpellID: 28853},
+			Callback:       core.CallbackOnCastComplete,
+			ClassSpellMask: SpellMaskJudgement,
+			Handler:        core.CastOnSelf(partyHeal),
+		}))
+	})
+
 	// Libram of the Wild Sky
 	// https://www.wowhead.com/forever/item=278278/libram-of-the-wild-sky
 	//

@@ -433,6 +433,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDpsWarrior-AllItems-BurstofKnowledge-11832"
+ value: {
+  dps: 581.91231
+  tps: 516.91813
+  dtps: 2.94371
+  hps: 44.66556
+ }
+}
+dps_results: {
  key: "TestDpsWarrior-AllItems-CadaverousGarb"
  value: {
   dps: 614.07809
@@ -2120,6 +2129,15 @@ dps_results: {
  value: {
   dps: 581.91231
   tps: 495.92213
+  dtps: 3.05948
+  hps: 44.66556
+ }
+}
+dps_results: {
+ key: "TestDpsWarrior-AllItems-RobesofInsight-940"
+ value: {
+  dps: 581.91231
+  tps: 516.43993
   dtps: 3.05948
   hps: 44.66556
  }
