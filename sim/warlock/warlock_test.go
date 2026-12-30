@@ -1722,3 +1722,37 @@ func TestDemonheartRaimentMultipliesWithImprovedLifeTap(t *testing.T) {
 		t.Errorf("Life Tap gains %.4f mana a health with both, want the talent's %.4f times the set's %.4f, %.4f", both, talent, set, want)
 	}
 }
+
+// Inferno puts the Infernal in the place of the demon out and keeps Demonic Sacrifice's effect. The Infernal leaves as
+// Subjugate Demon (20882) ends, or for the next demon summoned.
+func TestInfernalTakesTheDemonsPlace(t *testing.T) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 2 * spelldata.MustFind(20882).Duration().Seconds()
+	const demonicSacrifice = "-0000000001"
+
+	sim, warlock := newWarlockSim(demonicSacrifice, &proto.WarlockOptions{Summon: proto.WarlockOptions_Succubus}, encounter)
+	target := sim.Encounter.AllTargetUnits[0]
+	warlock.Inferno.SkipCastAndApplyEffects(sim, target)
+	if warlock.Succubus.IsEnabled() || !warlock.Infernal.IsEnabled() {
+		t.Errorf("after Inferno the Succubus is out: %t, the Infernal: %t, want the Infernal alone", warlock.Succubus.IsEnabled(), warlock.Infernal.IsEnabled())
+	}
+	warlock.summonDemon(sim, warlock.Succubus)
+	if !warlock.Succubus.IsEnabled() || warlock.Infernal.IsEnabled() {
+		t.Errorf("after the next summon the Succubus is out: %t, the Infernal: %t, want the Succubus alone", warlock.Succubus.IsEnabled(), warlock.Infernal.IsEnabled())
+	}
+
+	sim, warlock = newWarlockSim(demonicSacrifice, &proto.WarlockOptions{SacrificedDemon: proto.WarlockOptions_Imp}, encounter)
+	target = sim.Encounter.AllTargetUnits[0]
+	warlock.Inferno.SkipCastAndApplyEffects(sim, target)
+	if !warlock.DemonicSacrificeAuras[proto.WarlockOptions_Imp].IsActive() {
+		t.Errorf("Inferno ended Demonic Sacrifice's effect")
+	}
+	core.StepFor(t, sim, spelldata.MustFind(20882).Duration()-time.Second)
+	if !warlock.Infernal.IsEnabled() {
+		t.Errorf("the Infernal left before Subjugate Demon ended")
+	}
+	core.StepFor(t, sim, 2*time.Second)
+	if warlock.Infernal.IsEnabled() {
+		t.Errorf("the Infernal is still out after Subjugate Demon ended")
+	}
+}
