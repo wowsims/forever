@@ -688,9 +688,9 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-FarrakiKris-274647"
  value: {
-  dps: 869.55829
-  tps: 672.53893
-  hps: 1.87519
+  dps: 868.47705
+  tps: 671.7402
+  hps: 1.93906
  }
 }
 dps_results: {
@@ -1229,8 +1229,8 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-PrismofDuality-278304"
  value: {
-  dps: 908.28163
-  tps: 701.79559
+  dps: 906.66527
+  tps: 700.9162
  }
 }
 dps_results: {
@@ -1453,9 +1453,9 @@ dps_results: {
 dps_results: {
  key: "TestArcane-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 859.76956
-  tps: 666.20694
-  hps: 4.08333
+  dps: 859.98734
+  tps: 666.42472
+  hps: 4.30111
  }
 }
 dps_results: {

@@ -688,9 +688,9 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-FarrakiKris-274647"
  value: {
-  dps: 859.45179
-  tps: 794.26775
-  hps: 1.45719
+  dps: 858.80536
+  tps: 793.6906
+  hps: 1.50364
  }
 }
 dps_results: {
@@ -1229,8 +1229,8 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-PrismofDuality-278304"
  value: {
-  dps: 901.30153
-  tps: 832.3755
+  dps: 901.79118
+  tps: 832.81051
  }
 }
 dps_results: {
@@ -1453,9 +1453,9 @@ dps_results: {
 dps_results: {
  key: "TestFrost-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 847.43722
-  tps: 783.69197
-  hps: 3.34444
+  dps: 847.62389
+  tps: 783.87864
+  hps: 3.53111
  }
 }
 dps_results: {

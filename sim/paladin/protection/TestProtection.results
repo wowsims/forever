@@ -1227,9 +1227,9 @@ dps_results: {
 dps_results: {
  key: "TestProtection-AllItems-Galgann'sFirehammer-9419"
  value: {
-  dps: 361.68488
-  tps: 1191.8324
-  dtps: 337.42994
+  dps: 361.52772
+  tps: 1191.17762
+  dtps: 337.44834
   hps: 35.03161
  }
 }
