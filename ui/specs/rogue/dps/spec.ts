@@ -1,17 +1,15 @@
 import * as InputHelpers from '@features/inputs/input_helpers';
 import * as BuffDebuffInputs from '@features/settings/model/buffs_debuffs';
 import * as OtherInputs from '@features/settings/model/other_inputs';
-import { StatCapType } from '@generated/proto/api';
 import { APLRotation, APLRotation_Type } from '@generated/proto/apl';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import { Cooldowns, ItemSlot, PseudoStat, Spec, Stat } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import * as Mechanics from '@sim/constants/mechanics';
 import { Player } from '@sim/player/player';
 import { WeaponSkillGroup } from '@sim/player/weapon_skill_groups';
 import * as AplUtils from '@sim/proto/apl_utils';
 import type { SpecRotation } from '@sim/proto/spec_types';
-import { StatCap, Stats, UnitStat } from '@sim/proto/stats';
+import { UnitStat } from '@sim/proto/stats';
 import { defineSpec } from '@sim/spec_config';
 import { subscribePlayerField } from '@sim/state/subscriptions';
 
@@ -61,24 +59,24 @@ export default defineSpec<Spec.SpecRogue>({
 
 	defaults: {
 		// Default equipped gear.
-		gear: Presets.SINISTER_GEAR.gear,
+		gear: Presets.HEMO_BIS_GEAR.gear,
 		// Default EP weights for sorting gear in the gear picker.
-		epWeights: Presets.EP_PRESET_COMBAT_SINISTER.epWeights,
-		statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatExpertisePercent]: 6.5 }),
-		softCapBreakpoints: [
-			StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
-				breakpoints: [8, 27],
-				capType: StatCapType.TypeSoftCap,
-				postCapEPs: [3.06 * Mechanics.HIT_RATING_PER_HIT_PERCENT, 0],
-			}),
-		],
+		epWeights: Presets.EP_PRESET_SUBTLETY.epWeights,
+		// statCaps: Stats.fromMap({}, { [PseudoStat.PseudoStatExpertisePercent]: 6.5 }),
+		// softCapBreakpoints: [
+		// 	StatCap.fromPseudoStat(PseudoStat.PseudoStatMeleeHitPercent, {
+		// 		breakpoints: [8, 27],
+		// 		capType: StatCapType.TypeSoftCap,
+		// 		postCapEPs: [3.06 * Mechanics.HIT_RATING_PER_HIT_PERCENT, 0],
+		// 	}),
+		// ],
 		rotationType: APLRotation_Type.TypeSimple,
 		simpleRotation: Presets.DEFAULT_SIMPLE_ROTATION,
 		other: Presets.OtherDefaults,
 		// Default consumes settings.
-		consumables: Presets.DefaultConsumables,
+		consumables: Presets.DefaultConsumablesFlippedPoisons,
 		// Default talents.
-		talents: Presets.TALENTS_COMBAT_SS.data,
+		talents: Presets.TALENTS_SUB_NO_SLICE.data,
 		// Default spec-specific settings.
 		specOptions: Presets.DefaultOptions,
 		// Default raid/party buffs settings.
