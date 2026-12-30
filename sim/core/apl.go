@@ -721,9 +721,9 @@ func (apl *APLRotation) majorCooldownMayGo(sim *Simulation) bool {
 	return mayGo
 }
 
-// Whether isMajorCooldown can accept the action: an autocast, a cast of a major cooldown, a group or a
-// Sequence holding one of these, or a Strict Sequence whose first step is one. The two must agree, or a major
-// cooldown misses its turn ahead of the spell queued after a hardcast.
+// Whether isMajorCooldown can accept the action: an autocast, a cast of a major cooldown, a Schedule of one of
+// these, a group or a Sequence holding one, or a Strict Sequence whose first step is one. The two must agree, or
+// a major cooldown misses its turn ahead of the spell queued after a hardcast.
 func canBeMajorCooldown(action *APLAction) bool {
 	switch impl := action.impl.(type) {
 	case *APLActionAutocastOtherCooldowns:
@@ -734,6 +734,8 @@ func canBeMajorCooldown(action *APLAction) bool {
 		return impl.spell.Flags.Matches(SpellFlagMCD)
 	case *APLActionChannelSpell:
 		return impl.spell.Flags.Matches(SpellFlagMCD)
+	case *APLActionSchedule:
+		return canBeMajorCooldown(impl.innerAction)
 	case *APLActionGroupReference:
 		return impl.group != nil && slices.ContainsFunc(impl.group.actions, canBeMajorCooldown)
 	case *APLActionSequence:
@@ -744,11 +746,10 @@ func canBeMajorCooldown(action *APLAction) bool {
 	return false
 }
 
-// A major cooldown, a group whose first ready action is one, or a sequence whose next step is one. A Strict
-// Sequence asked here has not started, so its next step is its first. canBeMajorCooldown must accept every
-// action this accepts.
+// Whether the action, or the one it resolves to, is a major cooldown or a Strict Sequence led by one: a Strict
+// Sequence asked here has not started. canBeMajorCooldown must accept every action this accepts.
 func (apl *APLRotation) isMajorCooldown(sim *Simulation, action *APLAction) bool {
-	switch impl := action.impl.(type) {
+	switch impl := action.resolve(sim).impl.(type) {
 	case *APLActionAutocastOtherCooldowns:
 		return true
 	case *APLActionCastSpell:
@@ -757,17 +758,6 @@ func (apl *APLRotation) isMajorCooldown(sim *Simulation, action *APLAction) bool
 		return impl.spell.Flags.Matches(SpellFlagMCD)
 	case *APLActionChannelSpell:
 		return impl.spell.Flags.Matches(SpellFlagMCD)
-	case *APLActionGroupReference:
-		if impl.group == nil {
-			return false
-		}
-		for _, groupAction := range impl.group.actions {
-			if groupAction.IsReady(sim) {
-				return apl.isMajorCooldown(sim, groupAction)
-			}
-		}
-	case *APLActionSequence:
-		return impl.curIdx < len(impl.subactions) && apl.isMajorCooldown(sim, impl.subactions[impl.curIdx])
 	case *APLActionStrictSequence:
 		return apl.isMajorCooldown(sim, impl.subactions[0])
 	}
