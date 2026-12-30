@@ -876,10 +876,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-FarrakiKris-274647"
  value: {
-  dps: 1036.91266
-  tps: 847.62809
+  dps: 1036.653
+  tps: 847.42036
   dtps: 8.69707
-  hps: 83.99239
+  hps: 83.72343
  }
 }
 dps_results: {
@@ -1432,6 +1432,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestAfflictionWrack-AllItems-MindCarver-18396"
+ value: {
+  dps: 1047.47738
+  tps: 856.11129
+  dtps: 8.70684
+  hps: 85.37639
+ }
+}
+dps_results: {
  key: "TestAfflictionWrack-AllItems-MindtapTalisman-18371"
  value: {
   dps: 1120.15297
@@ -1524,10 +1533,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-PrismofDuality-278304"
  value: {
-  dps: 1130.81576
-  tps: 922.99533
-  dtps: 8.87251
-  hps: 88.29112
+  dps: 1131.1947
+  tps: 923.34029
+  dtps: 8.70691
+  hps: 88.22421
  }
 }
 dps_results: {
@@ -1794,10 +1803,10 @@ dps_results: {
 dps_results: {
  key: "TestAfflictionWrack-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 1097.91433
-  tps: 896.47353
+  dps: 1097.98433
+  tps: 896.52857
   dtps: 8.70684
-  hps: 89.9635
+  hps: 90.0335
  }
 }
 dps_results: {

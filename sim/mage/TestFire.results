@@ -688,9 +688,9 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-FarrakiKris-274647"
  value: {
-  dps: 951.73406
-  tps: 946.59662
-  hps: 1.61394
+  dps: 947.23774
+  tps: 942.01324
+  hps: 1.66619
  }
 }
 dps_results: {
@@ -1149,6 +1149,13 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFire-AllItems-MindCarver-18396"
+ value: {
+  dps: 952.67199
+  tps: 947.21649
+ }
+}
+dps_results: {
  key: "TestFire-AllItems-MindQuickeningGem-19339"
  value: {
   dps: 1016.06577
@@ -1222,8 +1229,8 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-PrismofDuality-278304"
  value: {
-  dps: 1002.61105
-  tps: 997.10395
+  dps: 1002.67188
+  tps: 997.1431
  }
 }
 dps_results: {
@@ -1446,9 +1453,9 @@ dps_results: {
 dps_results: {
  key: "TestFire-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 935.48463
-  tps: 930.82325
-  hps: 3.92
+  dps: 935.62463
+  tps: 930.96325
+  hps: 4.06
  }
 }
 dps_results: {

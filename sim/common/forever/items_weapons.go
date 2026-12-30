@@ -459,13 +459,26 @@ func init() {
 			{ItemID: 275630, ItemName: "Depleted Eye of Influence"},
 		})
 
+	// Mind Carver
+	// https://www.wowhead.com/forever/item=18396/mind-carver
+	//
+	// Chance on landing a damaging spell to assault the target's mind, increasing the casting time of all spells by 10%
+	// for 30s. Stacks up to 5 times.
+	//
+	// PPM measurement in EV-0351.
+	shared.NewSpellDataDebuffProc(shared.SpellDataProc{TriggerSpellID: 1302341, BuffSpellID: 1302342,
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1302341))},
+		[]shared.ItemVariant{
+			{ItemID: 18396, ItemName: "Mind Carver"},
+		})
+
 	// Spire of Hakkar
 	// https://www.wowhead.com/forever/item=10844/spire-of-hakkar
 	//
 	// Harmful spell casts have a chance to steal 112 life from the target enemy over 8s.
 	//
 	// PPM measurement in EV-0321.
-	registerHarmfulSpellLeech(10844, "Spire of Hakkar", 1299948)
+	registerHarmfulSpellLeech(10844, "Spire of Hakkar", 1299948, damagingSpells)
 
 	// Farraki Kris
 	// https://www.wowhead.com/forever/item=274647/farraki-kris
@@ -1149,13 +1162,14 @@ func registerExtraAttackVersus(character *core.Character, itemID int32, name str
 }
 
 // The trigger's leech on each enemy a harmful spell of the wearer lands on, rolled on the spell's cast time.
-func registerHarmfulSpellLeech(itemID int32, name string, triggerID int32) {
+func registerHarmfulSpellLeech(itemID int32, name string, triggerID int32, opts ...spelldata.ProcOpt) {
 	core.NewItemEffect(itemID, func(agent core.Agent) {
 		character := agent.GetCharacter()
 		row := spelldata.MustFind(triggerID)
 		drain := registerLeechDrain(character, row.FiredSpell(), name)
 
-		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(drain), harmfulCastTimePPM(row))
+		trigger := spelldata.ProcTrigger(character, row, core.CastAtTarget(drain),
+			append([]spelldata.ProcOpt{harmfulCastTimePPM(row)}, opts...)...)
 		trigger.TriggerImmediately = true
 		registerItemProc(character, itemID, name, trigger)
 	})
@@ -1179,14 +1193,11 @@ func harmfulSpells(character *core.Character, trigger *core.ProcTrigger) {
 	}
 }
 
-// Leaves out an area channel's landing on each enemy, which rolls no Prism of Duality proc (EV-0297). The
-// condition before it runs first, since castTimePPM's clears the landing's cast time.
-func noAreaChannelLandings(_ *core.Character, trigger *core.ProcTrigger) {
-	condition := trigger.ExtraCondition
-	trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
-		procced := condition(sim, spell, result)
-		return procced && !spell.Flags.Matches(core.SpellFlagAreaCastLanding)
-	}
+// Leaves out a landing with no damage, unless its spell deals damage over time. A curse or an area channel's cast rolls
+// no Spire of Hakkar (EV-0321) or Prism of Duality (EV-0297) proc. It comes after castTimePPM, which lets every landing
+// roll.
+func damagingSpells(_ *core.Character, trigger *core.ProcTrigger) {
+	trigger.RequireDamageComponent = true
 }
 
 // Cast-time pricing in EV-0025, EV-0219.

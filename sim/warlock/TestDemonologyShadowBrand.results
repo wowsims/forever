@@ -787,10 +787,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-FarrakiKris-274647"
  value: {
-  dps: 1073.69779
-  tps: 895.46504
+  dps: 1075.23439
+  tps: 896.8877
   dtps: 10.58307
-  hps: 1.69441
+  hps: 1.74585
  }
 }
 dps_results: {
@@ -1282,6 +1282,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-MindCarver-18396"
+ value: {
+  dps: 1092.95007
+  tps: 911.53849
+  dtps: 10.22979
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-MindtapTalisman-18371"
  value: {
   dps: 1165.75836
@@ -1365,9 +1373,9 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-PrismofDuality-278304"
  value: {
-  dps: 1179.50172
-  tps: 983.67355
-  dtps: 10.70384
+  dps: 1184.52665
+  tps: 988.47826
+  dtps: 10.69338
  }
 }
 dps_results: {
@@ -1605,10 +1613,10 @@ dps_results: {
 dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 1146.3067
-  tps: 959.83306
+  dps: 1146.6672
+  tps: 960.36372
   dtps: 10.34014
-  hps: 3.1003
+  hps: 3.4608
  }
 }
 dps_results: {

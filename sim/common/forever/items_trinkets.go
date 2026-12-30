@@ -314,10 +314,7 @@ func init() {
 				bolt = bolts[1]
 			}
 			bolt.Cast(sim, result.Target)
-		}, castTimePPM(row), noAreaChannelLandings, harmfulSpells)
-		// A landing that deals no damage rolls only for a spell that deals damage over time. A curse's rolls
-		// nothing (EV-0297).
-		trigger.RequireDamageComponent = true
+		}, castTimePPM(row), harmfulSpells, damagingSpells)
 		trigger.TriggerImmediately = true
 		registerItemProc(character, 278304, "Prism of Duality", trigger)
 	})

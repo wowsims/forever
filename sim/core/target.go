@@ -376,8 +376,9 @@ func NewTarget(options *proto.Target, targetIndex int32) *Target {
 	if target.Level == 0 {
 		target.Level = defaultRaidBossLevel
 	}
-	// Stun immunity in EV-0088.
+	// Stun immunity in EV-0088. Cast slow immunity in EV-0351.
 	target.StunImmune = target.Level >= defaultRaidBossLevel
+	target.CastSlowImmune = target.Level >= defaultRaidBossLevel
 
 	// Default Crit chance for NPCs depends only on their level relative to the level of their
 	// player target. Any specified CritRating will be applied as an OFFSET to the default
