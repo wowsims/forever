@@ -1727,3 +1727,36 @@ func TestDemonheartRaimentMultipliesWithImprovedLifeTap(t *testing.T) {
 		t.Errorf("Life Tap gains %.4f mana a health with both, want the talent's %.4f times the set's %.4f, %.4f", both, talent, set, want)
 	}
 }
+
+// The Infernal takes the demon's place, keeps Demonic Sacrifice's effect and leaves with Subjugate Demon (20882).
+func TestInfernalTakesTheDemonsPlace(t *testing.T) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 2 * subjugateDemonRow.Duration().Seconds()
+	const demonicSacrifice = "-0000000001"
+
+	sim, warlock := newWarlockSim(demonicSacrifice, &proto.WarlockOptions{Summon: proto.WarlockOptions_Succubus}, encounter)
+	target := sim.Encounter.AllTargetUnits[0]
+	warlock.Inferno.SkipCastAndApplyEffects(sim, target)
+	if warlock.Succubus.IsEnabled() || !warlock.Infernal.IsEnabled() {
+		t.Errorf("after Inferno the Succubus is out: %t, the Infernal: %t, want the Infernal alone", warlock.Succubus.IsEnabled(), warlock.Infernal.IsEnabled())
+	}
+	warlock.summonDemon(sim, warlock.Succubus)
+	if !warlock.Succubus.IsEnabled() || warlock.Infernal.IsEnabled() {
+		t.Errorf("after the next summon the Succubus is out: %t, the Infernal: %t, want the Succubus alone", warlock.Succubus.IsEnabled(), warlock.Infernal.IsEnabled())
+	}
+
+	sim, warlock = newWarlockSim(demonicSacrifice, &proto.WarlockOptions{SacrificedDemon: proto.WarlockOptions_Imp}, encounter)
+	target = sim.Encounter.AllTargetUnits[0]
+	warlock.Inferno.SkipCastAndApplyEffects(sim, target)
+	if !warlock.DemonicSacrificeAuras[proto.WarlockOptions_Imp].IsActive() {
+		t.Errorf("Inferno ended Demonic Sacrifice's effect")
+	}
+	core.StepFor(t, sim, subjugateDemonRow.Duration()-time.Second)
+	if !warlock.Infernal.IsEnabled() {
+		t.Errorf("the Infernal left before Subjugate Demon ended")
+	}
+	core.StepFor(t, sim, 2*time.Second)
+	if warlock.Infernal.IsEnabled() {
+		t.Errorf("the Infernal is still out after Subjugate Demon ended")
+	}
+}

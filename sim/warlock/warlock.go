@@ -52,6 +52,7 @@ type Warlock struct {
 	SummonVoidwalker *core.Spell
 	SummonSuccubus   *core.Spell
 	SummonFelhunter  *core.Spell
+	Inferno          *core.Spell
 
 	// Talent Tree Spells
 	AmplifyCurse     *core.Spell
@@ -78,6 +79,7 @@ type Warlock struct {
 	ActivePet  *WarlockPet
 	Felhunter  *WarlockPet
 	Imp        *WarlockPet
+	Infernal   *InfernalPet
 	Succubus   *WarlockPet
 	Voidwalker *WarlockPet
 

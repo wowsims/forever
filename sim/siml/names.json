@@ -2727,6 +2727,7 @@
         "mana_tide": {"spellId": 1325257, "tag": -1, "registeredBy": ["warlock"]},
         "nature_resistance": {"spellId": 10599, "tag": -1, "registeredBy": ["warlock"]},
         "stoneskin": {"spellId": 10405, "tag": -1, "registeredBy": ["warlock"]},
+        "subjugate_demon": {"spellId": 20882, "registeredBy": ["warlock"]},
         "summoning_disorientation": {"spellId": 1249755, "registeredBy": ["warlock"]}
       },
       "spell": {
@@ -2823,6 +2824,8 @@
         "incinerate": {"spellId": 1293813, "rank": 3, "registeredBy": ["warlock"]},
         "incinerate_rank1": {"spellId": 412758, "rank": 1, "registeredBy": ["warlock"]},
         "incinerate_rank2": {"spellId": 1293812, "rank": 2, "registeredBy": ["warlock"]},
+        "inferno": {"spellId": 1122, "registeredBy": ["warlock"]},
+        "inferno_22699": {"spellId": 22699, "registeredBy": ["warlock"], "uncastable": true},
         "innervate": {"spellId": 29166, "tag": -1, "registeredBy": ["warlock"]},
         "intensity": {"spellId": 18135, "registeredBy": ["warlock"], "talentOnlyBy": ["warlock"], "uncastable": true},
         "judgement_of_light": {"spellId": 20343, "rank": 4, "registeredBy": ["warlock"], "uncastable": true},
