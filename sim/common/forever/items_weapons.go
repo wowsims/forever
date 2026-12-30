@@ -429,24 +429,12 @@ func init() {
 	// Chance on landing a damaging spell to restore 48 mana to you.
 	//
 	// PPM measurement and the spells that roll it, Judgement of Fury among them, in EV-0239.
-	energeticRod := spelldata.MustFind(1302190)
-	judgementOfFury := map[int32]bool{}
+	var judgementOfFury []int32
 	for _, rank := range spelldata.ByName("Judgement of Fury") {
-		judgementOfFury[rank.ID] = true
+		judgementOfFury = append(judgementOfFury, rank.ID)
 	}
 	shared.NewSpellDataEnergizeProc(shared.SpellDataProc{TriggerSpellID: 1302190,
-		Rate: func(character *core.Character, trigger *core.ProcTrigger) {
-			castTimePPM(energeticRod)(character, trigger)
-			priced := trigger.ExtraCondition
-			harmfulSpells(character, trigger)
-			harmful := trigger.ExtraCondition
-			trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
-				if judgementOfFury[spell.ActionID.SpellID] {
-					return character.IsOpponent(result.Target) && priced(sim, spell, result)
-				}
-				return harmful(sim, spell, result)
-			}
-		}},
+		Rate: harmfulCastTimePPM(spelldata.MustFind(1302190), judgementOfFury...)},
 		[]shared.ItemVariant{
 			{ItemID: 18321, ItemName: "Energetic Rod"},
 		})
@@ -1280,10 +1268,19 @@ func healsLandingWithTheirCast(character *core.Character, label string) func(sim
 	}
 }
 
-// Cast-time pricing on the wearer's harmful spells that land on an enemy.
-func harmfulCastTimePPM(row *spelldata.Spell) spelldata.ProcOpt {
+// Cast-time pricing on the wearer's harmful spells that land on an enemy, and on the landings of alsoRolls, spells
+// that harmfulSpells leaves out.
+func harmfulCastTimePPM(row *spelldata.Spell, alsoRolls ...int32) spelldata.ProcOpt {
 	return func(character *core.Character, trigger *core.ProcTrigger) {
 		castTimePPM(row)(character, trigger)
+		priced := trigger.ExtraCondition
 		harmfulSpells(character, trigger)
+		harmful := trigger.ExtraCondition
+		trigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
+			if slices.Contains(alsoRolls, spell.SpellID) {
+				return character.IsOpponent(result.Target) && priced(sim, spell, result)
+			}
+			return harmful(sim, spell, result)
+		}
 	}
 }

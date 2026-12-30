@@ -345,10 +345,9 @@ func init() {
 	// Harmful spell casts against Demons have a chance to deal 368 to 416 Shadowflame damage.
 	//
 	// The game files' trigger hears a landing on any target, so the creature type is the tooltip's.
-	// Observed PPM and the landings that roll it in EV-0348.
-	// TODO: Judgement of Fury and Judgement of Righteousness roll it in the logs (EV-0348), and roll nothing here.
+	// Observed PPM and the landings that roll it, Judgement 20271 and Swift Judgement 1310994 among them, in EV-0348.
 	shared.ProcTriggerExtras[278990] = func(character *core.Character, trigger *core.ProcTrigger) {
-		harmfulCastTimePPM(spelldata.MustFind(1309320))(character, trigger)
+		harmfulCastTimePPM(spelldata.MustFind(1309320), 20271, 1310994)(character, trigger)
 		shared.OnlyAgainst(demons)(character, trigger)
 	}
 	shared.DamageProcExtras[278990] = func(character *core.Character, config *core.SpellConfig) {

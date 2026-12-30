@@ -70,8 +70,9 @@ The counts leave out landings inside the ICD. Arcane Explosion's and the pulses'
   of the mage's on the target.
 - Consecration rolls as it is cast. Two procs land 166 and 280 ms after the cast, on the debuff it applies then.
 - Pulses: the 770 later pulses of the two spells take none.
-- Judgements: Judgement of Fury (2.9 procs on 58 landings) and Judgement of Righteousness (2.0 on 16) roll, by one
-  paladin. One proc has only a Judgement of Righteousness and a white swing on the target in the 1.5 s before it.
+- Judgement 20271 and Swift Judgement 1310994 roll once each, whatever the seal, as EV-0094 reads this proc mask. The
+  paladin's 83 casts take 4.9 procs, where the rate expects 4.5. One proc has only a Judgement of Righteousness and a
+  white swing on the target in the 1.5 s before it.
 - What rolls nothing: Ignite (505 landings), Fire Nova (527), Hellfire's pulses (161), Shadow Weaving (265), Fire
   Vulnerability (217), white swings (603) and Windfury hits.
 
