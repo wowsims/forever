@@ -1542,6 +1542,15 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralBear-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 494.03456
+  tps: 1740.55911
+  dtps: 279.36905
+  hps: 154.8694
+ }
+}
+dps_results: {
  key: "TestFeralBear-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 499.81604

@@ -1561,6 +1561,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestElemental-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 1046.57045
+  tps: 918.99357
+  dtps: 2.52758
+ }
+}
+dps_results: {
  key: "TestElemental-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 1037.17085

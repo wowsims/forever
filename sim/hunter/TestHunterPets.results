@@ -1710,6 +1710,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestHunterPets-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 690.30718
+  tps: 456.37193
+  dtps: 4.34019
+ }
+}
+dps_results: {
  key: "TestHunterPets-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 671.24694

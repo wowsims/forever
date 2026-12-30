@@ -1343,6 +1343,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestFeralCat-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 868.99818
+  tps: 641.20544
+  hps: 45.66528
+ }
+}
+dps_results: {
  key: "TestFeralCat-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 840.23763

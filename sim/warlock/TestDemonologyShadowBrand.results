@@ -1122,6 +1122,14 @@ dps_results: {
  }
 }
 dps_results: {
+ key: "TestDemonologyShadowBrand-AllItems-LeftTuskofUmbrinoth-278990"
+ value: {
+  dps: 1188.41412
+  tps: 991.10989
+  dtps: 10.73139
+ }
+}
+dps_results: {
  key: "TestDemonologyShadowBrand-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
   dps: 1170.45064

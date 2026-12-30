@@ -1036,6 +1036,46 @@ func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheirCastTime(t *testing.T)
 	}
 }
 
+// Left Tusk of Umbrinoth 278990 rolls 1309320 on the cast time, on Demons alone, and on a curse that deals no damage.
+func TestLeftTuskOfUmbrinothRollsHarmfulSpellsOnDemonsOnTheirCastTime(t *testing.T) {
+	sim, character := itemWearerInEncounter(t, proto.Class_ClassDruid, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 278990}),
+		&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}}, Duration: 7200})
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Left Tusk of Umbrinoth")
+	damage := character.GetSpell(core.ActionID{SpellID: 1309321})
+	if proc == nil || proc.Dpm != nil || damage == nil {
+		t.Fatal("278990 registers no 1309321, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1309320, func() int32 { return procCasts(sim, damage) })
+	stepTo(t, sim, sim.CurrentTime+damage.TravelTime())
+
+	curse := fireSpell(&character.Unit)
+	curse.ProcMask = core.ProcMaskEmpty
+	// An hour's cast is a chance that cannot fail.
+	curse.CurCast.CastTime = time.Hour
+	for _, landing := range []struct {
+		mobType proto.MobType
+		want    int
+	}{
+		{proto.MobType_MobTypeDemon, 1},
+		{proto.MobType_MobTypeUndead, 0},
+	} {
+		character.CurrentTarget.MobType = landing.mobType
+		lines := damageLines(sim, func() {
+			result := &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit}
+			character.OnCastResult(sim, curse, result)
+			character.OnSpellHitDealt(sim, curse, result)
+			stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow+damage.TravelTime())
+		})
+		if len(lines) != landing.want {
+			t.Errorf("a curse on a %v logs %q, want %d damage lines", landing.mobType, lines, landing.want)
+		}
+		if tag := ") [Versus Demon: {ItemID: 278990} proc only]"; len(lines) == 1 && !strings.HasSuffix(lines[0], tag) {
+			t.Errorf("a curse on a %v logs %q, want it to end with %q", landing.mobType, lines[0], tag)
+		}
+	}
+}
+
 // Right Tusk of Umbrinoth 280573 rolls 1309322's rate on the main hand's speed for a swing. It casts 1309323 on Demons
 // alone, and a landed special that deals no damage rolls it too.
 func TestRightTuskOfUmbrinothProcsOnlyAgainstDemons(t *testing.T) {
