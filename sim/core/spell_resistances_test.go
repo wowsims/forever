@@ -27,7 +27,7 @@ func TestSchoolSpellPiercingLowersOnlyItsSchool(t *testing.T) {
 
 	_, frostBare := coeffs(0, 0)
 	fireResist, frostResist := coeffs(0, 30)
-	if want := 70.0 / (70 + 499); !WithinToleranceFloat64(want, fireResist, 1e-9) {
+	if want := 0.15 * 70 / 60; !WithinToleranceFloat64(want, fireResist, 1e-9) {
 		t.Errorf("fire average resist with 30 fire piercing = %v, want %v", fireResist, want)
 	}
 	if frostResist != frostBare {
@@ -35,10 +35,10 @@ func TestSchoolSpellPiercingLowersOnlyItsSchool(t *testing.T) {
 	}
 
 	fireBoth, frostBoth := coeffs(20, 30)
-	if want := 50.0 / (50 + 499); !WithinToleranceFloat64(want, fireBoth, 1e-9) {
+	if want := 0.15 * 50 / 60; !WithinToleranceFloat64(want, fireBoth, 1e-9) {
 		t.Errorf("fire average resist with 20 piercing and 30 fire piercing = %v, want %v", fireBoth, want)
 	}
-	if want := 80.0 / (80 + 499); !WithinToleranceFloat64(want, frostBoth, 1e-9) {
+	if want := 0.15 * 80 / 60; !WithinToleranceFloat64(want, frostBoth, 1e-9) {
 		t.Errorf("frost average resist with 20 piercing and 30 fire piercing = %v, want %v", frostBoth, want)
 	}
 }
@@ -58,8 +58,8 @@ func TestMultiSchoolSpellMeetsItsLowestResistance(t *testing.T) {
 		piercing, firePiercing float64
 		want                   float64
 	}{
-		{"no piercing", 0, 0, 40.0 / (40 + 499)},
-		{"fire after piercing below frost", 0, 70, 30.0 / (30 + 499)},
+		{"no piercing", 0, 0, 0.15 * 40 / 60},
+		{"fire after piercing below frost", 0, 70, 0.15 * 30 / 60},
 		{"piercing beyond both", 50, 0, -10.0 / (10 + 499)},
 	}
 	for _, c := range cases {
@@ -177,8 +177,8 @@ func TestPartialResistStopsAt75PercentAndBinaryResistsWhole(t *testing.T) {
 		t.Errorf("200 fully resisted binary hits added %d misses, %d hits, %d crits and %d resisted hits, want 200 misses only",
 			after.Misses-before.Misses, after.Hits-before.Hits, after.Crits-before.Crits, after.ResistedHits-before.ResistedHits)
 	}
-	if got := expected(); got > 1e-6 {
-		t.Errorf("the expected damage of a binary hit against a resistance of 1e12 is %v, want 0 up to the average resist left", got)
+	if got := expected(); got != 0 {
+		t.Errorf("the expected damage of a binary hit against a resistance of 1e12 is %v, want 0", got)
 	}
 }
 
@@ -190,7 +190,7 @@ func TestExpectedDamageUsesTheRollsMeanWithoutRolling(t *testing.T) {
 	attackTable := NewAttackTable(attacker, defender)
 	spell := &Spell{Unit: attacker, SpellSchool: SpellSchoolShadow, SchoolIndex: stats.SchoolIndexShadow}
 
-	for _, resistance := range []float64{150, 499, 1500, 5000, -100} {
+	for _, resistance := range []float64{150, 300, 340, 1500, -100} {
 		defender.stats[stats.ShadowResistance] = max(resistance, 0)
 		attacker.stats[stats.SpellPiercing] = 0
 		if resistance < 0 {
@@ -230,7 +230,7 @@ func TestExpectedDamageUsesTheRollsMeanWithoutRolling(t *testing.T) {
 func TestPartialResistAbove70PercentLandsOn75(t *testing.T) {
 	attacker := &Unit{Type: PlayerUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
 	defender := &Unit{Type: EnemyUnit, Level: 60, PseudoStats: stats.NewPseudoStats()}
-	defender.stats[stats.ShadowResistance] = 0.74 * 499 / 0.26
+	defender.stats[stats.ShadowResistance] = 0.74 * 60 / 0.15
 	attackTable := NewAttackTable(attacker, defender)
 	spell := &Spell{Unit: attacker, SpellSchool: SpellSchoolShadow, SchoolIndex: stats.SchoolIndexShadow}
 
