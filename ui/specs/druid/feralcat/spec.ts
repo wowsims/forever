@@ -64,7 +64,7 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 
 	defaults: {
 		// Default equipped gear.
-		gear: Presets.CatGear.gear,
+		gear: Presets.Phase1Gear.gear,
 		itemSwap: ItemSwap.create({
 			items: Array.from({ length: 17 }, (_, slot) => ItemSpec.create(slot === ItemSlot.ItemSlotMainHand ? { id: 9449, enchant: 1896 } : {})),
 		}),
@@ -134,7 +134,7 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 		builds: [],
 		encounters: [Presets.DefaultEncounter],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.CatGear, Presets.HybridGear],
+		gear: [Presets.Phase1Gear, Presets.PreRaidGear],
 	},
 
 	// Auto uses the adaptive rotation.
