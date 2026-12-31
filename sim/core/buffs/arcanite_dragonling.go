@@ -35,10 +35,10 @@ func NewFlameBuffetAura(target *core.Unit) *core.Aura {
 	})
 }
 
-// Other raiders' dragonlings, all summoned on the main target as the raid's debuffs land. Their damage is their owners',
-// so only the debuff counts.
+// Other raiders' dragonlings, all summoned on the target the raid starts on as its debuffs land. Their damage is their
+// owners', so only the debuff counts.
 func driveArcaniteDragonlings(target *core.Unit, debuffs *proto.Debuffs, _ *proto.Raid) {
-	if target.Index != 0 {
+	if target != target.Env.Raid.AllUnits[0].CurrentTarget {
 		return
 	}
 	aura := NewFlameBuffetAura(target)
@@ -59,11 +59,11 @@ func driveArcaniteDragonlings(target *core.Unit, debuffs *proto.Debuffs, _ *prot
 		}
 	}
 
-	casts := make([]*core.PendingAction, min(debuffs.ArcaniteDragonlings, 5))
+	casts := make([]*core.PendingAction, debuffs.ArcaniteDragonlings)
 	for i := range casts {
 		cast := &core.PendingAction{Priority: core.ActionPriorityDOT}
 		cast.OnAction = func(sim *core.Simulation) {
-			if !target.RaidDebuffsDisabled() && !sim.Proc(flameBuffet.SpellChanceToMiss(attackTable), aura.Label) {
+			if !target.RaidDebuffsDisabled() && flameBuffet.MagicHitCheck(sim, attackTable) {
 				aura.Activate(sim)
 				aura.AddStack(sim)
 			}

@@ -3,7 +3,6 @@ import { Faction, Spec } from '@generated/proto/common';
 import { Player } from '@sim/player/player';
 import { ActionId } from '@sim/proto/action_id';
 import { Party } from '@sim/raid/party';
-import { Raid } from '@sim/raid/raid';
 
 import * as InputHelpers from './input_helpers';
 
@@ -27,6 +26,12 @@ const PARTY_BUFFS = {
 	getValue: (party: Party) => party.getBuffs(),
 	setValue: (party: Party, newVal: PartyBuffs) => party.setBuffs(newVal),
 	storeField: 'raid:partyBuffs' as const,
+};
+const DEBUFFS = {
+	getModObject: (player: Player<any>) => player,
+	getValue: (player: Player<any>) => player.getRaid()!.getDebuffs(),
+	setValue: (player: Player<any>, newVal: Debuffs) => player.getRaid()!.setDebuffs(newVal),
+	storeField: 'raid:debuffs' as const,
 };
 
 const ofFaction = (faction?: Faction) => (player: Player<any>) => !faction || faction == player.getFaction();
@@ -97,13 +102,7 @@ export const makeBooleanDebuffInput = <SpecType extends Spec>(
 	config: BooleanInputConfig<Debuffs>,
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, boolean> => {
 	return InputHelpers.makeBooleanIconInput<any, Debuffs, Player<SpecType>>(
-		{
-			getModObject: (player: Player<SpecType>) => player,
-			getValue: (player: Player<SpecType>) => player.getRaid()!.getDebuffs(),
-			setValue: (player: Player<SpecType>, newVal: Debuffs) => player.getRaid()!.setDebuffs(newVal),
-			storeField: 'raid:debuffs',
-			enableWhen: config.enableWhen,
-		},
+		{ ...DEBUFFS, enableWhen: config.enableWhen },
 		config.actionId,
 		config.fieldName,
 		config.value,
@@ -169,16 +168,10 @@ export const makeTristatePartyBuffInput = <SpecType extends Spec>(
 };
 
 export const makeTristateDebuffInput = <SpecType extends Spec>(
-	config: Omit<TristateInputConfig<Debuffs, Raid>, 'faction'>,
+	config: Omit<TristateInputConfig<Debuffs>, 'faction'>,
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => {
-	return InputHelpers.makeTristateIconInput<any, Debuffs, Raid>(
-		{
-			getModObject: (player: Player<SpecType>) => player.getRaid()!,
-			getValue: (raid: Raid) => raid.getDebuffs(),
-			setValue: (raid: Raid, newVal: Debuffs) => raid.setDebuffs(newVal),
-			storeField: 'raid:debuffs',
-			enableWhen: config.enableWhen,
-		},
+	return InputHelpers.makeTristateIconInput<any, Debuffs, Player<SpecType>>(
+		{ ...DEBUFFS, enableWhen: config.enableWhen },
 		config.actionId,
 		config.impId,
 		config.fieldName,
@@ -243,13 +236,8 @@ export const makeMultistatePartyBuffInput = <SpecType extends Spec>(
 export const makeMultistateDebuffInput = <SpecType extends Spec>(
 	config: Omit<MultiStateInputConfig<Debuffs>, 'faction'>,
 ): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => {
-	return InputHelpers.makeMultistateIconInput<any, Debuffs, Raid>(
-		{
-			getModObject: (player: Player<SpecType>) => player.getRaid()!,
-			getValue: (raid: Raid) => raid.getDebuffs(),
-			setValue: (raid: Raid, newVal: Debuffs) => raid.setDebuffs(newVal),
-			storeField: 'raid:debuffs',
-		},
+	return InputHelpers.makeMultistateIconInput<any, Debuffs, Player<SpecType>>(
+		DEBUFFS,
 		config.actionId,
 		config.numStates,
 		config.fieldName,

@@ -279,7 +279,7 @@ minute (EV-0147). A landed roll refreshes the aura and adds a stack.
 
 `arcanite_dragonlings` counts the Arcanite Dragonlings other raiders summon, 1 to 5.
 
-- They are summoned on the main target as the raid's debuffs land. No other target carries their debuff.
+- They are summoned on the target the raid starts on, as the raid's debuffs land. No other target carries their debuff.
 - Each one casts Flame Buffet by the timers of the item's own dragonling, which reads the same constants. It has the hit
   chance of a level 60 caster with no spell hit.
 - The item's dragonling and the raid's stack one aura, `NewFlameBuffetAura`, because the dragonlings of every owner

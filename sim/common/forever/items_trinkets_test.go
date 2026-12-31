@@ -1785,25 +1785,28 @@ func dragonlingFight(worn bool, raid int32, iterations int32) *proto.RaidSimRequ
 	}
 }
 
-// Each of the raid's dragonlings, up to 5, lands Flame Buffet 9658 on the main target as often as a worn one. The worn
-// one's Flame Breath can hold a cast back, so the counts agree within 3%.
-func TestTheRaidsArcaniteDragonlingsLandLikeAWornOne(t *testing.T) {
-	landings := func(worn bool, raid int32) (main, second float64) {
-		result := core.RunRaidSim(dragonlingFight(worn, raid, 4000))
-		if result.Error != nil {
-			t.Fatalf("the sim failed: %s", result.Error.Message)
-		}
-		on := func(target *proto.UnitMetrics) float64 {
-			for _, aura := range target.Auras {
-				if aura.Id.GetSpellId() == 9658 {
-					return aura.ProcsAvg
-				}
-			}
-			return 0
-		}
-		return on(result.EncounterMetrics.Targets[0]), on(result.EncounterMetrics.Targets[1])
+// The Flame Buffets 9658 that land on each target a fight.
+func flameBuffetLandings(t *testing.T, fight *proto.RaidSimRequest) (first, second float64) {
+	t.Helper()
+	result := core.RunRaidSim(fight)
+	if result.Error != nil {
+		t.Fatalf("the sim failed: %s", result.Error.Message)
 	}
-	one, _ := landings(true, 0)
+	on := func(target *proto.UnitMetrics) float64 {
+		for _, aura := range target.Auras {
+			if aura.Id.GetSpellId() == 9658 {
+				return aura.ProcsAvg
+			}
+		}
+		return 0
+	}
+	return on(result.EncounterMetrics.Targets[0]), on(result.EncounterMetrics.Targets[1])
+}
+
+// Each of the raid's dragonlings lands Flame Buffet 9658 on the raid's target as often as a worn one. The worn one's
+// Flame Breath can hold a cast back, so the counts agree within 3%.
+func TestTheRaidsArcaniteDragonlingsLandLikeAWornOne(t *testing.T) {
+	one, _ := flameBuffetLandings(t, dragonlingFight(true, 0, 4000))
 	if one == 0 {
 		t.Fatal("a worn Arcanite Dragonling lands no Flame Buffet")
 	}
@@ -1811,8 +1814,8 @@ func TestTheRaidsArcaniteDragonlingsLandLikeAWornOne(t *testing.T) {
 		worn        bool
 		raid        int32
 		dragonlings float64
-	}{{false, 1, 1}, {true, 2, 3}, {false, 40, 5}} {
-		main, second := landings(tc.worn, tc.raid)
+	}{{false, 1, 1}, {true, 2, 3}, {false, 5, 5}} {
+		main, second := flameBuffetLandings(t, dragonlingFight(tc.worn, tc.raid, 4000))
 		if want := tc.dragonlings * one; math.Abs(main-want) > 0.03*want {
 			t.Errorf("worn %v with %d in the raid lands %.3f a fight, want %.3f within 3%%", tc.worn, tc.raid, main, want)
 		}
@@ -1822,10 +1825,20 @@ func TestTheRaidsArcaniteDragonlingsLandLikeAWornOne(t *testing.T) {
 	}
 }
 
+// With the first target not up at the pull, the raid's dragonlings attack the one the raid starts on.
+func TestTheRaidsArcaniteDragonlingsAttackTheTargetTheRaidStartsOn(t *testing.T) {
+	fight := dragonlingFight(false, 5, 100)
+	fight.Encounter.Targets[0].DisabledAtStart = true
+	if down, up := flameBuffetLandings(t, fight); down != 0 || up == 0 {
+		t.Errorf("they land %.3f a fight on the target that is down and %.3f on the one that is up, want none and some", down, up)
+	}
+}
+
 // The raid's dragonlings and a worn one stack one Flame Buffet 9658, worth its amount a stack.
 func TestTheRaidsArcaniteDragonlingsStackTheWornOnesDebuff(t *testing.T) {
 	sim := core.NewSim(dragonlingFight(true, 5, 1), simsignals.CreateSignals())
 	sim.Reset()
+	sim.PrePull()
 	target := sim.Encounter.AllTargets[0]
 	debuff := target.GetAuraByID(core.ActionID{SpellID: 9658})
 	perStack := spelldata.MustFind(9658).FirstAura(dbcenums.A_MOD_DAMAGE_TAKEN).AverageAt(core.CharacterLevel)
@@ -1835,6 +1848,10 @@ func TestTheRaidsArcaniteDragonlingsStackTheWornOnesDebuff(t *testing.T) {
 		if got, want := target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexFire], perStack*float64(debuff.GetStacks()); math.Abs(got-want) > 1e-9 {
 			t.Fatalf("at %v the target takes %v more fire damage at %d stacks, want %v", sim.CurrentTime, got, debuff.GetStacks(), want)
 		}
+	}
+	worn := ownedGuardian(sim.Raid.Parties[0].Players[0].GetCharacter(), "Arcanite Dragonling")
+	if landed := worn.GetSpell(core.ActionID{SpellID: 9658}).SpellMetrics[target.UnitIndex].Hits; landed == 0 {
+		t.Error("the worn dragonling landed no Flame Buffet")
 	}
 	if !full {
 		t.Errorf("6 dragonlings never reached %d stacks", debuff.MaxStacks)

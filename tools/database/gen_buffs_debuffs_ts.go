@@ -18,9 +18,9 @@ import (
 
 const buffsDebuffsTSFile = "ui/features/settings/model/buffs_debuffs_auto_gen.ts"
 
-// The state count a multistate input counts up to. An int32 field counts casts
-// or mana, and how far it counts is a UI choice the game files do not
-// state.
+// The state count a multistate input counts up to. An int32 field counts casts,
+// mana or other raiders, and how far it counts is a UI choice the game files do
+// not state.
 var buffInputNumStates = map[string]int{
 	"atiesh_mage":          5,
 	"atiesh_warlock":       5,
@@ -331,6 +331,7 @@ func buffInput(row ResolvedBuff) (*tsBuffInput, error) {
 		buffmanifest.ScopeRaid:       "RaidBuff",
 		buffmanifest.ScopeParty:      "PartyBuff",
 		buffmanifest.ScopeIndividual: "IndividualBuff",
+		buffmanifest.ScopeDebuff:     "Debuff",
 	}
 	if len(row.RankStates) > 0 {
 		if row.Scope != buffmanifest.ScopeRaid && row.Scope != buffmanifest.ScopeIndividual {
@@ -344,28 +345,16 @@ func buffInput(row ResolvedBuff) (*tsBuffInput, error) {
 	}
 	switch row.Proto {
 	case buffmanifest.ProtoBool:
-		if row.Scope == buffmanifest.ScopeDebuff {
-			input.Factory = "makeBooleanDebuffInput"
-		} else {
-			input.Factory = "makeBoolean" + scopes[row.Scope] + "Input"
-		}
+		input.Factory = "makeBoolean" + scopes[row.Scope] + "Input"
 	case buffmanifest.ProtoTristate:
-		if row.Scope == buffmanifest.ScopeDebuff {
-			input.Factory = "makeTristateDebuffInput"
-		} else {
-			input.Factory = "makeTristate" + scopes[row.Scope] + "Input"
-		}
+		input.Factory = "makeTristate" + scopes[row.Scope] + "Input"
 		impID, err := buffInputImpID(row)
 		if err != nil {
 			return nil, err
 		}
 		input.ImpID = impID
 	case buffmanifest.ProtoInt32:
-		if row.Scope == buffmanifest.ScopeDebuff {
-			input.Factory = "makeMultistateDebuffInput"
-		} else {
-			input.Factory = "makeMultistate" + scopes[row.Scope] + "Input"
-		}
+		input.Factory = "makeMultistate" + scopes[row.Scope] + "Input"
 		// A field a talent prices counts its ranks from 0.
 		numStates, ok := buffInputNumStates[row.Field]
 		if !ok && row.TalentRanks > 0 {
