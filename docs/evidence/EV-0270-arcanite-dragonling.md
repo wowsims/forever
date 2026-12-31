@@ -7,9 +7,9 @@
   80 to the fire damage the target takes from every caster, at each hit's spell coefficient, and stays for the spell's
   45 s after the dragonling is gone. The dragonlings of two owners stack one debuff on a target. It casts Flame Breath
   8873 about once a minute, a fire hit of 305 on the enemies in its cone, which takes Flame Buffet's stacks like any
-  fire hit. Both spells can miss: on raid bosses the misses fit a level 60 caster's 17% with no spell hit, and a Flame
-  Buffet that misses adds no stack. An orc owner's Command adds nothing to its damage, nor to an orc hunter's hawks or
-  an orc's Battle Chicken.
+  fire hit. Both spells can miss: on raid bosses the misses fit a level 60 caster's 17%, and a Flame Buffet that misses
+  adds no stack. An orc owner's Command adds nothing to its damage, nor to an orc hunter's hawks or an orc's Battle
+  Chicken.
 - Sources: the player's two summons: the combat log `WoWCombatLog-120526_204250.txt` of a level 60 warlock, uploaded
   as report QmMAKFgwzL7DPtVc fight 1 (Servant of Razelikh, level 57, held at 1 health), and report kDPWzdgwA7RfjxQy
   fights 2 and 3 (Darkmaster Gandling, Scholomance), the same warlock 78 minutes later in a longer log of which fight 1
@@ -154,8 +154,8 @@ With no stack up, the medians read 0.1 to 1.0:
 - Date: as in that section
 - Pull request: #1898
 
-Take every result of the two spells from a player's dragonling on a boss. Leave out the other enemies, which took 3
-results of each spell and no miss. A miss is a MISS event (`hitType` 0 in a report), and a full resist would be a RESIST
+Take every result of the two spells from a player's dragonling on a boss. The 45 fights hold each kill once, by that
+section's rule for second uploads. Leave out the other enemies, which took 3 results of each spell and no miss. A miss is a MISS event (`hitType` 0 in a report), and a full resist would be a RESIST
 (14). The intervals are Wilson's at 95%.
 
 | Spell        | Results | Hits | Crits | Misses | Miss chance          |
@@ -163,7 +163,8 @@ results of each spell and no miss. A miss is a MISS event (`hitType` 0 in a repo
 | Flame Buffet | 121     | 95   | 7     | 19     | 15.7% [10.3%, 23.2%] |
 | Flame Breath | 33      | 26   | 1     | 6      | 18.2% [8.6%, 34.4%]  |
 
-- Miss chance: both spells fit 17%, a level 60 caster's miss on a level 63 boss with no spell hit (EV-0301).
+- Miss chance: both spells fit 17%, a level 60 caster's miss on a level 63 boss before spell hit (EV-0301). §Open says
+  what the count leaves open about the owner's spell hit.
 - Stacks: none of the 19 missed Flame Buffets has an event of its debuff within 0.1 s. All 105 that landed have one, the
   3 on other enemies included.
 - Resists: neither spell was fully resisted.
@@ -269,7 +270,7 @@ amounts rise by 1.2 with the creature damage change of 2026-12-01 about 22:00 UT
 - The cast timers rest on two player summons and on Rezznik's dragonlings. Both player summons reached 3 stacks in their
   60 s. Most of Rezznik's dragonlings die within 9 s.
 - Rezznik's spells miss players 47 times in 70, far over a level 60 caster's. His dragonling's hit is not carried over to
-  the player's, which §Misses on raid bosses counts:
+  the player's. §Misses on raid bosses counts the player's. Rezznik's misses:
     - Flame Buffet: 30 of 44, with 3 more fully resisted.
     - Flame Breath: 17 of 26.
 - The spell hit of the raid dragonlings' owners was not read. The range of Flame Buffet's miss also fits a few percent of
