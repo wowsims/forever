@@ -430,3 +430,21 @@ func TestATargetGoingDownMovesAUnitWithoutAutoAttacks(t *testing.T) {
 		t.Errorf("the unit is on %s, want Target 2", got)
 	}
 }
+
+// What is made of a hit's damage loses the health the target's level adds above level 60, and a level past the raid bosses'
+// counts as theirs.
+func TestLevelBasedDamageMultiplierTakesOffTheHealthOfALevelAbove60(t *testing.T) {
+	health := func(level int32) float64 { return CreatureStatsByLevel[level].Health }
+	for level, want := range map[int32]float64{
+		57: 1,
+		60: 1,
+		61: health(60) / health(61),
+		63: health(60) / health(63),
+		70: health(60) / health(63),
+	} {
+		unit := Unit{Level: level}
+		if got := unit.LevelBasedDamageMultiplier(); !WithinToleranceFloat64(want, got, 1e-12) {
+			t.Errorf("a hit on a level %d target keeps x%.4f, want x%.4f", level, got, want)
+		}
+	}
+}

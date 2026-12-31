@@ -51,6 +51,7 @@ func (priest *Priest) registerVampiricEmbrace(_ int32, rank *spelldata.Spell) {
 				return
 			}
 
+			// The target's level takes nothing off this heal (EV-0355).
 			amount := result.Damage * healFraction
 			for _, agent := range priest.Party.PlayersAndPets {
 				member := &agent.GetCharacter().Unit

@@ -79,6 +79,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **A damage spell's low rank takes no level penalty on its spell power coefficient at level 60** (EV-0246). So a class
   registers a rank with the coefficient its spell states. Only the priest heals scale theirs down by the rank's
   MaxLevel (`downrankMultiplier` in `sim/priest/priest.go`, EV-0243).
+- **What a spell makes of a hit's damage takes `target.LevelBasedDamageMultiplier()`** (`sim/core/health.go`, EV-0355),
+  the target being the one the hit landed on. The sim takes 1 up to level 60, and 0.916 at level 63.
+    - A copy on another target, a burn or bleed of a share of a hit, and a shield worth a hit call it themselves (Blade
+      Flurry, Ignite, Seal of Fury).
+    - A leech's heal gets it from `RegisterLeechHeal`.
+    - Vampiric Embrace and Death Mark do not take it.
 - **Crit damage** is `(base × CritMultiplierPct × CritDamageMultiplier × table − 1) × (CritMultiplierAdditive + 1) + 1`
   (`spell.go`). The base is 1.5 for the magic DefenseType and 2.0 for melee and ranged. A spell with none panics on a
   crit, except on `OutcomeBaseSpellCrit`, which crits on a base of 2.0 (EV-0324), and on

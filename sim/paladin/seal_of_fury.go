@@ -60,8 +60,7 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	}
 	judgement := paladin.RegisterSpell(judgementConfig)
 
-	// Shield share and dungeon scaling in EV-0022. The sim's targets carry no base level, so every target
-	// gets the open world's flat share.
+	// Shield share in EV-0022.
 	shieldShare := rank.EffectN(2).Percent()
 	var pendingShield float64
 	shield := paladin.NewDamageAbsorptionAura(core.AbsorptionAuraConfig{
@@ -85,7 +84,7 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	procConfig.TakenBonusCoefficient = procCoefficient
 	shieldFromHit := func(sim *core.Simulation, result *core.SpellResult) {
 		if paladin.PseudoStats.CanBlock && result.Damage > 0 {
-			pendingShield = result.Damage * shieldShare
+			pendingShield = result.Damage * shieldShare * result.Target.LevelBasedDamageMultiplier()
 			shield.Activate(sim)
 		}
 	}
