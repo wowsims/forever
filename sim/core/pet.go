@@ -10,6 +10,9 @@ import (
 	"github.com/wowsims/forever/sim/core/stats"
 )
 
+// How often a pet's autocast picks an ability (EV-0187).
+const PetAutocastStep = 810 * time.Millisecond
+
 // Extension of Agent interface, for Pets.
 type PetAgent interface {
 	Agent

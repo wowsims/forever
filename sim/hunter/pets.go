@@ -283,18 +283,15 @@ func (hp *HunterPet) ExecuteCustomRotation(sim *core.Simulation) {
 		return
 	}
 
-	// Autocast decides in 0.8 s steps, and the 1.5 s global cooldown puts the next cast two steps after a
-	// cast. Steps and picks in EV-0187.
+	// The 1.5 s global cooldown puts the next cast two steps after a cast. Steps and picks in EV-0187.
 	if sim.CurrentTime >= hp.nextAutocast {
-		hp.nextAutocast = sim.CurrentTime + petAutocastStep
+		hp.nextAutocast = sim.CurrentTime + core.PetAutocastStep
 		if hp.castRandomReady(sim, target) {
-			hp.nextAutocast += petAutocastStep
+			hp.nextAutocast += core.PetAutocastStep
 		}
 	}
 	hp.WaitUntil(sim, hp.nextAutocast)
 }
-
-const petAutocastStep = 800 * time.Millisecond
 
 func (hp *HunterPet) castRandomReady(sim *core.Simulation, target *core.Unit) bool {
 	var ready []*core.Spell

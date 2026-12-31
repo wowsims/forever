@@ -1,8 +1,6 @@
 package warlock
 
 import (
-	"time"
-
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/dbcenums"
@@ -332,8 +330,7 @@ func (pet *WarlockPet) Reset(_ *core.Simulation) {
 func (pet *WarlockPet) OnEncounterStart(_ *core.Simulation) {
 }
 
-// Casts the first ability that is ready once the pet has its MinMana. Otherwise it waits until it has
-// the mana for the cheapest one, or until the GCD and the cooldown of an ability it has the mana for end.
+// Casts the first ability that is ready on an autocast step (EV-0187), once the pet has its MinMana.
 func (pet *WarlockPet) ExecuteCustomRotation(sim *core.Simulation) {
 	// The demon appears beside the warlock and walks in to its reach before it acts.
 	if pet.DistanceTo(pet.CurrentTarget) > pet.reach {
@@ -349,30 +346,20 @@ func (pet *WarlockPet) ExecuteCustomRotation(sim *core.Simulation) {
 		return
 	}
 
-	waitUntil := core.NeverExpires
-
-	for _, spell := range pet.AutoCastAbilities {
-		if pet.CurrentMana() >= pet.MinMana && spell.CanCast(sim, pet.CurrentTarget) {
-			spell.Cast(sim, pet.CurrentTarget)
-			return
-		}
-
-		needed := max(pet.MinMana, spell.Cost.GetCurrentCost()) - pet.CurrentMana()
-		if regen := pet.ManaRegenPerSecondWhileCasting(); needed > 0 && regen > 0 {
-			waitUntil = min(waitUntil, sim.CurrentTime+max(core.DurationFromSeconds(needed/regen), time.Millisecond*100))
-		} else if needed <= 0 {
-			// Enough mana, so the GCD or the cooldown holds the ability back
-			if readyAt := max(spell.ReadyAt(), pet.NextGCDAt()); readyAt > sim.CurrentTime {
-				waitUntil = min(waitUntil, readyAt)
+	if sim.CurrentTime%core.PetAutocastStep == 0 && pet.CurrentMana() >= pet.MinMana {
+		for _, spell := range pet.AutoCastAbilities {
+			if spell.CanCast(sim, pet.CurrentTarget) {
+				spell.Cast(sim, pet.CurrentTarget)
+				return
 			}
 		}
 	}
 
-	// Held back by something with no readiness time of its own: look again shortly.
-	if waitUntil == core.NeverExpires {
-		waitUntil = sim.CurrentTime + time.Millisecond*100
+	next := sim.CurrentTime.Truncate(core.PetAutocastStep)
+	if next <= sim.CurrentTime {
+		next += core.PetAutocastStep
 	}
-	pet.WaitUntil(sim, waitUntil)
+	pet.WaitUntil(sim, next)
 }
 
 // --- Imp ---
