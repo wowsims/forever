@@ -170,10 +170,10 @@ func (hb *healthBar) CurrentHealthPercent() float64 {
 const leechHealTag = 99996
 
 // The heal a leech makes on its caster for the damage it dealt (EV-0251), under the leech's id with its own tag: an
-// action with healing drops out of the damage and threat tabs. Only the caster's healing taken scales it. It never
-// crits, reads no healing power and takes no healing done bonus. It makes heal threat, an owner ruling the logs cannot
-// check. Its proc mask is empty, so only an on-heal listener that names no proc mask hears it.
-func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, dealt float64) {
+// action with healing drops out of the damage and threat tabs. Only the target's level (EV-0355) and the caster's healing
+// taken scale it. It never crits, reads no healing power and takes no healing done bonus. It makes heal threat, an owner
+// ruling the logs cannot check. Its proc mask is empty, so only an on-heal listener that names no proc mask hears it.
+func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, target *Unit, dealt float64) {
 	heal := unit.RegisterSpell(SpellConfig{
 		ActionID:    leech.ActionID.WithTag(leechHealTag),
 		SpellSchool: leech.SpellSchool,
@@ -185,11 +185,22 @@ func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, dea
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
 	})
-	return func(sim *Simulation, dealt float64) {
+	return func(sim *Simulation, target *Unit, dealt float64) {
 		if dealt > 0 {
-			heal.CalcAndDealHealing(sim, unit, dealt, heal.OutcomeHealing)
+			heal.CalcAndDealHealing(sim, unit, dealt*target.LevelBasedDamageMultiplier(), heal.OutcomeHealing)
 		}
 	}
+}
+
+// The share of a hit on this unit that a copy, burn, bleed, shield or leech heal made of the hit keeps (EV-0355): above
+// level 60, a level 60 creature's health over one of the unit's level. A level past 63 counts as 63. The hit itself
+// takes none of it.
+func (unit *Unit) LevelBasedDamageMultiplier() float64 {
+	level := min(unit.Level, CharacterLevel+3)
+	if level <= CharacterLevel {
+		return 1
+	}
+	return CreatureHealthMaxLevel / CreatureStatsByLevel[level].Health
 }
 
 // Puts current health at a share of the maximum with no healing or damage, so no metrics or TMI entry move.

@@ -769,18 +769,18 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-DemonForgedBreastplate-12628"
  value: {
   dps: 566.06044
-  tps: 1899.46949
+  tps: 1899.26102
   dtps: 354.65752
-  hps: 48.26056
+  hps: 48.06753
  }
 }
 dps_results: {
  key: "TestProtectionWarrior-AllItems-Demonfork-12621"
  value: {
   dps: 564.27084
-  tps: 1902.39675
+  tps: 1901.98056
   dtps: 345.03007
-  hps: 48.68883
+  hps: 48.30347
  }
 }
 dps_results: {
@@ -895,9 +895,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-EateroftheDead-10805"
  value: {
   dps: 548.13012
-  tps: 1865.52211
+  tps: 1865.42752
   dtps: 352.07266
-  hps: 47.81497
+  hps: 47.72738
  }
 }
 dps_results: {
@@ -1102,9 +1102,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 567.26584
-  tps: 1909.91725
+  tps: 1909.55839
   dtps: 346.98962
-  hps: 50.93053
+  hps: 50.59825
  }
 }
 dps_results: {
@@ -1291,9 +1291,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-FistoftheDamned-10804"
  value: {
   dps: 553.20553
-  tps: 1887.08996
+  tps: 1886.61188
   dtps: 349.91912
-  hps: 54.10718
+  hps: 53.66451
  }
 }
 dps_results: {
@@ -2047,9 +2047,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-MawofMin'loth-274608"
  value: {
   dps: 563.36055
-  tps: 1900.20982
+  tps: 1900.07959
   dtps: 393.0421
-  hps: 48.12605
+  hps: 48.00546
  }
 }
 dps_results: {
@@ -2551,9 +2551,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-SkullflameShield-1168"
  value: {
   dps: 573.78045
-  tps: 1927.76011
+  tps: 1927.61269
   dtps: 354.90608
-  hps: 48.63836
+  hps: 48.50186
  }
 }
 dps_results: {
@@ -2775,10 +2775,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-TheCruelHandofTimmy-13401"
  value: {
-  dps: 561.86396
-  tps: 1917.80711
-  dtps: 350.31821
-  hps: 54.66403
+  dps: 562.9998
+  tps: 1922.989
+  dtps: 351.20503
+  hps: 54.27643
  }
 }
 dps_results: {
@@ -3235,9 +3235,9 @@ dps_results: {
  key: "TestProtectionWarrior-AllItems-WraithScythe-11920"
  value: {
   dps: 554.6366
-  tps: 1884.4409
+  tps: 1883.91556
   dtps: 348.9277
-  hps: 52.75745
+  hps: 52.27103
  }
 }
 dps_results: {

@@ -816,9 +816,9 @@ dps_results: {
  key: "TestFeralBear-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 498.06259
-  tps: 1697.38116
+  tps: 1697.37075
   dtps: 274.50578
-  hps: 107.17854
+  hps: 107.16885
  }
 }
 dps_results: {
@@ -1023,9 +1023,9 @@ dps_results: {
  key: "TestFeralBear-AllItems-FistoftheDamned-10804"
  value: {
   dps: 451.50256
-  tps: 1606.79637
+  tps: 1606.77777
   dtps: 293.53923
-  hps: 153.11874
+  hps: 153.09908
  }
 }
 dps_results: {
@@ -2328,9 +2328,9 @@ dps_results: {
  key: "TestFeralBear-AllItems-TheCruelHandofTimmy-13401"
  value: {
   dps: 462.43302
-  tps: 1637.56166
+  tps: 1637.55011
   dtps: 295.43666
-  hps: 152.14976
+  hps: 152.13663
  }
 }
 dps_results: {

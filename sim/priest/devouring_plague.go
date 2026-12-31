@@ -16,7 +16,7 @@ func (priest *Priest) registerDevouringPlagueSpell(_ int32, rank *spelldata.Spel
 	config.Flags |= core.SpellFlagFullResistanceTicks
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, tick.Roll(sim), rank.TickOutcome(dot))
-		heal(sim, result.Damage)
+		heal(sim, target, result.Damage)
 	}
 
 	priest.RegisterSpell(config)

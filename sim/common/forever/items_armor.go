@@ -227,7 +227,7 @@ func init() {
 		heal := shared.LeechHeal(character, drainConfig, leech)
 		drainConfig.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			result := spell.CalcAndDealDamage(sim, target, leech.Roll(sim), spell.OutcomeMagicHitAndCrit)
-			heal(sim, result.Damage)
+			heal(sim, target, result.Damage)
 		}
 		drainLife := character.RegisterSpell(drainConfig)
 
@@ -460,7 +460,7 @@ func registerLeechDrain(character *core.Character, row *spelldata.Spell, label s
 	}
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, leech.Average(), tickOutcome(dot))
-		heal(sim, result.Damage)
+		heal(sim, target, result.Damage)
 	}
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		outcome := spell.OutcomeMagicHit

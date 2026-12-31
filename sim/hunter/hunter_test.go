@@ -347,7 +347,7 @@ func TestLaceratingStrikesReplacesTheBleedOnTheNextBite(t *testing.T) {
 	firstTimer := bleed.NextTickAt()
 
 	landBite(300)
-	if got, want := bleed.OutstandingDmg(), 300*share; math.Abs(got-want) > 1e-6 {
+	if got, want := bleed.OutstandingDmg(), 300*share*target.LevelBasedDamageMultiplier(); math.Abs(got-want) > 1e-6 {
 		t.Errorf("a second bite left %v owed on the bleed, want only its own %v", got, want)
 	}
 	if got := bleed.RemainingTicks(); got != ticks {
