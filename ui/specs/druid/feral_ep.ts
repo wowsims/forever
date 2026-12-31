@@ -2,7 +2,7 @@ import { PseudoStat, Stat } from '@generated/proto/common';
 import { Stats } from '@sim/proto/stats';
 
 // Rating weights are per point.
-// Cat: Night Elf, 180s, the Phase 1 gear and Cat talents, with hit weighed at 6%.
+// Cat: Night Elf, 180s, the Phase 1 Thaloruun gear and Cat talents, with hit weighed at 6%.
 // Hybrid Bear: four races, 180s ±5s, the Hybrid gear and talents, with hit at 7–8% and expertise at 5.5–6.5%.
 // Bear adds 0.6809523132780807 times TMI reduction and 0.021943136856483227 times physical EHP in DPS-equivalent units.
 // HP5 adds no EHP, so its Bear weight is Defense's times their TMI ratio in TestDefaultEp.

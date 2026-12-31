@@ -315,7 +315,6 @@ const UNTESTED_SET_BONUSES = new Map<number, Map<number, () => string>>([
 	[527, new Map([[8, () => i18n.t('gear_tab.item_notices.untested_set_bonus.the_earthshatterer_8')]])],
 	[2071, new Map([[2, () => i18n.t('gear_tab.item_notices.untested_set_bonus.teachings_of_the_furbolgs_2')]])],
 	[2098, new Map([[5, () => i18n.t('gear_tab.item_notices.untested_set_bonus.manaflare_regalia_5')]])],
-	[2100, new Map([[5, () => i18n.t('gear_tab.item_notices.untested_set_bonus.demonheart_raiment_5')]])],
 	[2133, new Map([[4, () => i18n.t('gear_tab.item_notices.untested_set_bonus.rotmenders_raiment_4')]])],
 	[2134, new Map([[5, () => i18n.t('gear_tab.item_notices.untested_set_bonus.violet_sorcerers_vestments_5')]])],
 	[2136, new Map([[5, () => i18n.t('gear_tab.item_notices.untested_set_bonus.defias_enforcers_garb_5')]])],

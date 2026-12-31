@@ -15,10 +15,10 @@ character_stats_results: {
   final_stats: 0
   final_stats: 0
   final_stats: 198
-  final_stats: 1622
-  final_stats: 158
+  final_stats: 1602
+  final_stats: 138
   final_stats: 0
-  final_stats: 20
+  final_stats: 27
   final_stats: 77
   final_stats: 0
   final_stats: 0
@@ -41,8 +41,8 @@ character_stats_results: {
   final_stats: 0
   final_stats: 1120
   final_stats: 0
-  final_stats: 6
-  final_stats: 6
+  final_stats: 6.7
+  final_stats: 6.7
   final_stats: 41.35
   final_stats: 26.2746
   final_stats: 0
@@ -57,9 +57,9 @@ character_stats_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-AbysswalkerGreathammer-280206"
  value: {
-  dps: 898.3065
-  tps: 662.13561
-  hps: 45.85167
+  dps: 896.02014
+  tps: 660.65664
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -73,17 +73,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Admiral'sHat-10030"
  value: {
-  dps: 836.27137
-  tps: 618.03254
-  hps: 45.76694
+  dps: 837.68459
+  tps: 619.16144
+  hps: 46.02111
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Alcor'sSunrazor-14555"
  value: {
-  dps: 812.96177
-  tps: 601.54085
-  hps: 45.85167
+  dps: 810.32771
+  tps: 599.81502
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -121,9 +121,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-BarbaricBelt-4264"
  value: {
-  dps: 864.79847
-  tps: 638.80291
-  hps: 45.95333
+  dps: 864.41125
+  tps: 638.60584
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -137,57 +137,65 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-BarmanShanker-12791"
  value: {
-  dps: 799.41075
-  tps: 591.9532
-  hps: 45.93639
+  dps: 799.01708
+  tps: 591.86504
+  hps: 46.25833
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Bashguuder-13204"
  value: {
-  dps: 799.9277
-  tps: 592.26955
-  hps: 45.81778
+  dps: 798.87847
+  tps: 591.75787
+  hps: 46.25833
+ }
+}
+dps_results: {
+ key: "TestFeralCat-AllItems-BehemothBones-280065"
+ value: {
+  dps: 882.57658
+  tps: 651.02668
+  hps: 45.95333
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-BiggerRockonBiggerStick-279480"
  value: {
-  dps: 823.89914
-  tps: 609.35851
-  hps: 46.03806
+  dps: 824.24478
+  tps: 609.77022
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-BlackMenace-6831"
  value: {
-  dps: 776.23288
-  tps: 575.46333
-  hps: 45.85167
+  dps: 773.41308
+  tps: 573.60563
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-BlackthorneBoots-278501"
  value: {
-  dps: 861.14798
-  tps: 635.69051
-  hps: 45.76694
+  dps: 863.68782
+  tps: 637.63827
+  hps: 46.03806
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-BladeofEternalDarkness-17780"
  value: {
-  dps: 794.50462
-  tps: 588.43627
-  hps: 45.85167
+  dps: 791.71468
+  tps: 586.59977
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-BlazefuryMedallion-17111"
  value: {
-  dps: 871.71096
-  tps: 643.30389
-  hps: 45.93639
+  dps: 868.29749
+  tps: 641.04425
+  hps: 46.34306
  }
 }
 dps_results: {
@@ -201,41 +209,41 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-BloodTalon-12795"
  value: {
-  dps: 797.13464
-  tps: 590.28766
-  hps: 45.71611
+  dps: 798.83879
+  tps: 591.67641
+  hps: 46.17361
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-BloodTigerHarness"
  value: {
-  dps: 828.94537
-  tps: 612.76331
-  hps: 45.76694
+  dps: 827.54304
+  tps: 611.92616
+  hps: 46.055
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Bloodfist-11744"
  value: {
-  dps: 798.43554
-  tps: 591.24557
-  hps: 45.83472
+  dps: 797.98884
+  tps: 591.12377
+  hps: 46.19056
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-BloodvineGarb"
  value: {
-  dps: 781.4207
-  tps: 579.47335
+  dps: 776.41046
+  tps: 575.91608
   hps: 46.64806
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-BludgeonoftheGrinningDog-10627"
  value: {
-  dps: 827.08073
-  tps: 611.6648
-  hps: 45.93639
+  dps: 826.83169
+  tps: 611.58363
+  hps: 46.39389
  }
 }
 dps_results: {
@@ -249,17 +257,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-BonechillHammer-14487"
  value: {
-  dps: 801.88438
-  tps: 593.6759
-  hps: 45.85167
+  dps: 799.21487
+  tps: 591.9249
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-BristleconeCloak-275833"
  value: {
-  dps: 860.89913
-  tps: 635.63534
-  hps: 45.9025
+  dps: 859.2519
+  tps: 634.6087
+  hps: 46.36
  }
 }
 dps_results: {
@@ -273,8 +281,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-CadaverousGarb"
  value: {
-  dps: 783.18216
-  tps: 580.72527
+  dps: 778.28959
+  tps: 577.25155
   hps: 46.61417
  }
 }
@@ -297,49 +305,49 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Champion'sRefuge"
  value: {
-  dps: 698.90096
-  tps: 520.46929
-  hps: 45.76694
+  dps: 695.3473
+  tps: 518.18825
+  hps: 46.12278
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Champion'sSanctuary"
  value: {
-  dps: 769.20545
-  tps: 570.48623
-  hps: 45.80083
+  dps: 763.89487
+  tps: 566.89359
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Champion'sWildhide"
  value: {
-  dps: 707.88179
-  tps: 526.90854
-  hps: 45.76694
+  dps: 702.70935
+  tps: 523.47017
+  hps: 46.07194
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-CleverHat-18308"
  value: {
-  dps: 836.27137
-  tps: 594.26012
-  hps: 45.76694
+  dps: 837.68459
+  tps: 595.35628
+  hps: 46.02111
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-CloakofFire-14134"
  value: {
-  dps: 861.94107
-  tps: 636.37512
-  hps: 45.9025
+  dps: 860.29384
+  tps: 635.34848
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-CloakofFlames-3475"
  value: {
-  dps: 867.26365
-  tps: 640.33992
-  hps: 46.44472
+  dps: 864.9503
+  tps: 638.84747
+  hps: 46.74972
  }
 }
 dps_results: {
@@ -353,17 +361,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ColdrageDagger-10761"
  value: {
-  dps: 774.73008
-  tps: 574.39635
-  hps: 45.85167
+  dps: 771.82042
+  tps: 572.47484
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-DarkmistDirk-285102"
  value: {
-  dps: 764.4685
-  tps: 567.11063
-  hps: 45.85167
+  dps: 761.5636
+  tps: 565.1925
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -393,17 +401,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Darrowspike-13984"
  value: {
-  dps: 803.12956
-  tps: 594.55998
-  hps: 45.85167
+  dps: 800.48787
+  tps: 592.82873
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-DeadheadBlade-274271"
  value: {
-  dps: 789.46992
-  tps: 584.87022
-  hps: 45.88556
+  dps: 787.44974
+  tps: 583.5858
+  hps: 46.32611
  }
 }
 dps_results: {
@@ -417,9 +425,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-DefiasEnforcer'sGarb"
  value: {
-  dps: 797.84647
-  tps: 591.18431
-  hps: 46.61417
+  dps: 793.5051
+  tps: 588.15908
+  hps: 46.88528
  }
 }
 dps_results: {
@@ -449,8 +457,8 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-DevilsaurArmor"
  value: {
-  dps: 859.56553
-  tps: 635.07581
+  dps: 854.34741
+  tps: 631.37094
   hps: 46.8175
  }
 }
@@ -473,17 +481,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-DreadmistRaiment"
  value: {
-  dps: 660.54881
-  tps: 493.32401
-  hps: 46.12278
+  dps: 657.96823
+  tps: 491.62437
+  hps: 46.49556
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-DreamwalkerRaiment"
  value: {
-  dps: 642.25943
-  tps: 479.39071
-  hps: 45.02139
+  dps: 644.81548
+  tps: 481.29446
+  hps: 45.49583
  }
 }
 dps_results: {
@@ -505,233 +513,233 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-EbonHand-19170"
  value: {
-  dps: 823.74489
-  tps: 609.19687
-  hps: 45.85167
+  dps: 821.11652
+  tps: 607.47508
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EidolonTalisman-18340"
  value: {
-  dps: 856.87344
-  tps: 632.74574
-  hps: 45.88556
+  dps: 855.94416
+  tps: 632.21683
+  hps: 46.32611
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-ElectrifiedDagger-19100"
  value: {
-  dps: 810.62637
-  tps: 599.90213
-  hps: 45.88556
+  dps: 809.03963
+  tps: 598.91462
+  hps: 46.32611
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Enchant2HWeapon-GrandArcanist-7941"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Enchant:FieryBlaze-36"
  value: {
-  dps: 863.99799
-  tps: 637.83588
-  hps: 45.95333
+  dps: 860.16483
+  tps: 635.2645
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantBoots-MinorSpeed-911"
  value: {
-  dps: 877.84511
-  tps: 647.66734
-  hps: 45.95333
+  dps: 873.98822
+  tps: 645.07911
+  hps: 46.34306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantBoots-Speed-8737"
  value: {
-  dps: 877.84511
-  tps: 647.66734
-  hps: 45.95333
+  dps: 873.98822
+  tps: 645.07911
+  hps: 46.34306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantChest-Absorption-8220"
  value: {
-  dps: 876.59534
-  tps: 646.7931
-  hps: 45.95333
+  dps: 872.71551
+  tps: 644.18583
+  hps: 46.34306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantChest-LesserAbsorption-63"
  value: {
-  dps: 876.59534
-  tps: 646.7931
-  hps: 45.95333
+  dps: 872.71551
+  tps: 644.18583
+  hps: 46.34306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantChest-MinorAbsorption-44"
  value: {
-  dps: 876.59534
-  tps: 646.7931
-  hps: 45.95333
+  dps: 872.71551
+  tps: 644.18583
+  hps: 46.34306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantChest-Retricutioner-7223"
  value: {
-  dps: 876.59534
-  tps: 646.7931
-  hps: 45.95333
+  dps: 872.71551
+  tps: 644.18583
+  hps: 46.34306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantCloak-Subtlety-2621"
  value: {
-  dps: 878.78078
-  tps: 635.85297
-  hps: 45.95333
+  dps: 875.22574
+  tps: 633.52954
+  hps: 46.34306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantGloves-Threat-2613"
  value: {
-  dps: 874.53616
-  tps: 657.7282
-  hps: 45.93639
+  dps: 871.06461
+  tps: 655.37802
+  hps: 46.34306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-Crusader-1900"
  value: {
-  dps: 874.19634
-  tps: 645.07671
-  hps: 45.95333
+  dps: 870.59315
+  tps: 642.66861
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-Demonslaying-912"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-Dismantle-7210"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-FieryWeapon-803"
  value: {
-  dps: 866.79315
-  tps: 639.82044
-  hps: 45.95333
+  dps: 863.08933
+  tps: 637.34089
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-GrandSorcerer-7942"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-IcyChill-1894"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-Insight-8216"
  value: {
-  dps: 862.13465
-  tps: 636.43616
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.90875
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-LesserBeastslayer-853"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-LesserElementalSlayer-854"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
-  dps: 864.41853
-  tps: 638.13446
-  hps: 48.23721
+  dps: 860.69454
+  tps: 635.64059
+  hps: 48.70438
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-MinorBeastslayer-249"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-Recovery-8721"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 66.48696
+  dps: 858.35016
+  tps: 633.97608
+  hps: 67.22481
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnchantWeapon-Revelation-8217"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnergeticRod-18321"
  value: {
-  dps: 764.41024
-  tps: 567.06926
-  hps: 45.85167
+  dps: 761.48646
+  tps: 565.13773
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-EnragedIdol-272428"
  value: {
-  dps: 864.21966
-  tps: 638.03802
-  hps: 45.80083
+  dps: 866.72449
+  tps: 639.9597
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Eskhandar'sRightClaw-18203"
  value: {
-  dps: 825.49701
-  tps: 610.66414
-  hps: 46.30917
+  dps: 828.71276
+  tps: 613.20326
+  hps: 46.80056
  }
 }
 dps_results: {
@@ -793,33 +801,33 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-FangoftheCrystalSpider-13218"
  value: {
-  dps: 796.73796
-  tps: 590.02194
-  hps: 45.85167
+  dps: 793.9582
+  tps: 588.19267
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-FarrakiKris-274647"
  value: {
-  dps: 753.26582
-  tps: 559.15672
-  hps: 45.85167
+  dps: 750.29258
+  tps: 557.19008
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Felstriker-12590"
  value: {
-  dps: 818.22893
-  tps: 605.29459
-  hps: 45.9025
+  dps: 812.9393
+  tps: 601.68604
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-FeralheartRaiment"
  value: {
-  dps: 784.31121
-  tps: 581.26019
-  hps: 45.91944
+  dps: 783.69053
+  tps: 580.86666
+  hps: 46.19056
  }
 }
 dps_results: {
@@ -841,49 +849,49 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-FieldMarshal'sRefuge"
  value: {
-  dps: 698.90096
-  tps: 520.43733
-  hps: 45.76694
+  dps: 695.3473
+  tps: 518.16131
+  hps: 46.12278
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-FieldMarshal'sSanctuary"
  value: {
-  dps: 796.41026
-  tps: 589.83067
-  hps: 45.78389
+  dps: 792.9783
+  tps: 587.52908
+  hps: 46.055
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-FieldMarshal'sWildhide"
  value: {
-  dps: 711.75001
-  tps: 529.69287
-  hps: 45.80083
+  dps: 706.30848
+  tps: 526.00726
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-FistofStone-17943"
  value: {
-  dps: 785.59354
-  tps: 583.14267
-  hps: 45.85167
+  dps: 782.76433
+  tps: 581.26597
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-FistoftheDamned-10804"
  value: {
-  dps: 790.23765
-  tps: 585.40672
-  hps: 49.39024
+  dps: 787.48808
+  tps: 583.59888
+  hps: 49.90609
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-FlameSearedSignet-282080"
  value: {
-  dps: 865.23775
-  tps: 638.4434
-  hps: 45.5975
+  dps: 868.08244
+  tps: 640.69396
+  hps: 45.88556
  }
 }
 dps_results: {
@@ -897,9 +905,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ForceofMagma-11803"
  value: {
-  dps: 850.9066
-  tps: 628.48168
-  hps: 45.85167
+  dps: 848.38601
+  tps: 626.83641
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -913,17 +921,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-FreezingBand-942"
  value: {
-  dps: 865.23775
-  tps: 638.4434
-  hps: 45.5975
+  dps: 868.08244
+  tps: 640.69396
+  hps: 45.88556
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-FrightskullShaft-14531"
  value: {
-  dps: 844.28587
-  tps: 623.78096
-  hps: 45.85167
+  dps: 841.71116
+  tps: 622.09726
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -937,41 +945,41 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Gahz'rillaFang-9467"
  value: {
-  dps: 781.63216
-  tps: 579.29682
-  hps: 45.85167
+  dps: 778.85709
+  tps: 577.47088
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Galgann'sFirehammer-9419"
  value: {
-  dps: 753.26582
-  tps: 559.15672
-  hps: 45.85167
+  dps: 750.29258
+  tps: 557.19008
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GauntletsoftheSea-8346"
  value: {
-  dps: 854.57604
-  tps: 631.12956
-  hps: 45.9025
+  dps: 852.88238
+  tps: 630.08634
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GenesisRaiment"
  value: {
-  dps: 826.55818
-  tps: 611.04881
-  hps: 45.80083
+  dps: 826.96203
+  tps: 611.47611
+  hps: 46.02111
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GlacialBlade-19099"
  value: {
-  dps: 810.98181
-  tps: 600.15449
-  hps: 45.88556
+  dps: 809.43288
+  tps: 599.19383
+  hps: 46.32611
  }
 }
 dps_results: {
@@ -985,9 +993,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-GlovesofHolyMight-867"
  value: {
-  dps: 865.90983
-  tps: 639.1091
-  hps: 45.78389
+  dps: 860.76445
+  tps: 635.68026
+  hps: 46.12278
  }
 }
 dps_results: {
@@ -1009,17 +1017,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-GnomishHarmPreventionBelt-10721"
  value: {
-  dps: 854.31019
-  tps: 630.92583
-  hps: 45.88556
+  dps: 853.36806
+  tps: 630.3878
+  hps: 46.32611
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GoblinConstructionHelmet-10543"
  value: {
-  dps: 836.27137
-  tps: 618.03254
-  hps: 45.76694
+  dps: 837.68459
+  tps: 619.16144
+  hps: 46.02111
  }
 }
 dps_results: {
@@ -1033,81 +1041,81 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperEclipse"
  value: {
-  dps: 703.57187
-  tps: 524.19017
+  dps: 698.77883
+  tps: 520.78711
   hps: 46.61417
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperFerocity"
  value: {
-  dps: 846.33275
-  tps: 626.572
-  hps: 46.46167
+  dps: 841.32366
+  tps: 623.17925
+  hps: 46.93611
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperRage"
  value: {
-  dps: 802.12402
-  tps: 594.57847
-  hps: 47.29194
+  dps: 794.11656
+  tps: 589.0734
+  hps: 47.74944
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GrovekeeperRaiment"
  value: {
-  dps: 707.88179
-  tps: 526.65623
-  hps: 45.76694
+  dps: 702.70935
+  tps: 523.23962
+  hps: 46.07194
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GryphonRider'sStormhammer-9651"
  value: {
-  dps: 780.89769
-  tps: 578.77535
-  hps: 45.85167
+  dps: 777.97065
+  tps: 576.84151
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-GutRipper-2164"
  value: {
-  dps: 789.99772
-  tps: 585.33294
-  hps: 45.91944
+  dps: 785.06422
+  tps: 581.8881
+  hps: 46.2075
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Gutwrencher-5616"
  value: {
-  dps: 784.59171
-  tps: 581.54806
-  hps: 46.03806
+  dps: 785.57264
+  tps: 582.37089
+  hps: 46.41083
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-HammerofExpertise-8708"
  value: {
-  dps: 794.71442
-  tps: 588.57137
-  hps: 45.86861
+  dps: 792.2483
+  tps: 586.96125
+  hps: 46.24139
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-HammeroftheNorthernWind-810"
  value: {
-  dps: 798.2104
-  tps: 591.06737
-  hps: 45.85167
+  dps: 795.54461
+  tps: 589.31902
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-HandofEdwardtheOdd-2243"
  value: {
-  dps: 774.44912
-  tps: 574.17642
-  hps: 45.85167
+  dps: 771.57045
+  tps: 572.28115
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -1129,9 +1137,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Headmaster'sCharge-13937"
  value: {
-  dps: 823.51574
-  tps: 609.37168
-  hps: 45.85167
+  dps: 820.85675
+  tps: 607.62386
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -1153,9 +1161,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-HelmofFire-8348"
  value: {
-  dps: 851.51747
-  tps: 628.87364
-  hps: 45.75
+  dps: 852.5641
+  tps: 629.7041
+  hps: 46.02111
  }
 }
 dps_results: {
@@ -1177,97 +1185,97 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-HookfangShanker-11635"
  value: {
-  dps: 789.92822
-  tps: 585.18703
-  hps: 45.85167
+  dps: 787.18283
+  tps: 583.38216
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-HowlingHide-284262"
  value: {
-  dps: 868.08802
-  tps: 640.73946
-  hps: 45.9025
+  dps: 866.47369
+  tps: 639.73617
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-HowlingIdol-272427"
  value: {
-  dps: 882.29331
-  tps: 651.45165
-  hps: 45.88556
+  dps: 877.90442
+  tps: 648.51591
+  hps: 46.30917
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-IdolofBrutality-23198"
  value: {
-  dps: 864.21966
-  tps: 638.03802
-  hps: 45.80083
+  dps: 866.72449
+  tps: 639.9597
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-IdolofFerocity-22397"
  value: {
-  dps: 872.66527
-  tps: 643.97241
-  hps: 45.71611
+  dps: 871.73265
+  tps: 643.46126
+  hps: 46.10583
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-IdolofHealth-22399"
  value: {
-  dps: 864.21966
-  tps: 638.03802
-  hps: 45.80083
+  dps: 866.72449
+  tps: 639.9597
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-IdolofLongevity-23004"
  value: {
-  dps: 864.21966
-  tps: 638.03802
-  hps: 45.80083
+  dps: 866.72449
+  tps: 639.9597
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-IdolofPrimalAttraction-278969"
  value: {
-  dps: 887.68358
-  tps: 654.63356
-  hps: 45.73306
+  dps: 886.83675
+  tps: 654.16066
+  hps: 45.97028
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-IdolofSwiftness-279250"
  value: {
-  dps: 864.21966
-  tps: 638.03802
-  hps: 45.80083
+  dps: 866.72449
+  tps: 639.9597
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-IdoloftheMoon-23197"
  value: {
-  dps: 864.21966
-  tps: 638.03802
-  hps: 45.80083
+  dps: 866.72449
+  tps: 639.9597
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-IdoloftheUrsineTwins-279251"
  value: {
-  dps: 864.21966
-  tps: 638.03802
-  hps: 45.80083
+  dps: 866.72449
+  tps: 639.9597
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-IdoloftheWildCourt-278460"
  value: {
-  dps: 864.21966
-  tps: 638.03802
-  hps: 45.80083
+  dps: 866.72449
+  tps: 639.9597
+  hps: 46.08889
  }
 }
 dps_results: {
@@ -1281,33 +1289,33 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-IronShieldSpike-43"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-IronfeatherArmor"
  value: {
-  dps: 810.88256
-  tps: 599.9171
-  hps: 45.76694
+  dps: 809.43724
+  tps: 599.04969
+  hps: 46.055
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Ironfoe-11684"
  value: {
-  dps: 822.82288
-  tps: 609.73972
-  hps: 48.51194
+  dps: 822.07412
+  tps: 609.37642
+  hps: 48.78306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Jom-jom'sGabbar-274952"
  value: {
-  dps: 766.63898
-  tps: 568.67362
-  hps: 45.83472
+  dps: 764.33587
+  tps: 567.32318
+  hps: 46.37694
  }
 }
 dps_results: {
@@ -1321,25 +1329,25 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Julie'sDagger-6660"
  value: {
-  dps: 788.93241
-  tps: 584.48
-  hps: 46.88444
+  dps: 786.11774
+  tps: 582.62594
+  hps: 47.34125
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-KerisofZul'Serak-12582"
  value: {
-  dps: 797.07419
-  tps: 590.26066
-  hps: 45.85167
+  dps: 794.28761
+  tps: 588.42655
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-KindlingStave-11750"
  value: {
-  dps: 810.52142
-  tps: 599.85078
-  hps: 45.9025
+  dps: 808.22705
+  tps: 598.38106
+  hps: 46.36
  }
 }
 dps_results: {
@@ -1361,41 +1369,41 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-LegwrapsofGatheringFlame-278970"
  value: {
-  dps: 853.83907
-  tps: 630.62305
-  hps: 45.95333
+  dps: 849.62539
+  tps: 627.78705
+  hps: 46.34306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-LieutenantCommander'sRefuge"
  value: {
-  dps: 698.90096
-  tps: 520.46929
-  hps: 45.76694
+  dps: 695.3473
+  tps: 518.18825
+  hps: 46.12278
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-LieutenantCommander'sSanctuary"
  value: {
-  dps: 769.20545
-  tps: 570.48623
-  hps: 45.80083
+  dps: 763.89487
+  tps: 566.89359
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-LieutenantCommander'sWildhide"
  value: {
-  dps: 707.88179
-  tps: 526.90854
-  hps: 45.76694
+  dps: 702.70935
+  tps: 523.47017
+  hps: 46.07194
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-LifeforceDirk-10750"
  value: {
-  dps: 786.69907
-  tps: 582.89433
-  hps: 46.76167
+  dps: 783.87422
+  tps: 581.03304
+  hps: 47.20222
  }
 }
 dps_results: {
@@ -1409,9 +1417,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-LightcrestHammer-276419"
  value: {
-  dps: 800.87476
-  tps: 592.95907
-  hps: 45.85167
+  dps: 798.1907
+  tps: 591.19774
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -1441,9 +1449,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Magister'sRegalia"
  value: {
-  dps: 660.06695
-  tps: 493.0128
-  hps: 46.10583
+  dps: 657.94334
+  tps: 491.53503
+  hps: 46.27528
  }
 }
 dps_results: {
@@ -1457,9 +1465,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Malown'sSlam-13393"
  value: {
-  dps: 856.64582
-  tps: 632.55652
-  hps: 45.85167
+  dps: 854.33468
+  tps: 631.05997
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -1489,9 +1497,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-MarkoftheDragonLord-13143"
  value: {
-  dps: 865.23775
-  tps: 638.4434
-  hps: 45.5975
+  dps: 868.08244
+  tps: 640.69396
+  hps: 45.88556
  }
 }
 dps_results: {
@@ -1505,17 +1513,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-MasterworkStormhammer-12794"
  value: {
-  dps: 802.43893
-  tps: 594.06963
-  hps: 45.85167
+  dps: 799.60929
+  tps: 592.20494
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Matron'sCall-278551"
  value: {
-  dps: 783.3602
-  tps: 580.50132
-  hps: 45.85167
+  dps: 780.5208
+  tps: 578.63444
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -1529,9 +1537,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-MithrilShieldSpike-463"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
@@ -1545,33 +1553,33 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-MoonmistMask-278929"
  value: {
-  dps: 836.27137
-  tps: 606.11575
-  hps: 45.76694
+  dps: 837.68459
+  tps: 607.23768
+  hps: 46.02111
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-MoonshadowStave-22458"
  value: {
-  dps: 808.27315
-  tps: 598.17149
-  hps: 45.9025
+  dps: 805.9599
+  tps: 596.71582
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Naglering-11669"
  value: {
-  dps: 865.23775
-  tps: 638.4434
-  hps: 45.5975
+  dps: 868.08244
+  tps: 640.69396
+  hps: 45.88556
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-NecropileRaiment"
  value: {
-  dps: 740.27288
-  tps: 549.98064
-  hps: 46.00417
+  dps: 736.93609
+  tps: 547.80471
+  hps: 46.41083
  }
 }
 dps_results: {
@@ -1593,9 +1601,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-PrincessTheradras'Scepter-17766"
  value: {
-  dps: 842.58494
-  tps: 622.6523
-  hps: 46.07194
+  dps: 843.44612
+  tps: 623.42916
+  hps: 46.32611
  }
 }
 dps_results: {
@@ -1617,25 +1625,25 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-PristineEnchantedSouthSeasKelp-19613"
  value: {
-  dps: 860.462
-  tps: 635.27545
-  hps: 45.88556
+  dps: 859.55069
+  tps: 634.76251
+  hps: 46.32611
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Pyromancer'sBaton-286650"
  value: {
-  dps: 770.42119
-  tps: 571.33704
-  hps: 45.85167
+  dps: 767.56742
+  tps: 569.45521
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Ragehammer-10626"
  value: {
-  dps: 841.18166
-  tps: 621.94824
-  hps: 46.74972
+  dps: 837.48019
+  tps: 619.4689
+  hps: 47.15639
  }
 }
 dps_results: {
@@ -1649,17 +1657,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-RegaliaofUndeadCleansing"
  value: {
-  dps: 849.69633
-  tps: 627.64999
-  hps: 45.88556
+  dps: 848.73109
+  tps: 627.09555
+  hps: 46.32611
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-RiderofthePlaguelands"
  value: {
-  dps: 799.41762
-  tps: 591.89679
-  hps: 45.81778
+  dps: 795.4646
+  tps: 589.15121
+  hps: 45.93639
  }
 }
 dps_results: {
@@ -1673,41 +1681,41 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-RingofRootandStar-278506"
  value: {
-  dps: 874.02456
-  tps: 645.00261
-  hps: 46.03806
+  dps: 873.74707
+  tps: 644.9046
+  hps: 46.39389
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-RingofSaviors-1447"
  value: {
-  dps: 865.23775
-  tps: 638.4434
-  hps: 45.5975
+  dps: 868.08244
+  tps: 640.69396
+  hps: 45.88556
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-RobeofVeiledStars-278299"
  value: {
-  dps: 833.86062
-  tps: 592.70856
-  hps: 45.85167
+  dps: 832.08433
+  tps: 591.63415
+  hps: 46.27528
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-RobesofInsight-940"
  value: {
-  dps: 833.86062
-  tps: 616.3902
-  hps: 45.85167
+  dps: 832.08433
+  tps: 615.26535
+  hps: 46.27528
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-RockonStick-279852"
  value: {
-  dps: 785.30504
-  tps: 581.98076
-  hps: 46.07194
+  dps: 784.13305
+  tps: 581.30668
+  hps: 46.34306
  }
 }
 dps_results: {
@@ -1721,9 +1729,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Satyr'sLash-17752"
  value: {
-  dps: 787.5757
-  tps: 583.52532
-  hps: 45.88556
+  dps: 785.61667
+  tps: 582.28432
+  hps: 46.32611
  }
 }
 dps_results: {
@@ -1745,17 +1753,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-SearingNeedle-12531"
  value: {
-  dps: 786.39058
-  tps: 582.6753
-  hps: 45.85167
+  dps: 783.63588
+  tps: 580.86382
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Secare'alas,EdgeofShatteringSkies-278461"
  value: {
-  dps: 830.97
-  tps: 614.56206
-  hps: 46.46167
+  dps: 827.93094
+  tps: 612.56344
+  hps: 46.80056
  }
 }
 dps_results: {
@@ -1777,9 +1785,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-SeepingWillow-12969"
  value: {
-  dps: 856.78874
-  tps: 632.65799
-  hps: 45.85167
+  dps: 854.47027
+  tps: 631.15624
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -1793,17 +1801,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Shadowblade-2163"
  value: {
-  dps: 804.76974
-  tps: 595.93608
-  hps: 46.44472
+  dps: 801.37713
+  tps: 593.66159
+  hps: 46.73278
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-ShadowcraftArmor"
  value: {
-  dps: 795.79105
-  tps: 589.63334
-  hps: 46.63111
+  dps: 791.39738
+  tps: 586.65533
+  hps: 46.88528
  }
 }
 dps_results: {
@@ -1825,17 +1833,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ShimmeringPlatinumWarhammer-15418"
  value: {
-  dps: 858.60916
-  tps: 633.95049
-  hps: 45.85167
+  dps: 856.74097
+  tps: 632.76843
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-SkywardenPendant-278298"
  value: {
-  dps: 875.79991
-  tps: 646.41384
-  hps: 46.42778
+  dps: 875.42173
+  tps: 646.26056
+  hps: 46.76667
  }
 }
 dps_results: {
@@ -1865,97 +1873,97 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-SoulripStaff-278229"
  value: {
-  dps: 855.2524
-  tps: 631.62651
-  hps: 45.95333
+  dps: 851.46876
+  tps: 629.09029
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Spider'sKiss"
  value: {
-  dps: 796.73796
-  tps: 590.02194
-  hps: 45.85167
+  dps: 793.9582
+  tps: 588.19267
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-SpireofHakkar-10844"
  value: {
-  dps: 804.56578
-  tps: 595.54748
-  hps: 45.85167
+  dps: 801.82241
+  tps: 593.75205
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-SpireoftheStoneshaper-12532"
  value: {
-  dps: 806.79912
-  tps: 597.16536
-  hps: 45.85167
+  dps: 804.06594
+  tps: 595.36916
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-SpiritofEskhandar"
  value: {
-  dps: 831.01761
-  tps: 614.88068
-  hps: 46.86833
+  dps: 828.44572
+  tps: 613.10249
+  hps: 47.07167
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-StormclothRegalia"
  value: {
-  dps: 698.90096
-  tps: 520.45023
-  hps: 45.76694
+  dps: 695.3473
+  tps: 518.17171
+  hps: 46.12278
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-StormshroudArmor"
  value: {
-  dps: 827.20496
-  tps: 612.09791
-  hps: 46.8175
+  dps: 826.02667
+  tps: 611.35275
+  hps: 47.08861
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Sulfuras,HandofRagnaros-17182"
  value: {
-  dps: 918.58259
-  tps: 676.53163
-  hps: 45.85167
+  dps: 916.31666
+  tps: 675.06717
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-SulfuronHammer-17193"
  value: {
-  dps: 869.97851
-  tps: 642.02274
-  hps: 45.85167
+  dps: 867.47332
+  tps: 640.3884
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-SwarmingIdol-272430"
  value: {
-  dps: 864.21966
-  tps: 638.03802
-  hps: 45.80083
+  dps: 866.72449
+  tps: 639.9597
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-SwineFists-10760"
  value: {
-  dps: 860.45768
-  tps: 635.30552
-  hps: 45.9025
+  dps: 858.59106
+  tps: 634.1395
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-SymbolsofUnendingLife"
  value: {
-  dps: 827.76564
-  tps: 611.78064
-  hps: 45.58056
+  dps: 832.89325
+  tps: 615.72498
+  hps: 46.055
  }
 }
 dps_results: {
@@ -2001,17 +2009,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-TalonsofWrath-249441"
  value: {
-  dps: 864.21966
-  tps: 638.03802
-  hps: 45.80083
+  dps: 866.72449
+  tps: 639.9597
+  hps: 46.08889
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-TaranIcebreaker-2915"
  value: {
-  dps: 845.27769
-  tps: 624.48515
-  hps: 45.85167
+  dps: 842.66689
+  tps: 622.77584
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -2033,73 +2041,73 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-TheChief'sEnforcer-9477"
  value: {
-  dps: 826.6863
-  tps: 611.275
-  hps: 45.91944
+  dps: 821.43009
+  tps: 607.71401
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-TheCruelHandofTimmy-13401"
  value: {
-  dps: 798.23293
-  tps: 591.08337
-  hps: 49.57998
+  dps: 795.54299
+  tps: 589.31786
+  hps: 50.12053
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-TheDefiler'sIntent"
  value: {
-  dps: 816.19656
-  tps: 603.83386
-  hps: 45.76694
+  dps: 817.37938
+  tps: 604.78743
+  hps: 46.02111
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-TheDefiler'sPurpose"
  value: {
-  dps: 865.50836
-  tps: 638.8836
-  hps: 45.75
+  dps: 865.98931
+  tps: 639.36569
+  hps: 46.03806
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-TheDefiler'sWill"
  value: {
-  dps: 840.13289
-  tps: 620.87248
-  hps: 45.80083
+  dps: 841.68437
+  tps: 622.08584
+  hps: 46.02111
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-TheHandofAntu'sul-9639"
  value: {
-  dps: 782.8985
-  tps: 580.19593
-  hps: 45.85167
+  dps: 780.07715
+  tps: 578.33712
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-TheHighlander'sIntent"
  value: {
-  dps: 816.19656
-  tps: 603.83386
-  hps: 45.76694
+  dps: 817.37938
+  tps: 604.78743
+  hps: 46.02111
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-TheHighlander'sPurpose"
  value: {
-  dps: 865.50836
-  tps: 638.8836
-  hps: 45.75
+  dps: 865.98931
+  tps: 639.36569
+  hps: 46.03806
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-TheHighlander'sWill"
  value: {
-  dps: 840.13289
-  tps: 620.87248
-  hps: 45.80083
+  dps: 841.68437
+  tps: 622.08584
+  hps: 46.02111
  }
 }
 dps_results: {
@@ -2113,17 +2121,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-TheLobotomizer-19324"
  value: {
-  dps: 805.51999
-  tps: 596.25718
-  hps: 45.85167
+  dps: 802.80972
+  tps: 594.47724
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-ThePostmaster"
  value: {
-  dps: 732.6123
-  tps: 544.39713
-  hps: 45.78389
+  dps: 727.70468
+  tps: 541.15621
+  hps: 46.12278
  }
 }
 dps_results: {
@@ -2137,9 +2145,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-ThoriumShieldSpike-1704"
  value: {
-  dps: 862.13465
-  tps: 636.51291
-  hps: 45.95333
+  dps: 858.35016
+  tps: 633.97608
+  hps: 46.36
  }
 }
 dps_results: {
@@ -2153,9 +2161,9 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Toofbreaker-286430"
  value: {
-  dps: 779.66019
-  tps: 577.89917
-  hps: 45.9025
+  dps: 777.88323
+  tps: 576.90441
+  hps: 46.29222
  }
 }
 dps_results: {
@@ -2169,17 +2177,17 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-TwilightForgehammer-281665"
  value: {
-  dps: 778.28018
-  tps: 576.91692
-  hps: 45.85167
+  dps: 775.46586
+  tps: 575.06311
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-UndeadSlayer'sArmor"
  value: {
-  dps: 857.38609
-  tps: 633.10973
-  hps: 45.88556
+  dps: 856.45937
+  tps: 632.58264
+  hps: 46.32611
  }
 }
 dps_results: {
@@ -2193,25 +2201,25 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-Vaelorian'sClutches-278264"
  value: {
-  dps: 871.11127
-  tps: 642.8863
-  hps: 45.95333
+  dps: 867.22482
+  tps: 640.27709
+  hps: 46.34306
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Venomspitter-13183"
  value: {
-  dps: 797.42442
-  tps: 590.50933
-  hps: 45.85167
+  dps: 794.70036
+  tps: 588.7196
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-VestmentsoftheDevout"
  value: {
-  dps: 660.07463
-  tps: 492.66689
-  hps: 45.71611
+  dps: 655.40004
+  tps: 489.55468
+  hps: 46.055
  }
 }
 dps_results: {
@@ -2225,41 +2233,41 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-VolcanicArmor"
  value: {
-  dps: 782.77974
-  tps: 580.06695
-  hps: 45.80083
+  dps: 782.47603
+  tps: 579.95973
+  hps: 46.055
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-VolcanicHammer-12792"
  value: {
-  dps: 786.51782
-  tps: 582.76564
-  hps: 45.85167
+  dps: 783.70176
+  tps: 580.91059
+  hps: 46.29222
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Warlord'sRefuge"
  value: {
-  dps: 698.90096
-  tps: 520.43733
-  hps: 45.76694
+  dps: 695.3473
+  tps: 518.16131
+  hps: 46.12278
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Warlord'sSanctuary"
  value: {
-  dps: 796.90007
-  tps: 590.17844
-  hps: 45.78389
+  dps: 793.46997
+  tps: 587.87816
+  hps: 46.055
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-Warlord'sWildhide"
  value: {
-  dps: 711.75001
-  tps: 529.69287
-  hps: 45.80083
+  dps: 706.30848
+  tps: 526.00726
+  hps: 46.08889
  }
 }
 dps_results: {
@@ -2281,25 +2289,25 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-AllItems-WildheartRaiment"
  value: {
-  dps: 687.9075
-  tps: 512.60389
-  hps: 45.81778
+  dps: 682.89329
+  tps: 509.17005
+  hps: 46.27528
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-WolfsheadHelm-8345"
  value: {
-  dps: 854.33588
-  tps: 631.31687
-  hps: 46.12278
+  dps: 855.97638
+  tps: 632.64065
+  hps: 46.41083
  }
 }
 dps_results: {
  key: "TestFeralCat-AllItems-WrathofCenarius-21190"
  value: {
-  dps: 865.23775
-  tps: 638.4434
-  hps: 45.5975
+  dps: 868.08244
+  tps: 640.69396
+  hps: 45.88556
  }
 }
 dps_results: {
@@ -2337,286 +2345,286 @@ dps_results: {
 dps_results: {
  key: "TestFeralCat-Average-Default"
  value: {
-  dps: 883.25758
-  tps: 651.78563
-  hps: 46.65657
+  dps: 881.10307
+  tps: 650.40024
+  hps: 46.99955
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-BleedAssumed-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 886.16463
-  tps: 653.57419
-  hps: 45.95333
+  dps: 882.76537
+  tps: 651.31088
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-BleedAssumed-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 886.16463
-  tps: 653.57419
-  hps: 45.95333
+  dps: 882.76537
+  tps: 651.31088
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-BleedAssumed-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 927.15088
-  tps: 681.03305
-  hps: 47.52917
+  dps: 920.76756
+  tps: 676.91365
+  hps: 48.08833
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-BleedAssumed-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 493.8404
-  tps: 352.52548
+  dps: 493.34248
+  tps: 352.19788
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-BleedAssumed-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 493.8404
-  tps: 352.52548
+  dps: 493.34248
+  tps: 352.19788
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-BleedAssumed-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 531.25852
-  tps: 381.53993
+  dps: 529.41793
+  tps: 380.3109
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 886.21786
-  tps: 653.40007
-  hps: 45.95333
+  dps: 886.05695
+  tps: 653.44315
+  hps: 46.37694
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 886.21786
-  tps: 653.40007
-  hps: 45.95333
+  dps: 886.05695
+  tps: 653.44315
+  hps: 46.37694
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 912.27112
-  tps: 669.80516
-  hps: 47.78333
+  dps: 919.53827
+  tps: 675.00433
+  hps: 48.08833
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 490.29452
-  tps: 350.51622
+  dps: 488.65123
+  tps: 349.2356
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 490.29452
-  tps: 350.51622
+  dps: 488.65123
+  tps: 349.2356
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-PrepullClearcasting-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 526.62741
-  tps: 379.74345
+  dps: 527.27084
+  tps: 379.8753
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-Standard-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 882.57658
-  tps: 651.02668
-  hps: 45.95333
+  dps: 879.00299
+  tps: 648.63959
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-Standard-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 882.57658
-  tps: 651.02668
-  hps: 45.95333
+  dps: 879.00299
+  tps: 648.63959
+  hps: 46.36
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-Standard-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 919.09237
-  tps: 675.3115
-  hps: 47.52917
+  dps: 912.57547
+  tps: 671.09727
+  hps: 48.08833
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-Standard-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 492.2194
-  tps: 351.37457
+  dps: 491.81356
+  tps: 351.11235
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-Standard-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 492.2194
-  tps: 351.37457
+  dps: 491.81356
+  tps: 351.11235
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-DefaultTalents-Standard-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 528.16347
-  tps: 379.34245
+  dps: 525.75855
+  tps: 377.71274
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-BleedAssumed-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 825.15085
-  tps: 610.3568
-  hps: 46.08889
+  dps: 828.72519
+  tps: 613.06654
+  hps: 46.5125
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-BleedAssumed-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 825.15085
-  tps: 610.3568
-  hps: 46.08889
+  dps: 828.72519
+  tps: 613.06654
+  hps: 46.5125
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-BleedAssumed-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 847.80347
-  tps: 624.69047
-  hps: 47.4275
+  dps: 848.33366
+  tps: 625.27798
+  hps: 47.98667
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-BleedAssumed-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 456.63463
-  tps: 326.38419
+  dps: 454.39354
+  tps: 324.79382
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-BleedAssumed-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 456.63463
-  tps: 326.38419
+  dps: 454.39354
+  tps: 324.79382
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-BleedAssumed-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 486.77071
-  tps: 350.76135
+  dps: 482.93509
+  tps: 348.04046
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 827.18821
-  tps: 611.59986
-  hps: 46.36
+  dps: 825.49068
+  tps: 610.54574
+  hps: 46.68194
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 827.18821
-  tps: 611.59986
-  hps: 46.36
+  dps: 825.49068
+  tps: 610.54574
+  hps: 46.68194
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 860.29668
-  tps: 632.44447
-  hps: 48.39333
+  dps: 854.5489
+  tps: 628.60915
+  hps: 48.8
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 455.33905
-  tps: 325.39854
+  dps: 455.25123
+  tps: 325.43578
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 455.33905
-  tps: 325.39854
+  dps: 455.25123
+  tps: 325.43578
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-PrepullClearcasting-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 481.43917
-  tps: 346.57853
+  dps: 478.57227
+  tps: 344.95752
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-Standard-adaptive-FullBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 822.28916
-  tps: 608.325
-  hps: 46.08889
+  dps: 825.89862
+  tps: 611.05968
+  hps: 46.5125
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-Standard-adaptive-FullBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 822.28916
-  tps: 608.325
-  hps: 46.08889
+  dps: 825.89862
+  tps: 611.05968
+  hps: 46.5125
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-Standard-adaptive-FullBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 841.42275
-  tps: 620.16015
-  hps: 47.4275
+  dps: 840.96656
+  tps: 620.04733
+  hps: 47.98667
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-Standard-adaptive-NoBuffs-0.0yards-LongMultiTarget"
  value: {
-  dps: 454.85172
-  tps: 325.11832
+  dps: 452.48974
+  tps: 323.44212
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-Standard-adaptive-NoBuffs-0.0yards-LongSingleTarget"
  value: {
-  dps: 454.85172
-  tps: 325.11832
+  dps: 452.48974
+  tps: 323.44212
  }
 }
 dps_results: {
  key: "TestFeralCat-Settings-NightElf-cat-Hybrid-Standard-adaptive-NoBuffs-0.0yards-ShortSingleTarget"
  value: {
-  dps: 482.89668
-  tps: 348.01079
+  dps: 479.28892
+  tps: 345.45168
  }
 }
 dps_results: {
  key: "TestFeralCat-SwitchInFrontOfTarget-Default"
  value: {
-  dps: 755.86044
-  tps: 558.03489
-  hps: 39.26028
+  dps: 758.20601
+  tps: 559.74876
+  hps: 39.4975
  }
 }

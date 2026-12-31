@@ -2577,9 +2577,6 @@
 								"manaflare_regalia_5": {
 									"type": "string"
 								},
-								"demonheart_raiment_5": {
-									"type": "string"
-								},
 								"rotmenders_raiment_4": {
 									"type": "string"
 								},
@@ -2605,7 +2602,6 @@
 								"the_earthshatterer_8",
 								"teachings_of_the_furbolgs_2",
 								"manaflare_regalia_5",
-								"demonheart_raiment_5",
 								"rotmenders_raiment_4",
 								"violet_sorcerers_vestments_5",
 								"defias_enforcers_garb_5"

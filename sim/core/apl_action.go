@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/wowsims/forever/sim/core/proto"
 )
@@ -51,6 +52,16 @@ func (action *APLAction) resolve(sim *Simulation) *APLAction {
 		}
 	}
 	return action
+}
+
+// Whether the action's casts are ready but go in the cast-end pass, once the running hardcast has landed.
+func (action *APLAction) waitsForCastEnd(sim *Simulation) bool {
+	waits := func(spell *Spell) bool { return spell.IsReady(sim) && spell.waitsForCastEnd(sim) }
+	if buffs, ok := action.impl.(*APLActionCastAllStatBuffCooldowns); ok {
+		equipped := buffs.getEquippedSubActions()
+		return len(equipped) > 0 && !slices.ContainsFunc(equipped, func(buff *APLActionCastSpell) bool { return !waits(buff.spell) })
+	}
+	return action.spell != nil && waits(action.spell)
 }
 
 // Whether a queued spell holds back the action's cast, which is then not ready whatever its condition says.

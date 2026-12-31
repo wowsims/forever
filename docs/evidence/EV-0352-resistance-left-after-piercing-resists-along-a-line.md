@@ -1,7 +1,9 @@
 # EV-0352: Resistance left after Spell Piercing resists 0.75R / 5L of a spell
 
 - Claim: resistance R left after the caster's Spell Piercing resists 0.75R / 5L of a spell's damage on average, L being
-  the caster's level, for mobs' spells on players, players' spells on mobs and Goblin Sapper Charge on its user.
+  the caster's level, for mobs' spells on players, players' spells on mobs and Goblin Sapper Charge on its user. A spell
+  with no defense type that targets its own caster loses no damage to resistance and takes no Spell Piercing bonus, Shadow
+  Word: Death's hit on the priest (1309598) excepted.
 - Sources: Warcraft Logs raid and dungeon reports of Forever, and combat logs of one character from level 21 to 60 whose
   StatLedger sheet states the resistance:
     - §Mobs' spells on players: 755 reports, among them DZhmbgWXykTNqv8Q, k3wqN1bnJTxY9Mfg, bQN7qz42CFapx8hr,
@@ -10,12 +12,14 @@
       ja6Wf4AMmP3gvnNH
     - §Damage players deal themselves: 2,026 reports, among them nmTNjxCRG19f2ApD, JyLznw1RMFx4Pv2g, D2WvrJPgwx7TA4Y8 and
       41A738NjfkBRbdLY
+    - §Damage with no defense type on its own caster: 9,493 reports, among them W8FH13cvLBdx2tVZ, MjmT2FqVvzt4H3aA,
+      9Nzq2dM3BAphFDmr, qzj4dKX1CLwDJBxv and WhrVHL23Aacmqn7K
 - Game build: 1.60.1.71427, 1.60.1.71542 and 1.60.1.71619, by the reports' region and start time. That is 16, 293 and 446
-  reports of §Mobs' spells on players, 49, 93 and 141 of §Curse of the Elements on mobs, and 361, 707 and 958 of §Damage
-  players deal themselves. The combat logs run from 1.60.1.70862 to 1.60.1.71542. The hotfix each player ran is not
-  recorded
+  reports of §Mobs' spells on players, 49, 93 and 141 of §Curse of the Elements on mobs, 361, 707 and 958 of §Damage
+  players deal themselves, and 1,426, 3,201 and 4,866 of §Damage with no defense type on its own caster. The
+  combat logs run from 1.60.1.70862 to 1.60.1.71542. The hotfix each player ran is not recorded
 - Date: 2026-12-16 to 2026-12-30 for the reports, 2026-11-08 to 2026-12-18 for the combat logs
-- Pull request: #1873
+- Pull request: #1873, and #1874 for §Damage with no defense type on its own caster
 
 ## Mobs' spells on players
 
@@ -146,6 +150,43 @@ Resistance Aura or Totem besides where the table says so:
   0.75 is 400.
 - No resistance counted: 2,746 hits on players with no resistance buff in the log lose 10.07%, so the log misses some
   buffs.
-- Demonic Rune (16666) and Dark Rune (27869): none of 43,138 hits loses anything, 40,725 of them on players with Shadow
-  resistance. No defense type is not the cause, since Cloak of Fire has none and takes partial resists (EV-0324). The sim
-  resists them.
+
+## Damage with no defense type on its own caster
+
+Take reports that list a spell with no defense type or with Attributes[0] 0x20000000, or Goblin Sapper Charge, and a
+random sample of them for a spell in many reports. Most were picked for Satchel of Potions, Ez-Thro Dynamite Backfire and
+Curse of Thorns. Count direct hits as in §Damage players deal themselves, on players with resistance to the spell's
+school. The expected column is how many hits the roll of EV-0142 resists in part, around 0.75R / 5L with L at 60 for
+every caster. A report uploaded twice counts twice.
+
+These spells have no defense type and one damage effect that targets their caster:
+
+| Spell                           | School | Average resistance |   Hits | Reports | Partly resisted | Expected |
+| ------------------------------- | ------ | -----------------: | -----: | ------: | --------------: | -------: |
+| Dark Rune 27869                 | Shadow |               57.3 | 91,060 |   6,112 |               0 |   71,304 |
+| Demonic Rune 16666              | Shadow |               55.7 | 72,903 |   5,997 |               0 |   55,748 |
+| Curse of Thorns 16248           | Shadow |               35.7 | 16,878 |     675 |               0 |    9,410 |
+| Curse of Thorns 1304472         | Shadow |                5.8 |  1,157 |     101 |               0 |      126 |
+| Ez-Thro Dynamite Backfire 8332  | Fire   |               30.8 |    710 |     424 |               0 |      364 |
+| Satchel of Potions 1309685      | Fire   |               25.2 |    342 |     227 |               0 |      141 |
+| Ez-Thro Dynamite Backfire 23001 | Fire   |               38.8 |    120 |      65 |               0 |       79 |
+
+These spells differ in one of the two. Gravity Well is a mob's spell, counted on the players it hits:
+
+| Spell                      | School | Defense type | Target                       | Average resistance |   Hits | Partly resisted | Expected |
+| -------------------------- | ------ | ------------ | ---------------------------- | -----------------: | -----: | --------------: | -------: |
+| Goblin Sapper Charge 13241 | Fire   | magic        | its caster                   |               41.0 | 59,285 |          40,518 |   39,826 |
+| Conflagration 16806        | Fire   | none         | an area, its caster included |               37.1 | 42,410 |          32,386 |   24,694 |
+| Gravity Well 1294928       | Shadow | none         | the mob's enemy              |               62.8 |  7,825 |           6,854 |    6,184 |
+
+- Cause: it takes both, no defense type and the caster as the effect's target. Conflagration's row counts only the hits
+  on the player it comes from. Cloak of Fire's hits on enemies resist too (EV-0324).
+- Conflagration: 31% more hits resist than expected. The cause is not found.
+- Attributes[0] 0x20000000: not the cause. Both runes set it, the other five spells of the first table do not. Gravity
+  Well sets it and resists, as do Rootbound Agony 1270260 (3,197,091 of 4,286,649 hits) and Rime Slam 1302623 (20,711 of
+  26,712), which have the magic defense type.
+- Spell Piercing: 328 hits of the two runes on players with 6 or more piercing beyond their Shadow resistance, in 1,500
+  of the reports, take no bonus. The rate of EV-0142 expects 70.
+- Shadow Word: Death 1309598: an exception, left out. It has no defense type and targets its caster, but the logs name
+  no source for its hit on the priest. That hit loses 30% on average with no resistance counted (12,325 hits), 59% at
+  85 (61,429 hits) and 64% at 128 (14,456 hits), more than the line at every resistance. The cause is not found.
