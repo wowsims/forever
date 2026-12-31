@@ -83,11 +83,11 @@ func SetBonusUnsupported(row *spelldata.Spell) []string {
 	if row.ClassFlags.Family != 0 && row.Effects[0].ClassFlags.IsZero() {
 		unsupported = append(unsupported, fmt.Sprintf("names class family %d and none of its spells", row.ClassFlags.Family))
 	}
-	return append(unsupported, firedUnsupported(row)...)
+	return append(unsupported, attachFiredUnsupported(row)...)
 }
 
 // Why attachFired cannot build the spell a proc fires, or nil where it can.
-func firedUnsupported(row *spelldata.Spell) []string {
+func attachFiredUnsupported(row *spelldata.Spell) []string {
 	fired := row.FiredSpell()
 	switch shapeOfFired(row) {
 	case firedDamage:
@@ -152,7 +152,7 @@ func attachFired(character *core.Character, trigger *core.ProcTrigger, row *spel
 			auras.activate(sim, procDamageTarget(character, callback, spell, result))
 		}
 	default:
-		panic(fmt.Sprintf("%d fires %d, which no proc builds", row.ID, fired.ID))
+		panic(fmt.Sprintf("%d fires %d, which attachFired does not build", row.ID, fired.ID))
 	}
 	return trigger.Handler != nil
 }

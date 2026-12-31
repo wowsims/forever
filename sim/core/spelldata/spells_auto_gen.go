@@ -38433,10 +38433,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1337728, SpellID: 1308917, Type: dbcenums.E_DISPEL_MECHANIC, BasePoints: 1, BaseLevel: 60, PvpMult: 1, Misc: 3, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{21, 0}},
 		}},
-	{ID: 1308935, Name: "Striking", School: 1, Attr: [17]uint32{0: 0x80}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: -1, MaxRange: 5, ProcChance: 20, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 5000, ProcHint: core.ProcHintDamage,
+	{ID: 1308935, Name: "Striking", School: 1, Attr: [17]uint32{0: 0x80}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: -1, MaxRange: 5, ProcChance: 20, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 5000,
 		Effects: []Effect{
 			{ID: 1337753, SpellID: 1308935, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, BaseLevel: 60, PvpMult: 1, TriggerID: 1308937, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: Hint 256 -- Imbue Striking: "at targets you damage with a spell", which a debuff with no damage does not
+		}},
 	{ID: 1308937, Name: "Arcane Missile", School: 64, Speed: 20, Attr: [17]uint32{0: 0x10000, 2: 0x400000, 3: 0x10000, 4: 0x800000, 15: 0x2000}, SpellLevel: 8, BaseLevel: 8, MaxLevel: 12, MaxRange: 30, DefenseType: 1, PreventionType: 1, ClassFlags: core.ClassFlags{Family: 3, Mask: [4]uint32{0: 2097152}}, Labels: []int16{17},
 		Effects: []Effect{
 			{ID: 1337755, SpellID: 1308937, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 24, PPL: 0.30000001192092896, BaseLevel: 8, MaxLevel: 12, SPCoef: 0.28600001335144043, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},
@@ -38584,10 +38584,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 1338833, SpellID: 1309761, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_RANGED_HASTE, BasePoints: 20, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
-	{ID: 1309765, Name: "Quickening", School: 1, Attr: [17]uint32{0: 0x80}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: -1, MaxRange: 5, ProcChance: 20, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 30000, ProcHint: core.ProcHintDamage,
+	{ID: 1309765, Name: "Quickening", School: 1, Attr: [17]uint32{0: 0x80}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: -1, MaxRange: 5, ProcChance: 20, ProcFlags: [2]uint32{0: 0x10000}, ICDMs: 30000,
 		Effects: []Effect{
 			{ID: 1338839, SpellID: 1309765, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, BaseLevel: 60, PvpMult: 1, TriggerID: 1309761, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
-		}}, // override: Hint 256 -- Imbue Quickening: "giving your damaging spells a chance"
+		}},
 	{ID: 1309788, Name: "Confuse Beast", School: 64, Attr: [17]uint32{15: 0x2000}, SpellLevel: 16, CastTimeMs: 2500, DurationMs: 20000, MaxRange: 30, CooldownMs: 5000, GCDMs: 1500, StartRecoveryCategory: 133, DispelType: 1, PreventionType: 1, ProcChance: 101, InterruptFlags: 15, MaxTargets: 1, TargetCreatureType: 1, ProcChanceSource: ProcChanceAlways,
 		Effects: []Effect{
 			{ID: 1338880, SpellID: 1309788, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_IGNORE_TARGET_RESIST, BasePoints: -15, PvpMult: 1, Misc: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{6, 0}},

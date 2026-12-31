@@ -123,12 +123,11 @@ func TemporaryEnchantEquipSpellProcs(row *spelldata.Spell) bool {
 
 // Why an enchant's equip spell that procs cannot be built, or nil where it can.
 func EnchantProcUnsupported(row *spelldata.Spell) []string {
-	return append(spelldata.EnchantAuraUnsupported(row), firedUnsupported(row)...)
+	return append(spelldata.EnchantAuraUnsupported(row), attachFiredUnsupported(row)...)
 }
 
-// An equip spell that procs, built from the game files, listening while a weapon carrying the enchant is
-// equipped. A listener on the wearer's own weapon hits hears the hands carrying the enchant alone. One on
-// spell hits (EV-0356) or on the hits the wearer takes hears every one of them.
+// Listens while a weapon carrying the enchant is equipped. The wearer's weapon hits roll only from the hands
+// carrying it. Spell hits (EV-0356) and hits taken all roll.
 func registerTemporaryEnchantProc(character *core.Character, consumable core.Consumable, row *spelldata.Spell, slots []proto.ItemSlot) {
 	config := spelldata.ProcTrigger(character, row, nil)
 	config.Name = consumable.Name
@@ -149,7 +148,10 @@ func registerTemporaryEnchantProc(character *core.Character, consumable core.Con
 			enchanted := character.GetDynamicProcMaskForWeaponTempEnchant(enchantID)
 			extraCondition := config.ExtraCondition
 			config.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) bool {
-				return (spell == nil || !spell.ProcMask.Matches(core.ProcMaskMeleeOrRanged) || spell.ProcMask.Matches(*enchanted)) && (extraCondition == nil || extraCondition(sim, spell, result))
+				if spell != nil && spell.ProcMask.Matches(core.ProcMaskMeleeOrRanged) && !spell.ProcMask.Matches(*enchanted) {
+					return false
+				}
+				return extraCondition == nil || extraCondition(sim, spell, result)
 			}
 		}
 	}
