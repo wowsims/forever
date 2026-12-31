@@ -154,9 +154,10 @@ With no stack up, the medians read 0.1 to 1.0:
 - Date: as in that section
 - Pull request: #1898
 
-Take every result of the two spells from a player's dragonling on a boss. The 45 fights hold each kill once, by that
-section's rule for second uploads. Leave out the other enemies, which took 3 results of each spell and no miss. A miss is a MISS event (`hitType` 0 in a report), and a full resist would be a RESIST
-(14). The intervals are Wilson's at 95%.
+Take every result of the two spells from a player's dragonling on a boss. The 45 fights hold each kill once, by the
+section above's rule for second uploads. Leave out the other enemies, which took 3 results of each spell and no miss. A
+miss is a MISS event (`hitType` 0 in a report), and a full resist would be a RESIST (14). The intervals are Wilson's at
+95%.
 
 | Spell        | Results | Hits | Crits | Misses | Miss chance          |
 | ------------ | ------- | ---- | ----- | ------ | -------------------- |
