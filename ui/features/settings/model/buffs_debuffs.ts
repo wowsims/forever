@@ -142,6 +142,7 @@ export const DEBUFFS_CONFIG = inDisplayOrder(
 		Generated.JudgementOfLight,
 		Generated.JudgementOfWisdom,
 		Generated.CurseOfElements,
+		Generated.ArcaniteDragonlings,
 		Generated.CurseOfWeakness,
 		statOptionGroup(i18n.t('settings_tab.debuffs.major_armor_reduction'), [Generated.SunderArmor, Generated.ExposeArmor]),
 		statOptionGroup(i18n.t('settings_tab.debuffs.minor_armor_reduction'), [

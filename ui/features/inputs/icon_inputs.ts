@@ -240,6 +240,24 @@ export const makeMultistatePartyBuffInput = <SpecType extends Spec>(
 	);
 };
 
+export const makeMultistateDebuffInput = <SpecType extends Spec>(
+	config: Omit<MultiStateInputConfig<Debuffs>, 'faction'>,
+): InputHelpers.TypedIconPickerConfig<Player<SpecType>, number> => {
+	return InputHelpers.makeMultistateIconInput<any, Debuffs, Raid>(
+		{
+			getModObject: (player: Player<SpecType>) => player.getRaid()!,
+			getValue: (raid: Raid) => raid.getDebuffs(),
+			setValue: (raid: Raid, newVal: Debuffs) => raid.setDebuffs(newVal),
+			storeField: 'raid:debuffs',
+		},
+		config.actionId,
+		config.numStates,
+		config.fieldName,
+		config.multiplier,
+		config.label,
+	);
+};
+
 interface RankedInputRank {
 	actionId: ActionId;
 	label: string;

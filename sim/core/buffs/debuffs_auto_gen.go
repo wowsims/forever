@@ -430,6 +430,21 @@ func NewSpellDataPunctureArmorAura(unit *core.Unit, isPlayer bool, talentPoints 
 	return newDebuff(unit, punctureArmorMeta, isPlayer, talentPoints)
 }
 
+// Arcanite Dragonlings
+// Left out: effect 2 A_MOD_DAMAGE_TAKEN(14) misc 4
+var arcaniteDragonlingsSpell = spelldata.MustFind(9658)
+var arcaniteDragonlingsMeta = &Meta{
+	Label: "Arcanite Dragonlings",
+	Spell: arcaniteDragonlingsSpell,
+}
+
+func ArcaniteDragonlingsDuration(talentPoints int32) time.Duration {
+	return arcaniteDragonlingsMeta.Duration(talentPoints)
+}
+func NewSpellDataArcaniteDragonlingsAura(unit *core.Unit, isPlayer bool, talentPoints int32) *core.Aura {
+	return newDebuff(unit, arcaniteDragonlingsMeta, isPlayer, talentPoints)
+}
+
 // The generated debuffs by the spell they read.
 var debuffMetas = map[int32]*Meta{
 	14325:   huntersMarkMeta,
@@ -454,6 +469,7 @@ var debuffMetas = map[int32]*Meta{
 	440667:  vindicationMeta,
 	21992:   thunderfuryMeta,
 	17315:   punctureArmorMeta,
+	9658:    arcaniteDragonlingsMeta,
 }
 
 func applyGeneratedDebuffs(target *core.Unit, debuffs *proto.Debuffs, raid *proto.Raid) {
@@ -522,5 +538,8 @@ func applyGeneratedDebuffs(target *core.Unit, debuffs *proto.Debuffs, raid *prot
 	}
 	if debuffs.PunctureArmor > 0 {
 		drivePunctureArmor(target, debuffs, raid)
+	}
+	if debuffs.ArcaniteDragonlings > 0 {
+		driveArcaniteDragonlings(target, debuffs, raid)
 	}
 }
