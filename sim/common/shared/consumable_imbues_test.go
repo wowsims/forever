@@ -462,6 +462,121 @@ func TestSparkResetsItsCategoryOnHitsTaken(t *testing.T) {
 	}
 }
 
+// Scroll of Imbue Striking's enchant 8708 names 1308935, which fires 1308937's Arcane damage. Scroll of
+// Imbue Quickening's 8712 names 1309765, which fires 1309761's wand speed.
+const (
+	strikingProc   int32 = 1308935
+	quickeningProc int32 = 1309765
+)
+
+// A landed spell hit, and the spell batch window the proc it set off resolves after.
+func dealSpellHit(t *testing.T, sim *core.Simulation, caster *testCaster, mask core.ProcMask, damage float64) {
+	caster.OnSpellHitDealt(sim, &core.Spell{ProcMask: mask, SpellSchool: core.SpellSchoolFire, Unit: &caster.Unit},
+		&core.SpellResult{Target: sim.Encounter.ActiveTargetUnits[0], Outcome: core.OutcomeHit, Damage: damage})
+	stepPast(t, sim, sim.CurrentTime+core.SpellBatchWindow)
+}
+
+// Each spell hit outside the trigger's lockout rolls its chance to cast the damage spell. A hit inside
+// it casts none, and neither does a swing, a wand shot or a debuff landing with no damage.
+func TestStrikingCastsItsDamageOnSpellHits(t *testing.T) {
+	trigger, damage := spelldata.MustFind(strikingProc), firedSpell(strikingProc)
+	sim, mage := newImbuedSim(t, testMage(), 991521, 8708, strikingProc)
+	spell := mage.GetSpell(core.ActionID{SpellID: damage.ID})
+	if spell == nil {
+		t.Fatalf("the imbue registers no %d", damage.ID)
+	}
+	casts := func() int32 { return spell.SpellMetrics[sim.Encounter.ActiveTargetUnits[0].UnitIndex].Casts }
+
+	for range 50 {
+		dealSpellHit(t, sim, mage, core.ProcMaskSpellDamage, 0)
+		for _, mask := range []core.ProcMask{core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeOHAuto, core.ProcMaskRangedAuto} {
+			dealSpellHit(t, sim, mage, mask, 100)
+		}
+	}
+	if got := casts(); got != 0 {
+		t.Fatalf("swings, shots and landings with no damage cast %d %d times, want none", damage.ID, got)
+	}
+
+	var procs int32
+	for range 100 {
+		stepPast(t, sim, sim.CurrentTime+trigger.ICD())
+		dealSpellHit(t, sim, mage, core.ProcMaskSpellDamage, 100)
+		if casts() == procs {
+			continue
+		}
+		procs = casts()
+		for range 20 {
+			dealSpellHit(t, sim, mage, core.ProcMaskSpellDamage, 100)
+		}
+		if got := casts(); got != procs {
+			t.Fatalf("hits inside the %v lockout cast %d %d more times, want none", trigger.ICD(), damage.ID, got-procs)
+		}
+	}
+	if chance := trigger.StatedChance(); !plausibleProcs(procs, 100, chance) {
+		t.Errorf("%d procs over 100 spell hits, want about %v at %v", procs, 100*chance, chance)
+	}
+}
+
+// A spell comes from no weapon hand, so its hits roll while the imbued weapon is worn and stop once the
+// swap set, which carries no imbue, takes its place.
+func TestStrikingFollowsTheImbuedWeapon(t *testing.T) {
+	const imbueID int32 = 991523
+	core.AddToDatabase(&proto.SimDatabase{Consumables: []*proto.Consumable{{Id: imbueID, Name: "Test Striking",
+		Type: proto.ConsumableType_ConsumableTypeWeaponImbue, TemporaryEnchant: &proto.SimEnchant{EffectId: 8708}}}})
+	NewSpellDataTemporaryEnchant(imbueID, SchoolPiercing{}, strikingProc)
+	sim, character := newImbueSwapSim(t, &proto.ConsumesSpec{MhWeaponImbueId: imbueID}, true)
+	mage := sim.Raid.Parties[0].Players[0].(*testCaster)
+	spell := mage.GetSpell(core.ActionID{SpellID: firedSpell(strikingProc).ID})
+	casts := func() int32 {
+		before := spell.SpellMetrics[sim.Encounter.ActiveTargetUnits[0].UnitIndex].Casts
+		stepPast(t, sim, sim.CurrentTime+spelldata.MustFind(strikingProc).ICD())
+		for range 100 {
+			dealSpellHit(t, sim, mage, core.ProcMaskSpellDamage, 100)
+		}
+		return spell.SpellMetrics[sim.Encounter.ActiveTargetUnits[0].UnitIndex].Casts - before
+	}
+
+	if casts() == 0 {
+		t.Error("100 spell hits with the imbued weapon cast nothing")
+	}
+	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Swap1, false)
+	if got := casts(); got != 0 {
+		t.Errorf("spell hits with the swap weapon cast it %d times, want none", got)
+	}
+	character.ItemSwap.SwapItems(sim, proto.APLActionItemSwap_Main, false)
+	if casts() == 0 {
+		t.Error("100 spell hits with the imbued weapon back cast nothing")
+	}
+}
+
+func TestQuickeningSpeedsUpTheWand(t *testing.T) {
+	buff := firedSpell(quickeningProc)
+	sim, mage := newImbuedSim(t, testMage(), 991522, 8712, quickeningProc)
+	aura := mage.GetAuraByID(core.ActionID{SpellID: buff.ID})
+	if aura == nil {
+		t.Fatalf("the imbue registers no %d", buff.ID)
+	}
+	before := mage.PseudoStats.RangedSpeedMultiplier
+
+	for range 100 {
+		if dealSpellHit(t, sim, mage, core.ProcMaskSpellDamage, 100); aura.IsActive() {
+			break
+		}
+	}
+	if got := mage.PseudoStats.RangedSpeedMultiplier; !aura.IsActive() || got <= before {
+		t.Errorf("after 100 spell hits the ranged speed multiplier is %v and the buff's state %v, want over %v while it is up", got, aura.IsActive(), before)
+	}
+}
+
+// Scroll of Imbue Iceknife's 1308914 fires a root, which nothing builds.
+func TestEnchantProcUnsupported(t *testing.T) {
+	for proc, builds := range map[int32]bool{strikingProc: true, quickeningProc: true, manabladeProc: true, sparkProc: true, 1308914: false} {
+		if got := EnchantProcUnsupported(spelldata.MustFind(proc)); (len(got) == 0) != builds {
+			t.Errorf("%d is refused for %v, want it built: %v", proc, got, builds)
+		}
+	}
+}
+
 // A stone shaped like Dense Sharpening Stone 12404 (Effect 54, enchant 1643's 8 weapon damage) and a
 // poison shaped like Instant Poison VI 8928 (Effect 360, enchant 625's combat spell 11337): one hand
 // carries both.

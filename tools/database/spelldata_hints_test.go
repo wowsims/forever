@@ -73,7 +73,7 @@ func TestProcShapeOfNamedSpells(t *testing.T) {
 		{16928, "Armor Shatter", procChanceAlways, 0, "the 101 sentinel; the rate is Annihilator's, on its item effect",
 			0, "the tooltip is the armor reduction, not a trigger"},
 		{1308935, "Striking", procChanceColumn, 0, "no tooltip at all, so the column is all there is",
-			0, "no tooltip to read a hint off"},
+			core.ProcHintDamage, "an override carries the scroll's \"at targets you damage with a spell\""},
 		{23548, "Battlegear of Wrath, the parry grant", procChanceColumn, 0, `the tooltip's "$h%" is the ProcChance column`,
 			core.ProcHintBlocked, `"after a block" names the block, which the decoder gives the listener as its outcome`},
 		{9784, "Iron Shield Spike, an enchant's equip aura", procChanceAlways, 0, "the row ships no tooltip, and the 100 in the column is the game files' no-roll",

@@ -629,6 +629,22 @@ var Spells = []Override{
 		Source:  "EV-0016",
 	},
 
+	// Imbues whose equip spells have no tooltip. The scroll's own says which spells proc them.
+	{
+		SpellID: 1308935,
+		Field:   Hint,
+		Value:   float64(core.ProcHintDamage),
+		Reason:  "Imbue Striking: \"at targets you damage with a spell\", which a debuff with no damage does not",
+		Source:  "tooltip",
+	},
+	{
+		SpellID: 1309765,
+		Field:   Hint,
+		Value:   float64(core.ProcHintDamage),
+		Reason:  "Imbue Quickening: \"giving your damaging spells a chance\"",
+		Source:  "tooltip",
+	},
+
 	// A spell-power coefficient the damage effect does not state.
 	{
 		SpellID: 1240047,
