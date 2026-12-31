@@ -1,10 +1,12 @@
 package retribution
 
 import (
+	"math"
 	"testing"
 	"time"
 
 	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/dbcenums"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/core/spelldata"
 	"github.com/wowsims/forever/sim/paladin"
@@ -385,6 +387,55 @@ func TestUnsealedWrathStoresLightAndWisdom(t *testing.T) {
 	}
 	if restores == 0 || restores == 3*spends {
 		t.Errorf("%d spends of three Seal of Wisdom copies restored mana %d times, want a roll per copy", spends, restores)
+	}
+}
+
+// A copy of Seal of Command used by a swing under Seal of the Crusader procs less by the seal's speed factor.
+func TestEchoOfCommandProcsLessUnderSealOfTheCrusader(t *testing.T) {
+	const encounters, spends = 4, 300 // The spends end before the encounter does.
+	const copies = 3 * encounters * spends
+	hitsUnder := func(seal int32) float64 {
+		sim, pal, swing, _ := unsealedWrathPaladin(t)
+		echoOfCommand := pal.GetAuraByID(core.ActionID{SpellID: 1311703})
+		echoHits := func() int32 {
+			var casts int32
+			for _, spell := range pal.Spellbook {
+				if spell.Matches(paladin.SpellMaskSealOfCommandProc) && spell.ActionID.Tag == 1311703 {
+					casts += spell.SpellMetrics[pal.CurrentTarget.UnitIndex].Casts
+				}
+			}
+			return casts
+		}
+		var hits int32
+		for range encounters {
+			sim.Cleanup()
+			sim.Reset()
+			pal.AutoAttacks.CancelAutoSwing(sim)
+			before := echoHits()
+			for range spends {
+				castSeal(t, sim, pal, paladin.SealOfCommandRankMap.Highest().ID)
+				for range 3 {
+					swing()
+				}
+				if got := echoOfCommand.GetStacks(); got != 3 {
+					t.Fatalf("three swings under Seal of Command left Echo of Command at %d stacks, want 3", got)
+				}
+				castSeal(t, sim, pal, seal)
+				swing()
+			}
+			hits += echoHits() - before
+		}
+		return float64(hits)
+	}
+
+	crusader := paladin.SealOfTheCrusaderRankMap.Highest().ID
+	want := 1 / (1 + spelldata.MustFind(crusader).Effect(dbcenums.A_MOD_ATTACKSPEED, 0).Percent())
+	underFury, underCrusader := hitsUnder(paladin.SealOfFuryRankMap.Highest().ID), hitsUnder(crusader)
+	if underFury == 0 || underFury == copies {
+		t.Fatalf("%d copies used under Seal of Fury hit %v times, want a roll per copy", copies, underFury)
+	}
+	if got := underCrusader / underFury; math.Abs(got-want) > 0.1 {
+		t.Errorf("copies used under Seal of the Crusader hit %.3f times as often as under Seal of Fury, want about %.3f", got, want)
 	}
 }
 

@@ -141,9 +141,10 @@ func (tp targetScaledProc) Proc(sim *Simulation, label string) bool {
 	return sim.Proc(tp.Chance(sim), label)
 }
 
-// PPMManager for static ProcMasks
+// The PPMManager of an aura that listens for hits, such as an equip effect, a set bonus or a talent. A
+// chance-on-hit weapon and a weapon enchant take NewDynamicLegacyProcForWeapon and its siblings.
 func (character *Character) NewLegacyPPMManager(ppm float64, procMask ProcMask) *DynamicProcManager {
-	build := character.weaponProcManagers(ppm)
+	build := character.weaponProcManagers(ppm, character.newAuraProcManager)
 	dpm := build(0, procMask)
 
 	character.RegisterItemSwapCallback(AllWeaponSlots(), func(sim *Simulation, slot proto.ItemSlot) {
@@ -195,7 +196,7 @@ func CastTimePPMChance(ppm float64, castTime time.Duration) float64 {
 func (character *Character) legacyPPMManagerWithSpells(ppm float64, procMask ProcMask, spells DynamicProc) *DynamicProcManager {
 	weaponHits := procMask &^ ProcMaskSpellDamage
 	build := func() DynamicProcManager {
-		dpm := character.newDynamicWeaponProcManager(ppm, 0, weaponHits)
+		dpm := character.newAuraProcManager(ppm, 0, weaponHits)
 		dpm.procMasks = append(dpm.procMasks, procMask&ProcMaskSpellDamage, weaponHits&^ProcMaskRangedAuto)
 		dpm.procChances = append(dpm.procChances, spells, mainHandWeaponSpeedProc{character: character, ppm: ppm})
 		return dpm
@@ -227,29 +228,6 @@ func (character *Character) NewStaticLegacyPPMManager(ppm float64, procMask Proc
 	dpm := character.newDynamicWeaponProcManager(ppm, 0, procMask)
 
 	return &dpm
-}
-
-// A procs-per-minute rate on the main hand's speed as WeaponSpeedMultiplier leaves it: each faster
-// swing of Seal of the Crusader or Juju Flurry has that much less of the chance, so the swings' procs a minute hold, and
-// haste leaves the chance alone. Both are read at each roll, so a weapon swap needs no callback.
-func (character *Character) NewWeaponSpeedPPMManager(ppm float64, procMask ProcMask) *DynamicProcManager {
-	return &DynamicProcManager{
-		procMasks:   []ProcMask{procMask},
-		procChances: []DynamicProc{weaponSpeedProc{unit: &character.Unit, ppm: ppm}},
-	}
-}
-
-type weaponSpeedProc struct {
-	unit *Unit
-	ppm  float64
-}
-
-func (wp weaponSpeedProc) Reset() {}
-func (wp weaponSpeedProc) Chance(_ *Simulation) float64 {
-	return wp.ppm / 60 * wp.unit.AutoAttacks.MH().SwingSpeed / wp.unit.PseudoStats.WeaponSpeedMultiplier
-}
-func (wp weaponSpeedProc) Proc(sim *Simulation, label string) bool {
-	return sim.Proc(wp.Chance(sim), label)
 }
 
 // Dynamic Proc Manager for static ProcMasks and no item swap callback
@@ -289,7 +267,7 @@ func (character *Character) NewDynamicLegacyProcForWeapon(itemID int32, ppm floa
 }
 
 func (character *Character) newDynamicProcManagerWithDynamicProcMask(ppm float64, fixedProcChance float64, procMaskFn func() ProcMask) *DynamicProcManager {
-	build := character.weaponProcManagers(ppm)
+	build := character.weaponProcManagers(ppm, character.newDynamicWeaponProcManager)
 	dpm := build(fixedProcChance, procMaskFn())
 	character.RegisterItemSwapCallback(AllWeaponSlots(), func(sim *Simulation, slot proto.ItemSlot) {
 		dpm = build(fixedProcChance, procMaskFn())
@@ -299,7 +277,7 @@ func (character *Character) newDynamicProcManagerWithDynamicProcMask(ppm float64
 }
 
 func (character *Character) newDynamicProcManagerWithDynamicProcMaskDynamicProcChance(ppm float64, fixedProcChanceFn func(ProcMask) float64, procMaskFn func() ProcMask) *DynamicProcManager {
-	build := character.weaponProcManagers(ppm)
+	build := character.weaponProcManagers(ppm, character.newDynamicWeaponProcManager)
 	procMask := procMaskFn()
 	dpm := build(fixedProcChanceFn(procMask), procMask)
 	character.RegisterItemSwapCallback(AllWeaponSlots(), func(sim *Simulation, slot proto.ItemSlot) {
@@ -320,7 +298,7 @@ type weaponProcInputs struct {
 
 // Builds a rate's weapon managers once for each set of inputs, so a weapon swap back to a set reuses
 // its manager. A manager holds no state, and nothing appends to these managers' shared slices.
-func (character *Character) weaponProcManagers(ppm float64) func(fixedProcChance float64, procMask ProcMask) DynamicProcManager {
+func (character *Character) weaponProcManagers(ppm float64, build func(ppm float64, fixedProcChance float64, procMask ProcMask) DynamicProcManager) func(fixedProcChance float64, procMask ProcMask) DynamicProcManager {
 	built := map[weaponProcInputs]DynamicProcManager{}
 	return func(fixedProcChance float64, procMask ProcMask) DynamicProcManager {
 		aa := &character.AutoAttacks
@@ -330,11 +308,44 @@ func (character *Character) weaponProcManagers(ppm float64) func(fixedProcChance
 		}
 		dpm, ok := built[in]
 		if !ok {
-			dpm = character.newDynamicWeaponProcManager(ppm, fixedProcChance, procMask)
+			dpm = build(ppm, fixedProcChance, procMask)
 			built[in] = dpm
 		}
 		return dpm
 	}
+}
+
+// newDynamicWeaponProcManager's chances, with WeaponSpeedMultiplier's cut on the white swings.
+func (character *Character) newAuraProcManager(ppm float64, fixedProcChance float64, procMask ProcMask) DynamicProcManager {
+	dpm := character.newDynamicWeaponProcManager(ppm, fixedProcChance, procMask)
+
+	cut := DynamicProcManager{}
+	for i, mask := range dpm.procMasks {
+		if whiteSwings := mask & ProcMaskMeleeWhiteHit; whiteSwings != 0 {
+			cut.procMasks = append(cut.procMasks, whiteSwings)
+			cut.procChances = append(cut.procChances, weaponSpeedProc{unit: &character.Unit, full: dpm.procChances[i]})
+		}
+		if others := mask &^ ProcMaskMeleeWhiteHit; others != 0 {
+			cut.procMasks = append(cut.procMasks, others)
+			cut.procChances = append(cut.procChances, dpm.procChances[i])
+		}
+	}
+	return cut
+}
+
+// Each faster swing of Seal of the Crusader or Juju Flurry has that much less of an aura's chance. Specials,
+// weapon procs and weapon enchants keep all of theirs, and haste leaves the chance alone (EV-0062, EV-0144).
+type weaponSpeedProc struct {
+	unit *Unit
+	full DynamicProc
+}
+
+func (wp weaponSpeedProc) Reset() { wp.full.Reset() }
+func (wp weaponSpeedProc) Chance(sim *Simulation) float64 {
+	return wp.full.Chance(sim) / wp.unit.PseudoStats.WeaponSpeedMultiplier
+}
+func (wp weaponSpeedProc) Proc(sim *Simulation, label string) bool {
+	return sim.Proc(wp.Chance(sim), label)
 }
 
 func (character *Character) newDynamicWeaponProcManager(ppm float64, fixedProcChance float64, procMask ProcMask) DynamicProcManager {
