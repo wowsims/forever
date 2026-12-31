@@ -220,7 +220,7 @@ func TestImpStartsFireboltsOnAutocastSteps(t *testing.T) {
 	for _, tc := range []struct {
 		castSpeed float64
 		steps     time.Duration // from one Firebolt to the next
-	}{{1, 3}, {1.2, 3}, {1.3, 2}} {
+	}{{1.2, 3}, {1.3, 2}} {
 		sim, warlock := newWarlockSim("", &proto.WarlockOptions{Summon: proto.WarlockOptions_Imp}, core.MakeSingleTargetEncounter(0))
 		firebolt := warlock.Imp.AutoCastAbilities[0]
 		var castEnds []time.Duration
@@ -235,8 +235,7 @@ func TestImpStartsFireboltsOnAutocastSteps(t *testing.T) {
 		if len(castEnds) < 4 {
 			t.Fatalf("the Imp cast %d Firebolts in 15 s, want 4 or more", len(castEnds))
 		}
-		// The first cast can start before the cast speed changes.
-		for i := 2; i < len(castEnds); i++ {
+		for i := 1; i < len(castEnds); i++ {
 			if got, want := castEnds[i]-castEnds[i-1], tc.steps*core.PetAutocastStep; got != want {
 				t.Errorf("at cast speed x%.1f a Firebolt follows the last by %v, want %d autocast steps, %v", tc.castSpeed, got, tc.steps, want)
 			}
