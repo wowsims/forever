@@ -6,7 +6,7 @@
   §Reports
 - Game build: 1.60.1.71619 by report start. The reports are other players', so the hotfix each player ran is not recorded
 - Date: 2026-12-30 to 2026-12-31
-- Pull request: #PRNUM
+- Pull request: #1887
 
 The game files state ProcChance 20, a 5 s ICD and the harmful-spell bit alone (0x10000) as the proc mask. The proc casts
 Arcane Missile 1308937, a missile of 20 yd/s with a range of 30 yd. The scroll's tooltip reads "causing it to
