@@ -314,8 +314,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       `Die`.
     - The proc side is `docs/spell_data/procs.md`, which also says why a rated trigger hears no death.
     - Only a plan's add dies, at its despawn, with its wave's kill share (0.2 in the Dynamic Adds preset).
-- **Execute phases are per target** (`target_health.go`): an Execute-type check reads `result.Target` or the cast's
-  target, never the encounter's first target.
+- **Execute phases are per target** (`target_health.go`): an Execute-type check reads `result.Target`, the cast's
+  target or the target an extra hit lands on, never the encounter's first target.
     - Each target keeps only the times it reaches 35%, 20% and 25%. 35% and 20% fall at the encounter's execute
       proportions of the fight, and 25% falls two thirds of the way between them (`resetExecutePhases`). A plan's
       health curve for its boss or add sets where each crossing falls instead. `IsBelowExecuteHealth` reads any of the

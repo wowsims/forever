@@ -417,8 +417,6 @@ func (warrior *Warrior) registerSweepingStrikes() {
 		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			baseDamage := spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
 			// Strike outcome in EV-0213.
-			// TODO: Ingame test needed: whether the strike an Execute brings below 20% rolls a crit too; the
-			// logs measure the Whirlwind ones.
 			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialCritOnly)
 		},
 	})
@@ -441,7 +439,8 @@ func (warrior *Warrior) registerSweepingStrikes() {
 			if nextTarget == nil {
 				return
 			}
-			if spellData.Execute.Contains(spell) && result.Target.IsExecutePhase20() {
+			// The second target's health decides which hit an Execute brings (EV-0213).
+			if spellData.Execute.Contains(spell) && !nextTarget.IsExecutePhase20() {
 				warrior.SweepingStrikesNormalizedAttack.Cast(sim, nextTarget)
 			} else {
 				copyDamage = result.Damage / result.ArmorAndResistanceMultiplier * result.Target.LevelBasedDamageMultiplier()

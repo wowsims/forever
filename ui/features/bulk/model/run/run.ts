@@ -11,7 +11,7 @@ import type { Player } from '@sim/player/player';
 import type { Gear } from '@sim/proto/gear';
 import { gearIdentityKey } from '@sim/proto/items';
 import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
-import { SimError } from '@sim/sim';
+import { SimError, withoutUserErrorMark } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
 import type { BulkSlice } from '@sim/state/sim_store';
@@ -654,7 +654,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		if (!run.isCancelling && errorMessage) {
 			toastManager.add({
 				variant: 'error',
-				body: errorMessage,
+				body: withoutUserErrorMark(errorMessage),
 			});
 		}
 	} finally {

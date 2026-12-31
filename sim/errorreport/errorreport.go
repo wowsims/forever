@@ -109,8 +109,8 @@ func OnExit() {
 // The function a recovered panic came from, in the stack trace core.RecoveredError appends.
 var panickedIn = regexp.MustCompile(`(?s)\npanic\(.*?\n(github\.com/wowsims/forever/[^\n]+)\(`)
 
-// Each unknown item is the same crash, and so is each aura past the limit.
-var sameCrash = regexp.MustCompile(`^(No item with id|Over \d+ registered auras)\b.*`)
+// Each unknown item or random suffix is the same crash, and so is each aura past the limit.
+var sameCrash = regexp.MustCompile(`^(No item with id|No random suffix with id|Over \d+ registered auras)\b.*`)
 
 // The crashes this process has reported. A sim runs many times, and each run of a broken setup crashes alike.
 var reportedCrashes sync.Map

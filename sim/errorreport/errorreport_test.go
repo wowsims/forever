@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/getsentry/sentry-go"
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/sim/selfupdate"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -81,14 +82,15 @@ func TestSimErrorReportsEachCrashOnce(t *testing.T) {
 	}
 	for _, message := range []string{
 		"No item with id: 1\nStack Trace:\n0x1", "No item with id: 2\nStack Trace:\n0x2",
+		"No random suffix with id: 212\nStack Trace:\n0x1", "No random suffix with id: 13899\nStack Trace:\n0x2",
 		"Over 200 registered auras when registering Ignite-21! There is", "Over 200 registered auras when registering Shoot-2! There is",
 		"a crash\nStack Trace:\n0x1", "a crash\nStack Trace:\n0x2",
-		"another crash",
+		"another crash", core.UserError + "Iterations can't be 0 or negative!",
 	} {
 		SimError(&proto.ErrorOutcome{Message: message}, nil)
 	}
-	if got := len(transport.Events()); got != 4 {
-		t.Errorf("%d reports, want 4: the unknown items, the auras past the limit, a crash and another crash", got)
+	if got := len(transport.Events()); got != 5 {
+		t.Errorf("%d reports, want 5: the unknown items, the unknown suffixes, the auras past the limit, a crash and another crash", got)
 	}
 }
 
