@@ -1,14 +1,14 @@
 # EV-0356: Imbue Striking's chance, its ICD and which hits roll it
 
-- Claim: Imbue Striking 1308935 rolls about its stated 20%, with its stated 5 s ICD, on each enemy a direct spell hits,
-  each Arcane Missiles missile, each Flamestrike ground tick and the start of an Arcane Missiles or Blizzard channel,
-  and never on a damage over time tick, a Blizzard pulse, a wand shot or a missed cast.
+- Claim: Imbue Striking 1308935 rolls at or a little under its stated 20%, with its stated 5 s ICD, on each enemy a
+  direct spell hits, each Arcane Missiles missile, each Flamestrike ground tick and the start of an Arcane Missiles or
+  Blizzard channel, and never on a damage over time tick, a Blizzard pulse, a wand shot or a missed cast.
 - Sources: Warcraft Logs (forever.warcraftlogs.com), 56 mages in 71 raid reports, listed with their boss fights under
   §Reports
 - Game build: 1.60.1.71619 by report start. The reports are other players', so the hotfix each player ran is not
   recorded
 - Date: 2026-12-30 to 2026-12-31
-- Pull request: #1887
+- Pull request: #1887, #1894
 
 The game files state ProcChance 20, a 5 s ICD and the harmful-spell bit alone (0x10000) as the proc mask. The proc casts
 Arcane Missile 1308937, a missile of 20 yd/s with a range of 30 yd. The scroll's tooltip reads "causing it to
@@ -16,21 +16,25 @@ occasionally unleash an Arcane Missile at targets you damage with a spell".
 
 ## Method
 
-- Take the raid reports of the two days with at most 4 mages and Arcane Missile 1308937 in their ability list. Keep each
-  mage with 25 or more of its damage events.
-- Two members can log one raid, so keep a mage's fight once. Drop one with the same mage and boss that starts within
-  2 minutes of a kept one by the wall clock.
-- Take every rate from boss fights. §Trash fights says what trash is read for.
-- Read a fight between the mage's first and last proc alone. The logs do not show whether the staff carries the imbue.
-- The proc logs no cast, only its missile landing. Count a trigger only 5.05 s or more after the last proc landed. Give
-  it a proc that lands in the 1.7 s after it.
-- Possible trigger: a landed direct hit, an Arcane Missiles missile or a Flamestrike ground tick.
-- Lone cast: a direct hit on one enemy with no other possible trigger within 1.7 s either side. The mage hits that enemy
-  again 2 s or more later.
-- Area cast or ground tick: the hits of one area spell within 30 ms, alone in the same way.
-- Arcane Missiles channel: 3 or more missiles, with no direct hit in the 2.3 s before the first. It starts one missile
-  interval before its first missile. An interval under 0.65 s is Missile Barrage's.
-- Blizzard: read its cast event, alone in the same way. Count a pulse if it is 1.7 s or more from any Blizzard cast.
+- Take the two days' raid reports with at most 4 mages and Arcane Missile 1308937 in their ability list. Keep each mage
+  with 25 or more of its damage events, and only boss fights.
+- Two members can log one raid, so keep a mage's fight once. If a fight has the same mage and boss as a kept one and
+  starts within 2 minutes of it, drop it.
+- The logs do not show whether the staff carries the imbue. So read a fight from the mage's first proc on, and leave out
+  the trial that gives the last proc. That proc ends the reading, so counting it would raise the rate.
+- The proc logs no cast, only its missile landing. Count a trial only 5.05 s or more after the last missile landed. Give
+  it a missile that lands in the 1.7 s after it.
+- Possible triggers: landed direct hits, Arcane Missiles missiles, Flamestrike ground ticks, the start of an Arcane
+  Missiles channel, and Blizzard casts. A trial is alone if no other possible trigger lies within 1.7 s either side.
+- Lone cast: a direct hit on one enemy, alone. The mage hits that enemy again 2 s or more later.
+- Area cast or ground tick: the hits of one area spell within 30 ms, alone.
+- Arcane Missiles channel: 3 or more missiles. Its start logs nothing and lies one missile interval before the first
+  missile. An interval under 0.65 s is Missile Barrage's. If it is 0.65 to 0.78 s, leave the channel out.
+- The start's own missile is due one interval before the first missile lands. Give the start a missile that lands within
+  0.15 s of that moment. If another trigger lies in the 1.7 s before the start, leave it out.
+- Any roll of a channel: if another trigger lies from 1.7 s before the start to 1.7 s after the last missile, leave the
+  channel out.
+- Blizzard: read its cast event, and give it a missile that lands in the 2.6 s after it. If a pulse is alone, count it.
 - Window: 1.7 s in which only one kind of event lands, and in the 1.7 s before it too.
 
 The intervals are Wilson 95%.
@@ -39,84 +43,71 @@ The intervals are Wilson 95%.
 
 | Roll                                              |       Procs | Rate               |
 | ------------------------------------------------- | ----------: | ------------------ |
-| Lone cast, every spell below                      | 499 / 2,812 | 17.7% [16.4, 19.2] |
-| Lone Arcane Blast                                 | 210 / 1,197 | 17.5% [15.5, 19.8] |
-| Lone Fire Blast                                   |   120 / 663 | 18.1% [15.4, 21.2] |
-| Lone Pyroblast                                    |    90 / 500 | 18.0% [14.9, 21.6] |
-| Lone Arcane Wrath                                 |    58 / 310 | 18.7% [14.8, 23.4] |
-| Lone Fireball                                     |     13 / 98 | 13.3% [7.9, 21.4]  |
+| Lone cast, all spells                             | 398 / 2,571 | 15.5% [14.1, 16.9] |
+| Lone Arcane Blast                                 | 148 / 1,044 | 14.2% [12.2, 16.4] |
+| Lone Fire Blast                                   |   113 / 652 | 17.3% [14.6, 20.4] |
+| Lone Pyroblast                                    |    75 / 481 | 15.6% [12.6, 19.1] |
+| Lone Arcane Wrath                                 |    46 / 263 | 17.5% [13.4, 22.5] |
+| Lone Fireball                                     |      9 / 89 | 10.1% [5.4, 18.1]  |
 | Lone Scorch                                       |      4 / 29 | 13.8% [5.5, 30.6]  |
-| Lone Frostbolt                                    |      3 / 12 | 25.0% [8.9, 53.2]  |
+| Lone Frostbolt                                    |      2 / 10 | 20.0% [5.7, 51.0]  |
 | Lone Frostfire Bolt                               |       1 / 3 | 33.3% [6.1, 79.2]  |
-| Area cast on 1 enemy                              |      3 / 15 | 20.0% [7.0, 45.2]  |
-| Area cast on 2 to 3 enemies                       |     12 / 43 | 27.9% [16.7, 42.7] |
-| Area cast on 4 to 6 enemies                       |     26 / 56 | 46.4% [34.0, 59.3] |
-| Area cast on 7 or more enemies                    |     44 / 57 | 77.2% [64.8, 86.2] |
-| Arcane Explosion                                  |     37 / 76 | 48.7% [37.8, 59.7] |
-| Flamestrike, its impact                           |     30 / 52 | 57.7% [44.2, 70.1] |
-| Flamestrike, one ground tick                      |     14 / 39 | 35.9% [22.7, 51.6] |
-| Frost Nova                                        |     13 / 30 | 43.3% [27.4, 60.8] |
-| Cone of Cold                                      |       2 / 4 | 50.0% [15.0, 85.0] |
-| Greater Cryoblast and Cryoblast, from scrolls     |       3 / 9 | 33.3% [12.1, 64.6] |
-| Missile Barrage channel, any of its rolls         |   691 / 971 | 71.2% [68.2, 73.9] |
-| Missile Barrage channel, its start                |   175 / 971 | 18.0% [15.7, 20.6] |
-| Channel with missiles 1 s apart, any of its rolls |     23 / 32 | 71.9% [54.6, 84.4] |
-| Channel with missiles 1 s apart, its start        |      1 / 32 | 3.1% [0.6, 15.7]   |
-| Blizzard, its cast                                |      7 / 16 | 43.8% [23.1, 66.8] |
+| Area cast on 1 enemy                              |      1 / 12 | 8.3% [1.5, 35.4]   |
+| Area cast on 2 to 3 enemies                       |     11 / 42 | 26.2% [15.3, 41.1] |
+| Area cast on 4 to 6 enemies                       |     22 / 50 | 44.0% [31.2, 57.7] |
+| Area cast on 7 or more enemies                    |     42 / 54 | 77.8% [65.1, 86.8] |
+| Arcane Explosion                                  |     35 / 73 | 47.9% [36.9, 59.2] |
+| Flamestrike, its impact                           |     27 / 47 | 57.4% [43.3, 70.5] |
+| Flamestrike, one ground tick                      |     11 / 34 | 32.4% [19.1, 49.2] |
+| Frost Nova                                        |     10 / 26 | 38.5% [22.4, 57.5] |
+| Cone of Cold                                      |       1 / 3 | 33.3% [6.1, 79.2]  |
+| Greater Cryoblast, from a scroll                  |       2 / 5 | 40.0% [11.8, 76.9] |
+| Cryoblast, from a scroll                          |       1 / 4 | 25.0% [4.6, 69.9]  |
+| Missile Barrage channel, any of its rolls         |   246 / 360 | 68.3% [63.4, 72.9] |
+| Missile Barrage channel, its start                | 183 / 1,127 | 16.2% [14.2, 18.5] |
+| Channel with missiles 1 s apart, any of its rolls |       6 / 8 | 75.0% [40.9, 92.9] |
+| Channel with missiles 1 s apart, its start        |      1 / 23 | 4.3% [0.8, 21.0]   |
+| Blizzard, its cast                                |      6 / 15 | 40.0% [19.8, 64.3] |
 
-| Event                                        |      Procs | Rate             |
-| -------------------------------------------- | ---------: | ---------------- |
-| Window of damage over time ticks alone       |  5 / 1,231 | 0.4% [0.2, 0.9]  |
-| Window of Ignite ticks alone                 |    0 / 262 | 0.0% [0.0, 1.4]  |
-| Window of missed or resisted casts alone     |    0 / 182 | 0.0% [0.0, 2.1]  |
-| Window of wand shots alone                   |    0 / 117 | 0.0% [0.0, 3.2]  |
-| Window of damage the mage did not cast alone |     0 / 40 | 0.0% [0.0, 8.8]  |
-| Window of white swings alone                 |     0 / 10 | 0.0% [0.0, 27.8] |
-| Blizzard pulse, 1.7 s or more from a cast    |     0 / 92 | 0.0% [0.0, 4.0]  |
-| Window with nothing landed                   | 11 / 4,946 | 0.2% [0.1, 0.4]  |
-
-## Trash fights
-
-A lone cast in trash fights reads 35 / 388, 9.0% [6.5, 12.3], half of the boss rate. The cause is not known. So trash
-shows only whether something rolls, for what boss fights hold too little of. Drop a fight that overlaps a kept fight of
-the same mage in another report by the wall clock.
-
-| Boss and trash fights together             |   Procs | Rate               |
-| ------------------------------------------ | ------: | ------------------ |
-| Blizzard, its cast                         | 11 / 27 | 40.7% [24.5, 59.3] |
-| Blizzard pulse, 1.7 s or more from a cast  | 0 / 154 | 0.0% [0.0, 2.4]    |
-| Channel with missiles 1 s apart, its start |  5 / 43 | 11.6% [5.1, 24.5]  |
-| Cone of Cold                               |   4 / 8 | 50.0% [21.5, 78.5] |
-| Counterspell                               |   1 / 5 | 20.0% [3.6, 62.4]  |
-| Polymorph                                  |   0 / 4 | 0.0% [0.0, 49.0]   |
+| Event                                  |     Procs | Rate             |
+| -------------------------------------- | --------: | ---------------- |
+| Window of damage over time ticks       | 0 / 1,217 | 0.0% [0.0, 0.3]  |
+| Window of Ignite ticks                 |   0 / 258 | 0.0% [0.0, 1.5]  |
+| Window of missed or resisted casts     |   0 / 179 | 0.0% [0.0, 2.1]  |
+| Window of wand shots                   |   0 / 117 | 0.0% [0.0, 3.2]  |
+| Window of damage the mage did not cast |    0 / 39 | 0.0% [0.0, 9.0]  |
+| Window of white swings                 |    0 / 10 | 0.0% [0.0, 27.8] |
+| Blizzard pulse                         |    0 / 92 | 0.0% [0.0, 4.0]  |
+| Window with nothing landed             | 2 / 4,888 | 0.0% [0.0, 0.1]  |
 
 ## Findings
 
-- ICD: of 5,967 gaps between two landings in a fight, 2 are under 4 s and 86 under 5 s. The two missiles' flights differ
-  by up to 1.6 s.
-- Chance: a Missile Barrage channel fires 4.6 missiles on average. At 20%, those and the start give 71%.
-- Chance: a lone cast reads a little under 20%. A hit made with another staff between two procs lowers the count.
-- Chance: some missiles land after the 1.7 s. With 3.2 s free of other triggers either side, 10 of 163 procs do. Counting
-  them raises the rate from 17.3% to 18.5%.
-- Area casts: the share rises with the enemies hit, so each enemy rolls. An enemy that dies before the missile lands
-  logs no proc.
-- Flamestrike: its ground ticks roll as its impact does.
-- Blizzard: the cast rolls and the pulses do not. The first pulse comes 1 s after the cast, and 3 of the 11 missiles
-  land before it.
-- Arcane Missiles: the start of a Missile Barrage channel rolls. With missiles 1 s apart, 1 of 32 starts on bosses gives
-  a proc, which is under 20%. One mage cast 14 of the 32. With trash it is 5 of 43, which fits 20%. EV-0219 finds that
-  start rolling Kindling Stave, so the sim rolls both starts.
-- Counterspell: one missile lands 509 ms after an interrupt, with no other trigger in the 1.7 s before it. One case gives
-  no rate.
+- ICD: of 5,967 gaps between two landings in a fight, 2 are under 4 s and 86 under 5 s. The two missiles' flights differ.
+- Arcane Missiles: a Missile Barrage channel fires 4.7 missiles on average. At 20%, those and the start give 71.6%, which
+  the count fits.
+- Lone casts: 15.5% is under the stated 20%. The cause is not known. A staff without the imbue between two procs would
+  lower the count. So would a missile lost in flight, which logs nothing.
+- Late missiles: with no other trigger within 3.2 s either side, 4 of 141 procs land after the 1.7 s, all by 1.86 s.
+- Area casts: the share rises with the enemies hit, so each enemy rolls. The best fit is 12.9% an enemy [10.3, 15.9]. An
+  enemy that dies before the missile lands logs no proc.
+- Flamestrike: its ground ticks roll. They are too few to show whether each enemy rolls.
+- Blizzard: the cast rolls and the pulses do not. The first pulse comes 1 s after the cast. In two trash fights the
+  missile lands before it, 0.40 s and 0.49 s after the cast (nqg94B7CyLXArjZt 48 and 27). All 6 procs come from casts
+  that hit 4 or more enemies.
+- Arcane Missiles without Missile Barrage: the start gives 1 of 23, too few to tell from 20%. EV-0219 finds that start
+  rolling Kindling Stave, so the sim rolls both starts.
 - Damage the mage did not cast: Fractured Soul, Power Overwhelming, Reeking Miasma, Soulrip and Thorns give none.
+- Trash fights: a lone cast in the same reports' trash reads 10 / 336, 3.0% [1.6, 5.4]. The cause is not known, so no rate
+  uses trash.
 - Damage: of 6,519 procs 266 miss (4.1%), and 22.8% of the landed ones crit. The crits take the same crit damage bonus
   as Arcane Missiles.
-- Not counted: Ice Lance and Goblin Sapper Charge never land alone, and no mage hit with Blast Wave.
+- Not counted: Ice Lance hit only in fights with fewer than two procs. Goblin Sapper Charge never landed alone, and no
+  mage hit with Blast Wave. Counterspell and Polymorph have 4 lone casts each, all in trash.
 
 ## Examples
 
 Each trigger is the only one in the 1.7 s before its missile lands. The times are from the start of the fight. The start
-of the Arcane Missiles channel is where its Missile Barrage buff ends.
+of the Arcane Missiles channel is where its Missile Barrage buff ends, 0.51 s before its first missile fires.
 
 | Roll                       | Report           | Fight | Trigger      | Missile lands |
 | -------------------------- | ---------------- | ----- | ------------ | ------------- |
@@ -136,7 +127,6 @@ of the Arcane Missiles channel is where its Missile Barrage buff ends.
 | Cone of Cold               | BZWNfmbhQFacd3y9 | 36    | 00:04:36.534 | 00:04:36.850  |
 | Greater Cryoblast          | 2G7Qn4NxMCbZ3KBt | 13    | 00:01:11.766 | 00:01:12.210  |
 | Blizzard, its cast (trash) | nqg94B7CyLXArjZt | 48    | 00:00:38.770 | 00:00:39.169  |
-| Counterspell               | Z4rh3cLxTy72dHKb | 29    | 00:01:55.410 | 00:01:55.919  |
 
 ## Reports
 
