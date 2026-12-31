@@ -272,8 +272,8 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - The proc side is `docs/spell_data/procs.md`, which also says why a rated trigger hears no death.
     - In a normal sim only the Dynamic Adds add dies, at the end of its lifetime. The boss's Kill share % input is the
       share.
-- **Execute phases are per target** (`target_health.go`): an Execute-type check reads `result.Target` or the cast's
-  target, never the encounter's first target.
+- **Execute phases are per target** (`target_health.go`): an Execute-type check reads `result.Target`, the cast's
+  target or the target an extra hit lands on, never the encounter's first target.
     - Each target keeps only the times it reaches 35%, 20% and 25%. 35% and 20% fall at the encounter's execute
       proportions of the fight, and 25% falls two thirds of the way between them (`resetExecutePhases`).
       `IsBelowExecuteHealth` reads any of the three.

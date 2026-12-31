@@ -1290,6 +1290,64 @@ func TestSweepingStrikesCopiedHitReadsBothTargets(t *testing.T) {
 	}
 }
 
+// Which hit of Sweeping Strikes an Execute brings, by the second target's health. Every target reaches 20% at one time,
+// so both cases cast on a copy of the first target taken above it.
+func TestSweepingStrikesOnExecuteFollowsTheSecondTargetsHealth(t *testing.T) {
+	const executeID = 20662 // The top rank.
+	for _, c := range []struct {
+		name       string
+		inExecute  bool
+		normalized int32
+		copied     int32
+	}{
+		{"above 20%", false, 1, 0},
+		{"at 20%", true, 0, 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			sim, war, _ := swordSpecSim(t, 2, &proto.RaidBuffs{}, 0)
+			execute := war.GetSpell(core.ActionID{SpellID: executeID})
+			copied := war.GetSpell(core.ActionID{SpellID: sweepingStrikesHit})
+			if execute == nil || copied == nil || war.SweepingStrikesAura == nil {
+				t.Fatal("the warrior lacks Execute or Sweeping Strikes")
+			}
+			// No Sword Specialization swing follows, so the hits counted are the Execute's.
+			war.GetAura("Weaponmaster (Sword)").Deactivate(sim)
+			first := *war.CurrentTarget
+			second := war.Env.NextActiveTargetUnit(&first)
+			if c.inExecute {
+				core.StepFor(t, sim, time.Duration((1-sim.Encounter.ExecuteProportion_20)*float64(sim.Duration))-sim.CurrentTime)
+			}
+			if first.IsExecutePhase20() {
+				t.Fatal("the first target is at or below 20% health")
+			}
+			if got := second.IsExecutePhase20(); got != c.inExecute {
+				t.Fatalf("the second target is at or below 20%% health: %v, want %v", got, c.inExecute)
+			}
+
+			for range 100 {
+				war.SweepingStrikesAura.Activate(sim)
+				war.SweepingStrikesAura.SetStacks(sim, war.SweepingStrikesAura.MaxStacks)
+				execute.SkipCastAndApplyEffects(sim, &first)
+				stepPastBatch(t, sim)
+				if execute.SpellMetrics[first.UnitIndex].TotalDamage == 0 {
+					continue
+				}
+				if got := war.SweepingStrikesNormalizedAttack.SpellMetrics[second.UnitIndex].Casts; got != c.normalized {
+					t.Errorf("a landed Execute brought %d normalized strikes, want %d", got, c.normalized)
+				}
+				if got := copied.SpellMetrics[second.UnitIndex].Casts; got != c.copied {
+					t.Errorf("a landed Execute brought %d copied hits, want %d", got, c.copied)
+				}
+				if spent := war.SweepingStrikesAura.MaxStacks - war.SweepingStrikesAura.GetStacks(); spent != 1 {
+					t.Errorf("a landed Execute used %d charges, want 1", spent)
+				}
+				return
+			}
+			t.Fatal("100 Executes never landed")
+		})
+	}
+}
+
 // Heroic Strike goes off on the next swing, which casts it directly, so the press that queues it is the
 // manual cast. A press whose swing never fires still counts.
 func TestHeroicStrikeCountsItsQueuingPressAsAManualCast(t *testing.T) {
