@@ -334,6 +334,7 @@ func (pet *WarlockPet) OnEncounterStart(_ *core.Simulation) {
 
 // Casts the first ability that is ready once the pet has its MinMana. Otherwise it waits until it has
 // the mana for the cheapest one, or until the GCD and the cooldown of an ability it has the mana for end.
+// It picks on an autocast step only, so a Firebolt that ends between two steps waits for the next one (EV-0187).
 func (pet *WarlockPet) ExecuteCustomRotation(sim *core.Simulation) {
 	// The demon appears beside the warlock and walks in to its reach before it acts.
 	if pet.DistanceFromTarget > pet.reach {
@@ -346,6 +347,15 @@ func (pet *WarlockPet) ExecuteCustomRotation(sim *core.Simulation) {
 	// A demon with nothing to cast only swings, which its auto attacks do on their own.
 	if len(pet.AutoCastAbilities) == 0 {
 		pet.WaitUntil(sim, core.NeverExpires)
+		return
+	}
+
+	step := sim.CurrentTime.Truncate(core.PetAutocastStep)
+	if step < sim.CurrentTime {
+		step += core.PetAutocastStep
+	}
+	if step > sim.CurrentTime {
+		pet.WaitUntil(sim, step)
 		return
 	}
 

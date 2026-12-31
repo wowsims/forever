@@ -1,7 +1,8 @@
-# EV-0187: Tamed pet autocast steps and picks in live logs
+# EV-0187: Pet autocast steps and picks in live logs
 
-- Claim: a tamed pet's autocast decides in 0.8 s steps, and the 1.5 s global cooldown puts its next cast two steps
-  after the last at the earliest, where Growl, whose row has none, can go one step after; it picks evenly among the
+- Claim: the autocast of a tamed pet and of a warlock demon decides in 0.81 s steps; a tamed pet's 1.5 s global cooldown
+  puts its next cast two steps after the last at the earliest, where Growl, whose row has none, can go one step after,
+  and an Imp's next Firebolt waits for the step after its hardcast ends; a tamed pet picks evenly among the
   abilities it can cast, not by their order on the bar; it holds an ability whose row reaches up to 4 targets (Savage
   Rend, Swipe, Mine!) while only one enemy is up; and it casts Dust Cloud only onto an enemy without the pet's Dust
   Cloud, another enemy than its own target when its target has it.
@@ -11,6 +12,7 @@
   player ran is not recorded.
 - Date: 2026-11-11 to 2026-11-20
 - Pull request: #1201
+- Later count: Steps, §Count of the 2026-11-14 to 2026-12-31 reports
 - Later count: Picks, per pet, Growl and Dust Cloud, §Count of the 2026-11-11 to 2026-11-26 reports
 
 Find the reports as in EV-0134 §Method, and count a hunter at 51 talent points. Read cast by cast the 546 pets that cast
@@ -23,6 +25,10 @@ Savage Rend and cats the ones that cast Prowl.
 - Count: §Count of the 2026-11-11 to 2026-11-26 reports
 
 ## Steps
+
+- Count: §Count of the 2026-11-14 to 2026-12-31 reports
+
+## Spacings
 
 The table gives the spacing of two casts where the pet already had the focus for the second when it made the first. The
 bins are 100 ms (the 1.5 bin holds 1.5 to 1.6 s):
@@ -353,3 +359,154 @@ Dust Cloud 673 times against an even share of 639. 44 casts were dodged, parried
 Reports (6):
 
 6prM1FBVKTgARmhL, KktaH16Yrd9f7hWD, TqDxtfJKXPCLk3zG, nX1qbatTzGZ3CAwB, xWpq74Z8Nf63TK1a, zbJQ28WLdkFt9D1G
+
+## Count of the 2026-11-14 to 2026-12-31 reports
+
+- Sources: Warcraft Logs, the reports listed below; all fights
+- Game build: 1.60.1.70938 to 1.60.1.71619 by report date; the hotfix each player ran is not recorded
+- Date: 2026-11-14 to 2026-12-31
+- Pull request: #1891
+
+Take the hunter and warlock reports whose events are on disk. Read these casts within one fight:
+
+- Tamed pet: Claw (3009) and Bite (17261), from cast to cast, for 218 hunters in reports from 2026-12-01 on.
+- Imp: Firebolt, ranks 2 to 7, from one `begincast` to the next, for 227 warlocks. The hardcast runs from a `begincast`
+  to its `cast`. Leave out spacings of 6 s or more.
+- Succubus: Lash of Pain, from cast to cast, for 154 warlocks.
+
+Spacings of the tamed pets, each within 0.1 s of the whole number of steps:
+
+| Steps | Spacings |  Median | Per step |
+| ----: | -------: | ------: | -------: |
+|     2 |  118,352 | 1.619 s | 0.8095 s |
+|     3 |   47,441 | 2.428 s | 0.8093 s |
+|     4 |    7,380 | 3.238 s | 0.8095 s |
+|     5 |    3,478 | 4.046 s | 0.8092 s |
+
+Spacings of the Imp by the length of the Firebolt before it, in per cent. Left out are the 1,937 of 79,998 that start
+less than 60 ms after a Firebolt ends, casts the player ordered:
+
+| Hardcast       | Warlocks | Spacings | 2 steps | 3 steps | 4 or more | Median |
+| -------------- | -------: | -------: | ------: | ------: | --------: | -----: |
+| under 1.60 s   |       19 |      363 |    84.8 |     9.9 |       5.3 | 1.62 s |
+| 1.60 to 1.66 s |       25 |      107 |     3.7 |    83.2 |      13.0 | 2.42 s |
+| 1.66 to 1.80 s |       81 |   12,370 |     2.0 |    90.8 |       7.2 | 2.43 s |
+| 1.80 to 1.96 s |      135 |    4,332 |     0.7 |    92.2 |       7.2 | 2.42 s |
+| 1.96 to 2.06 s |      198 |   60,712 |     0.0 |    94.7 |       5.2 | 2.43 s |
+
+- Step: 0.81 s for both, 0.8095 s for the tamed pets and 0.8097 s for the Imp's three-step spacings.
+- Imp: a Firebolt that ends between two steps waits for the next one. Its 2 s hardcast and every shorter one down to
+  1.62 s give one Firebolt every 2.43 s, so cast speed adds none until two steps hold the hardcast.
+- Succubus: Lash of Pain's 12 s cooldown reads 12.16 s at the median of 8,270 spacings, 15 steps.
+
+Reports:
+
+- Tamed pets (217):
+
+1GXH6DZzwjxhNvky, 1LYFMdQghG3j84kC, 1LZtgDmbCw6qGvWX, 1M4n3h6HCXTkRLDt, 1aDTAnKBgHrM8ck7, 1dYjfwX7N8PvWnRm,
+1hbCj3fPXNvdgk6M, 1jPqywC4VaBrZm7H, 1t3XKDw2BQnjd7Ly, 26KVygDRPnFM1fNB, 2CHbNzhWPj6GFqpA, 2R7cjCL6MpDrZxqG,
+2VH7bFPRzMcdWptC, 2nP8QqJcjmKgrbx3, 3CZwQPBJt2bjvV7d, 3DmCBbvAQtNP2kHc, 3J1MVXjCbmTPtcnA, 3PnxrYfGRm26FQWk,
+3kjqCWd72rRymnXV, 3m9rVd8nPRXc1QDv, 3zB14NnwVfFmxgWy, 41dRjBQ2m8KhJw6L, 43afGjq2cTNRL9ZX, 49kPrmfnNVgFjxZd,
+4FC2kP6dJWMYpHb1, 4HrMCnqJXdpAG3xW, 4MtXDfYrHFxR7jbm, 4NYZHX9jDKGfLr2M, 4TDXpgQhLAJk9mjx, 4V6YWnykxF79hz3H,
+4XFvPLCxc3MKYnQh, 4b1vY2GhAr6QTwpX, 4g3caTHr9tLYJmKP, 4gWLzfpVDjRkKQ3q, 4yqb7tZgz1x3MB2F, 672WAMzBP8aDrqfv,
+68QzmVpadbvG7jgB, 6APGfVWKJ3FkCdyp, 6CxQzLW9ygfNbVAr, 6G4HMjzB1KDdhLJn, 6LvxRTwNWMCGyd2f, 6cZQ9WKgN4TM2YVA,
+6j8cHFradb2mGvJx, 6phWGAJvXCQZ9m2F, 6xBMKwkrXgHjzLQc, 721MGwd9F8nDfBRX, 762hyFd4aLTfxnzA, 76y4pac3C2dBMNAY,
+78DTNtHzdgLRVyfC, 78fz3Db4cZxHCB9T, 78jGwWJ24yhNMTXQ, 7Hcv832G9p4zF6Rk, 7QtY9A1XxWpvnHaT, 7Tk8yMR4JmxfXPBA,
+7VyWM1JX9aDrf6LC, 7mMWhvDNP9CkTZGK, 7p6vJjMYrkbyqKCR, 7tHpKzjZNYxPcF9X, 84NdKBWfjkgGVHR9, 8H9mTwChnY7RQdrA,
+8QbrMN4yHzwLtj3J, 8Zx9VYDn4Cr7WJ3P, 8aJCwvbMkDZTBNA3, 8c7DQRqjzbvCXdr4, 8j3MgfKvrGn1JtC4, 8mhtrBYqRJcbZWKA,
+8q17jGRfgLtAX49c, 8tDavy1BF7zYH92b, 96jqFDgdwaYPQA71, 9HWnAzr2dL7QTJbM, 9JzHkfnxy78FRvYc, 9KFHm7Bzh2aNLQG6,
+9PH8LR4ZMrNjqK1v, 9Pbh4cdvgpGFjHqV, 9TgGj3r6zLMtQda4, 9W1HdXqV7CbGfKgc, 9ZfFhYpC4NTqBLzx, 9cvf6BxLhMmwz3Qt,
+9m4tBba6j3AcdvVh, 9mb1YWTXJn4H7PB6, 9r3t8WGpx2QAvVb7, 9wVncgB1mb3WahPM, A1kgw9PzGxt3XnM4, A319mPCZaFjqfXVd,
+AHkzLQBcTDCZFJWV, AKbPMhVkza73pFLy, AY9H7KBMw2DCbP46, AwmTkhb1WDNXKCGp, B1JX6a8pqMPzD2tf, B3cfM9LWkpNzZDbP,
+BL2bMwHRv7aGc6Dr, BLDXNCfGv7KxWjQk, BMNbkGhdfCgajALv, BWF4xpVL8RAjmY9Z, BWMvm3b4GV6YJD1y, BYVcjNgTwKPGqhQp,
+BZhvfCFTn79YVXqM, BqzNgjXTcHn1tP8k, C4dw962QyxT8Kbqh, CDJhQKbLA4Yt316w, CDcMfq9FbhJ7GkX8, CKXk3NYpDvVjy6fm,
+CLFyKqxtGgjXa83r, CTRPY1FtBrh6jJqN, Cgb812PLQJjFkfTY, CnygvfzGRbMKhZ6W, Ct6XVQH4N2bxAv7c, CyrnPRNcLt3m78HX,
+D9gwArBtxnqcTNHP, DGdTWhc4y7Q1YJbZ, DXKRCbHx87Ty4nZA, DXmqQAnhk3jgL8yr, Ddmr4xKbG7BQvLZ3, DfPndaTGtyZNgFCR,
+DgyHTGhA7pv3c9j1, Dh6kV2Crnz1LbR3t, DhZfLmr467MtyW8z, DytFAvTPxk6pZXLc, F73zKyvgpcmjC14J, FMdrhf2YcWCJKnL6,
+FPZXNVJdw6xW2RCv, FV3K47zbYvHQtdyh, FdXb8PGzVfMmZHvx, Fhkwxgnp4BdRPGKC, FjqAcg8HKV2YdBJP, Fk2nmGPAqBzr1Dwh,
+FqXf2hVWvD39PbMH, FxvBdAagq4Jt6pn1, FyWtTckd9NLg3vpP, GDBaybF1rTtR7hXn, GN4mTxRykzBXQ8Pr, GNy9rRFhKHD1MZ4m,
+GWcw3pdCYQbFqtf9, Gg9X4CZNHdPytwfv, GjcKfFMhJtpkXPz7, GxJMZ6gQ8NjDaftF, H3LnZ7yNPA9h1jVp, H9GyJ2PN4Rhb1zvZ,
+HB8tJx2fAcTmYrKk, HBFQLkZyr73ADb8a, HBL62jKynv43t9Fg, HCqvXpwDR1Q7fVZy, HCwcL3vZDRbagfyr, HtR6z3KcFVxXw8y1,
+HyX4W6JkTP3Gd2Fv, JCLbQGRZm2cBHYKj, JF6nTvfqaLbRBkHN, JHLYb7DcyNPqFQmR, JHjgZpTvNr2tmXDK, JKPDjXWpynAVvBfC,
+JLRNZ4cWmTHBxFav, JLwx9bqZg2z7kjPh, JT1h8GVx9X6LBbNF, JTgWm96R4dqCMYtF, JYVfKcm63p2gHqQy, JcRmM28tNPXVv4kQ,
+JcrQw2pLfPBZWAHm, JqZ1TAWHd6YVmbzt, K78gxnypWqQ129rF, KFpXaH8rhLMgJdWf, KJHRVabMC7dw3T4c, KJbMCNVqymx6jrch,
+KQpG3hPLXrYtMcgF, KgnrvLQda2Z6Yp47, KtaXZ82PQkFYxmGf, L1XkDwGQvaHhKTAx, L2mhgVnBy1WxDA76, L6nvw48dGqKDVZHT,
+LXR2QnbYHDJwyBZT, Lf3kaWZPg1G7tYnx, LfF76JGwyRzDZBT3, LqQcdt7FyR6pkMm9, LtFV7H6d1nKhJWpD, M1bZXVjBtYmQR7GK,
+M2r1gNJHKpdxbtLC, MBjFQkfH49zC78VP, MDcr3q49TX1V2jNZ, MPZLYhTq7Gw2g14v, MPvhtLd8nayx3z2c, MQ3fq6Lp9t2ATFd8,
+MjQrV3vAphWXDKPk, MyZq4mAHVvDKPdN3, N8CGHfP3w4mFMryd, N8pAR1P4vVYCqtXy, NFmWfhq23X7HzAP9, NL7M21Xjxt9rYq6z,
+NPcCJV2w7rQy8zMx, NZ4KVkxAwgrMQzbB, NaBWGgh1PtDjCpw2, NjBTYAWCk841FPGK, Npwfg7QXLrPaxKHv, NxYL6gzXGrfnKc83,
+Nyxk6Lg3FJvcfGt2, PBnfXt8H4Kk1VMa3, PGDZrfm3XQbkNjcH, Pcnk3BT2JCh8dm4t, Pg4dmxBbHZMvja9w, PhHgJx1ByYLQktfT,
+PjF1zbWga9DAX4NZ, PmFf2CWnHVXh4zGg, Pt6NHT38fJDjcphL, Q1TMHyWVpjK6rLnF, QD9NjahpRqv1H4wG, QJyd3CkY9WtrKhz7,
+QKLVgDB1jqG8MdzC, QWjGvVKNzDTf4PFd, Qah7zxftw1v39DYk, QfgtGwLZF3n6ajhW, Qn84NBDfLmgHzaJ9, Qpa93Tyh7mR6H4YP,
+QvBhkzYxaFbCcMtD, QwBHTbPaLykfD8RW, R7HbrjdCYBmNwqvZ, RDJj9HKAYa8hvpWM, RJ2jkHT6mz3C7dqt, RTXwqafvZKymk4VY,
+Rd4bwPDVxFWjcr7z.
+
+- Imp (227):
+
+12xHrDfyTcWRk9M4, 1D9cyw7vaWM4nCLZ, 1MnGXhJL8tAzKCQd, 21qWgNwHvLXFrPCh, 2TpfBCAw3DrctKb9, 2yzfLZChJpArFHMj,
+3y1vV9ntDhRbXAP4, 4G1K67gnJyHLD8qv, 4L2VtRyzBGAbmFjx, 4Mr1v8q6JhGBKPmZ, 4TKLgJy39WGhXcbf, 4bf2WdHM7PyRD9NC,
+4dQGN1KHCq9mbTjA, 4fXg1W78GnRmMyTc, 6H1wxjRFJknvTPgL, 6RFYhmjGAVpTBL42, 6bnhKDYdzGv14Zg2, 71ZbWtvqHT2A3dwx,
+72tdwk3bxRhFH4fj, 7JNZVdRfawc3hFMK, 7dyFb4M9nGDNa6rB, 8NqGQXJthPapHb67, 8Y4qfbLmP2pRN3Mj, 8aynkgpCcGbvXBQj,
+8gvRfQCp6TyLtDwZ, 8zwjb4CPKZVd3JDW, 9BTVLpNn6c7PAgxz, 9JngfwG3hZzpYNmv, 9QpryJHqvPm2Xzc6, 9VhX4FxwRNfvg8dt,
+9byqtTQzv2wj6Bd3, 9pKTkdBgfy72vZVa, A9ybBfZzvwM4P76j, ADYjxJdPRnk6c7ap, AXaRkNT3VYgZPKWJ, Ak46tH7mvJPXGFQ2,
+ApwD2XNCzvW8VG3J, AwXmH7bfhjtzdDNL, BvgNpKfDdma2z34k, By1MgfZ297YqnzKa, CAKtWMDcmq72HVaj, CDGFqBczVMWZjfL3,
+CZKLgc1vBfP2k3r9, CZfBWFgvYdp91VPw, Ccd234vxbzHMW6ZA, CgTtqN8bjAdfaQJD, D6ypCKrx98vf2TjY, DKMCPjNp23aQz78m,
+DY4dbNyHk8QXBnzK, DmbNtCrVMg3kYzLa, F6NfnphjY9V8yqrd, FD8ZKx4z1gBpWQHR, FhgHZC9GyWKLA1P4, G3Y9JW8a4ygFdpvR,
+GANFjCBbHv7Mmat1, GC4Zj7tbQ12pPWnk, GPx9cM4rRjvh6zVN, Gm2649MLtWxp8RFa, Gn6BQJzjfV2FCpyW, Gq63QvWx47RPYKVT,
+H3zXRg6YKLvdWA1F, HDZBh1PpCX7ntAm2, HLvxkpcZT3AqnatP, HMhmxc1PybQqrBKz, HbNApyPjw3q9ZQRa, HcGMT3zBZQkma6qf,
+Hx2jA6qNrtmcwCnF, J7TLG1kcpv9zQ3Nn, JA48gFV6GHnpj2b1, JBy8zFXv9GCnjMHY, JCQcPqXgan3LBWAM, JFQmL6WGXMnA7zKd,
+JGYtrQmVgAMcnBwp, JGpaX2TDqgK3CY7m, JHP6YaxbrAcQjX8p, JdPzGfF9DY8WKqH3, JvQ27c6wtjYT1GL4, KQMqhzRLvgF2Vm3y,
+KQNxnhDcvCgaRr7j, KaVC8R9F4rQPxLtk, KtMqH7amRV3wFxNn, LKvQ7rpJctgAwYhk, LdxBTD6wZjhRN4Kt, LfaMd61zqHrgCptx,
+LgNjPXxVyAnMKwYa, LvPbjdAMx7ZcX81D, MTDwcFhjHYnGtmax, MVA2c8YdfxH4gp3W, MrXCVY94nmcWZFBy, MzYQ4gpPABvhX2xH,
+N7hLBVnDdMA9YQqx, NFD4CGLQgtKcbPMz, NKgq7xyPZTLMFmdv, NLbjVGxkYQFZa4TJ, Nv3y8gT7RLtw1FJW, P4jf9YbGnwVCFmMZ,
+PJckp6fbz1Gd39aL, PK6nvpX8HR7dYk1A, PZvmxC9MVfTKJYBg, PbjvFLgN9DHJpYhR, QNtF3BgaMrfx6kbG, QTg4NWJtmKG3wbFf,
+QacxwWHfdzrNAt92, R7Q2pJAhKkf6WNdC, R7xpzAGKTFkZ8jng, R8wdvfBYCymLFPtX, R9Jfwc7BMXkmLCNy, RHwDBPmZXcCVWh9d,
+RJzQWtFX8yCr6vTG, RVA2vctBy4j8qXxC, RfAakXNK7rPZ2CLB, RgVhXwxNtbrnWG2Z, RpWZHGJDcNB2Yv8h, RwXtGCaWHPQmy98T,
+RykAtVCpD2Hmf89J, T76y4QDvnAhrpHBb, TQWmjACzVHYFXayJ, TXGHCavbMBmqrZgD, TXv1ZpMnaQgDyLNk, TdmxKXqahR6AzPHp,
+VMfvYw9rCtzNX6mD, Vh1QD4YBjLAWnprG, W3qANcwhnpP6GC7g, WMBGCcr8P9417QNg, WMtL6mAgbCnZYHzf, WTLhx4GdwCFzctNj,
+Wkah8KTyNFjfJnmp, XDHNwaTvyrCqzbAP, XFckDpbV2LB8dQzy, XFtmwfV98kGvJC3q, XqMH9pDTxrvbCJ2N, Xr28m63pv9xdyKzT,
+YKwa6Z3vyVThPfrN, YW4ayTjqCR1rAGvH, Yb78BTfXycAz1xqK, YjhAMGW4avXQ3BDp, Yn49WhqZtaTk2rDM, YvMQwGfNLdhyPB3x,
+Z19C2pcWHyTKYhMx, Z79x1q8mKwCH64aJ, ZJBADCMXWvPHKdhY, ZMB3fqzWgHXawxjF, ZQpPKLgDYcHnt89y, aBvH1fxQ6RGK9MqC,
+afL1TgMryk9V6BHm, bT6AZ89MBnGz37Pr, c2Dy6GdxYN9vLAJ4, cRrQ6kGTah2YHVXz, cqjHkL1rBnMyZ3KG, ctjHVYxQDhzN4Z7v,
+dQMT18GRm9qVCPBv, dT13DBpf7nHqLvhY, da6NybLHpvBFfcQX, dqXL9nPCz7c4Ky8v, f4FNwHgny6acmWRz, f8jTxrQHVNd7BAat,
+fYRzH9cNqJxgQapG, fcGxtCvMN2Hk9PXb, fwaXhtjAcJZ1C9bq, g9LhvNq8raBzpb16, g9Wrby1k48MzRQxj, gBwpC92JR8yFvHqN,
+gYJqctCmQBnANF4f, gpG7nvhfyV1NRZKk, gqDpNh1kRWT6LmCw, h7G9C4jQfDtAFBgn, hQmNJ4AbgnZM3rBK, hazfnLbN6AjByP4T,
+jGm6n7dKPY483ptf, jRvABFgTGYx47cfP, jhk8bWRdfHLTMCQr, jqzWLhRY6XMbPgfv, jrpPzVt9Da6ACm7J, k32Wyz7bZmtwQgHv,
+kz7tGHL32g9yV6qr, m8tV1N6TxXWfnJrc, mHaGVL2v1CK3ZQtB, mT6LBP13JndDWyCz, mfMP6xrvLZa1yJDb, mkatvF8XhGqgKzxN,
+mpfv7yxAH2R8dhJz, nGtvBrDF9WjwcT86, nM1N9frZPYHqkVa2, nRt7NJaGBQxpvMjD, nTdq3wV2H1aMAX7D, nZkqc1HBLG3XNf6F,
+pDg6Hfw8LrVNTaZ2, pQKh32PxALfmqrGF, pWtT8KP26mR1gAQz, pYAM4N8b1dHh9XKB, pr8QPKjY69mJdFA7, pzVGhrmZDXncxF6a,
+qA36JYxWH8wM9rKb, qKnwCbfNWdXQ2aAr, qMDyBb2fp4WGcvz8, qkvKA3aHY9b2ZdnR, qt2Wg8anQRkjybJZ, rW3Y2q1QCz4RNZnf,
+rZQ1H8cvVf63X4JG, rvRJnxmDBQNAcWbZ, rz2mc1YVTZL4q6vd, t1DBAVWfTmY4xMa3, tmhRfxnXJyQdY8kZ, twRrh6HbJ3vGcnYF,
+txVbAWv7YaqGmfyj, vK8xCprB7TN92RXk, vPp4FhawKgLrxJWB, vVCdFHN2TmAnYX6a, vXbjQqrKN28thPad, vjXaCpNWhVMxJADw,
+vpJyxDMTPGLkCnaH, vt27bR9PNJKZqfHr, wCkHQh6NT9yfm2BG, wGbHyTdrLDJ4NtMP, wkmtrj623BTPzAyC, wpDJV2PF4aKc3MdT,
+wqFpBQxzhfj412mZ, wrQ4XxhN7DRdAzp8, wzWtvc9YXqBHGhyR, x7BhnKWDHRrYCza8, xQBZXVHTYL8b2w3h, xfrMwBjt38V9NWkT,
+xh6LQWFpCPdH3Rr1, yCrMQHJjaF7kLg9c, yNPT3nA1DGQXhW8x, ykM3brt94FLVXCQh, zMx3cYAW4t8aFhn6.
+
+- Succubus (152):
+
+17PDTrYNd6hvcMWg, 1GYBM879dTQJFhHZ, 1PAZQ478mdwK3Lpk, 1YGBKn9R2y8Vd6hq, 1aGMJwycK9ZmC3WN, 1wqBfVJcFamLnDkQ,
+271Jb3thYrxBpaH9, 2JQXkYxhT9mgf3j6, 2TpfBCAw3DrctKb9, 2dW9K36zfBt8bxGR, 2wGThY1CA4bz7FcM, 2yzfLZChJpArFHMj,
+3A4HhnKQD8C1xwFd, 3LZ476ynTmpDCWRz, 3X91CGPAf8dpF6NV, 3cdHAgrRQ4NqBLzZ, 4bkc83hfyndawtWC, 4gWBvC3LD6rYxTnX,
+4vzCqMfg7PHZLpWb, 6A1LwbTDCNk9RjFf, 6RHdAZQnkKYg3wqp, 6nybCA89m3ZvMf2R, 7Vx4WQrqJYDwLXkz, 86GWx3QNrPZ4hMvj,
+87619KtjVFNv3BLP, 8aFDYWLBz9PpGTrf, 9wdZ1Q4h8kxvWmG3, A1kgw9PzGxt3XnM4, A4tZP6MLWfxDqCBT, A7WBwmcVfJzx1nDb,
+ATL4GkPbj1JWQgZB, AkF1bYGg6Z3aTJ7M, BzwQJXZ4xjRvgCpn, CZKLgc1vBfP2k3r9, DMhkLaNyt7ApVYrn, DQp2JXj1wN8PkL7H,
+FCnTNhaVgMDmcBdJ, FGJrCHxWvB2TZKnD, FGgVc1bAKzBvkhHy, FHqYCNcKntvDAjxg, FXZP8m6Dn4hKJdjb, FfXjd4JWCh8GVBHZ,
+FhgHZC9GyWKLA1P4, FqMx4tCngac3J9hw, GRYX7qpgh84fkwar, GbnLAVxg6HfXjTkt, HNLpAm1z9T47DM8Z, Hh9cB7fNMJFyaYXb,
+Hjd8DLC6pTAnRgF4, J8GWNVvd4ymCpYK2, J9LGCrcWRhw4NmQX, JDY9vR13h7QPGbKF, JFQmL6WGXMnA7zKd, JKPDjXWpynAVvBfC,
+JrkMV7H4NcY6fTqK, JtwyjBR4C2rpWaNx, KArP76TcJVBjvkga, KXLzr2yRDZmnjhJT, KZ3RCLbBNnmYaAkW, LGPwnfdarWT8RN4j,
+LYgHkJNdCj9BfqAp, LyPZbn3BVpRkz6Gf, M46d71XGj8hazVgm, MBn7aqgPKmHczdxX, MCVBjGP64QtxKqhY, MNwm8ZWRq9Pb13XA,
+MYBaAPKVxktHzDvZ, MnpNW9j8tyqZhGL6, NQYmVFATRj8H3Cbf, NgT8tQWBVj3DhC9c, NmCjPMAGa1fgQbcz, P64kmcYgy3N8qAFd,
+QL14K6wnCAJ9Y8xR, QNtF3BgaMrfx6kbG, Qc4hKYWamdCTMt81, R1pb8FQKHjq2W6M4, RVA2vctBy4j8qXxC, RwXtGCaWHPQmy98T,
+Rx2BN9vw4tc3KQpa, T42QR9YZtcmxMnqF, TXGHCavbMBmqrZgD, Tjmagt9Gx2B7q43k, TkHYGX9yBZfQLm8c, VwchvG7nD8dmgLaN,
+XDHNwaTvyrCqzbAP, XbQgvPa3RwcZ19jx, XqnwDfa2GJTQ8H4k, XzhWBcjVHtyn4xN2, YJ7jRPGhKvVZ1LTa, YQLN7amTwvyfDJVh,
+Yb8wmMzfPgWDnQGx, YjhAMGW4avXQ3BDp, Z2QY6fa8JrTdCpt1, Z7TRJ1gPKVdL2mqD, ZAdPFqx6Y7XkNt4Q, ZMWzTk3bVacRNf4P,
+ZxbqTYGX2yz7VQB1, aGNwb9Fy1hkCTJfv, acZQ3P19TVpRH7Wz, afL1TgMryk9V6BHm, am4QRkc2XWvhqZxT, apg4X7PYHzTKjv83,
+bJ1hgKkVj64Fy8Tp, bMDFhVkg748YBA1w, bv3FXaTKHzwN1Rrp, c24NVCdQpMKFnZDa, c2Dy6GdxYN9vLAJ4, cKGNrhavdgfD8tTB,
+dB1qmL9z7bVCAYWw, dbj4RDrz8QmNBLpa, fLtXHqhgP2K8AWCd, fcGxtCvMN2Hk9PXb, fwaXhtjAcJZ1C9bq, gH1dXhx82VAbBQDk,
+gJzjqpYMGFA4kmC2, hDQf1PN4d2qMzabw, hKV8ap1H2cRtBq6W, hQPn7TaDMz2by6Yf, hmVtqDLNb9QrJGn8, j3gGXfDwqCL81rFZ,
+jhk8bWRdfHLTMCQr, kmhFn9vy6aQNfX1K, mHXFGVx2wvzPgMZW, mfMP6xrvLZa1yJDb, nRt7NJaGBQxpvMjD, nXjAYx9ZcQDdNyPr,
+p1kJh7dTMVgFrxyw, p1n89qKBx2ydwbvg, pQKh32PxALfmqrGF, pkbBC98zGF4VZKqa, qHKZPQRk7jrzx3AL, qLPGDHdQXBRfWT2k,
+qxJkm2hDKT3YRbWn, rb8wGFaxVpD1kCmT, rjTVYF3bXKGQhcLJ, rvRJnxmDBQNAcWbZ, tAPVachywK2d4BnQ, tgdQFbfpHv9Rm7XN,
+vcQJb872XFWz9Mt6, wQra2chmgYkbXGMj, wW9xbDQvVGKB4A6Y, wpDJV2PF4aKc3MdT, wrzHVLj1kWGPKNBv, xX1mVFC9P2rL37ga,
+yMgJxzX4w2FR7DVp, yVxbKAdn8vNFwghP, yaNHmnZzV8MjxLbq, ynCHpMY4GkZtz62b, zHNcaLq9DW2wXjbB, zPqhyZgkm2WKALat,
+zb43TN67WtGhnraq, zbRcQHBJ84MZtP7w.
