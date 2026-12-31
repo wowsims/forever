@@ -31,7 +31,7 @@ export const DEFAULT_SIMPLE_ROTATION = RogueRotation.create({
 	useBackstab: false,
 	useExposeArmor: false,
 	startInStealth: false,
-	useSliceAndDice: false,
+	useSliceAndDice: true,
 });
 export const SIMPLE_ROTATION = PresetUtils.makePresetSimpleRotation('Configurable', Spec.SpecRogue, DEFAULT_SIMPLE_ROTATION);
 export const SIMPLE_BACKSTAB_BUILD_ROTATION = PresetUtils.makePresetSimpleRotation(
