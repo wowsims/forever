@@ -1,3 +1,4 @@
+import { readTourOutcome } from '@features/onboarding/model/tour_steps';
 import { withoutStorage } from '@testing/blocked_storage';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,6 +16,8 @@ describe('browserEnv.storage', () => {
 		expect(() => storage.setItem('key', 'value')).not.toThrow();
 		expect(storage.getItem('key')).toBeNull();
 		expect(() => storage.removeItem('key')).not.toThrow();
+		// Else the tour would open on every page.
+		expect(readTourOutcome(storage, 'tour')).toBe('skipped');
 	});
 
 	it('still throws when the storage is full, so a caller can make room', () => {
