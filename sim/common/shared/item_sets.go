@@ -42,14 +42,14 @@ func InertSetBonus(row *spelldata.Spell) core.ApplySetBonus {
 	}
 }
 
-// What a set bonus proc fires, read off the spell it names.
-type setBonusProcShape uint8
+// What a set bonus's or an imbue's proc fires, read off the spell it names.
+type firedShape uint8
 
 const (
-	setBonusProcUnbuilt  setBonusProcShape = iota
-	setBonusProcDamage                     // damage at once, a spell cast at the proc's target
-	setBonusProcEnergize                   // mana, rage or energy into the wearer's bar
-	setBonusProcAuras                      // auras on the wearer for the spell's duration
+	firedUnbuilt firedShape = iota
+	firedDamage             // damage at once, a spell cast at the proc's target
+	firedGain               // mana, rage or energy into the wearer's bar, or a change to one of its category cooldowns
+	firedAuras              // auras on the wearer for the spell's duration
 )
 
 // A spell whose one effect triggers another spell off its own proc flags.
@@ -57,17 +57,17 @@ func IsSetBonusProc(row *spelldata.Spell) bool {
 	return len(row.Effects) == 1 && row.Effects[0].Aura == dbcenums.A_PROC_TRIGGER_SPELL && row.FiredSpell() != spelldata.Nil
 }
 
-func shapeOfSetBonusProc(row *spelldata.Spell) setBonusProcShape {
+func shapeOfFired(row *spelldata.Spell) firedShape {
 	fired := row.FiredSpell()
 	switch {
 	case fired.ProcDamageEffect() != spelldata.NilEffect && fired.PeriodicDamageEffect() == spelldata.NilEffect:
-		return setBonusProcDamage
-	case fired.EnergizeEffect() != spelldata.NilEffect:
-		return setBonusProcEnergize
+		return firedDamage
+	case fired.EnergizeEffect() != spelldata.NilEffect || fired.CategoryCooldownEffect() != spelldata.NilEffect:
+		return firedGain
 	case !slices.ContainsFunc(fired.Effects, func(e spelldata.Effect) bool { return !spelldata.AppliesAura(e.Type) }):
-		return setBonusProcAuras
+		return firedAuras
 	}
-	return setBonusProcUnbuilt
+	return firedUnbuilt
 }
 
 // Why a generated set cannot register the spell, or nil where it can. A proc spell of a class family whose
@@ -83,20 +83,25 @@ func SetBonusUnsupported(row *spelldata.Spell) []string {
 	if row.ClassFlags.Family != 0 && row.Effects[0].ClassFlags.IsZero() {
 		unsupported = append(unsupported, fmt.Sprintf("names class family %d and none of its spells", row.ClassFlags.Family))
 	}
+	return append(unsupported, attachFiredUnsupported(row)...)
+}
+
+// Why attachFired cannot build the spell a proc fires, or nil where it can.
+func attachFiredUnsupported(row *spelldata.Spell) []string {
 	fired := row.FiredSpell()
-	switch shapeOfSetBonusProc(row) {
-	case setBonusProcDamage:
-	case setBonusProcEnergize:
-		unsupported = append(unsupported, FiredSpellUnsupported(row)...)
-	case setBonusProcAuras:
-		unsupported = append(unsupported, spelldata.ItemAuraUnsupported(fired, false)...)
+	switch shapeOfFired(row) {
+	case firedDamage:
+		return effectsBesideProc(row)
+	case firedGain:
+		return FiredSpellUnsupported(row)
+	case firedAuras:
+		unsupported := append(effectsBesideProc(row), spelldata.ItemAuraUnsupported(fired, false)...)
 		if len(spelldata.EffectsOn(fired, spelldata.AuraOnEnemy)) > 0 {
 			unsupported = append(unsupported, fmt.Sprintf("%d puts auras on an enemy", fired.ID))
 		}
-	default:
-		unsupported = append(unsupported, fmt.Sprintf("%d fires %d, which neither deals damage at once, fills a bar nor only applies auras", row.ID, fired.ID))
+		return unsupported
 	}
-	return unsupported
+	return []string{fmt.Sprintf("%d fires %d, which neither deals damage at once, fills a bar, changes a category's cooldown nor only applies auras", row.ID, fired.ID)}
 }
 
 // Swing and cast set procs a Windfury Totem hit never rolls (EV-0144).
@@ -109,7 +114,6 @@ var setBonusProcsDeafToCountedSwings = map[int32]bool{
 // as a trigger and that hears melee swings and spells at procs per minute gets a listener for each. The
 // pair shares no cooldown, and no such spell states one.
 func attachSetBonusProc(character *core.Character, setBonusAura *core.Aura, row *spelldata.Spell) {
-	fired := row.FiredSpell()
 	castsRollTheRate := false
 	trigger := spelldata.ProcTrigger(character, row, nil, spelldata.ItemProcChance(row),
 		func(_ *core.Character, trigger *core.ProcTrigger) {
@@ -123,28 +127,34 @@ func attachSetBonusProc(character *core.Character, setBonusAura *core.Aura, row 
 				trigger.HearsCountedSwings = false
 			}
 		})
-	switch shapeOfSetBonusProc(row) {
-	case setBonusProcDamage:
-		attachProcDamage(character, &trigger, spellDataProcDamageSpell(character, fired, true))
-	case setBonusProcEnergize:
+	if !attachFired(character, &trigger, row) {
+		return
+	}
+	setBonusAura.AttachProcTrigger(trigger)
+	if castsRollTheRate {
+		setBonusAura.AttachProcTrigger(SpellCastPPMTrigger(character, row, trigger.Handler))
+	}
+}
+
+// Gives the trigger the handler that runs the spell its row fires. False where the wearer has no bar
+// the gain fills.
+func attachFired(character *core.Character, trigger *core.ProcTrigger, row *spelldata.Spell) bool {
+	fired := row.FiredSpell()
+	switch shapeOfFired(row) {
+	case firedDamage:
+		attachProcDamage(character, trigger, spellDataProcDamageSpell(character, fired, true))
+	case firedGain:
 		trigger.Handler = FiredSpellHandler(character, trigger.ActionID, row)
-		if trigger.Handler == nil {
-			// The wearer has no bar the gain fills.
-			return
-		}
-	case setBonusProcAuras:
+	case firedAuras:
 		auras := newSpellDataAuras(character, fired, spelldata.AuraConfig(fired), 0)
 		callback := trigger.Callback
 		trigger.Handler = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
 			auras.activate(sim, procDamageTarget(character, callback, spell, result))
 		}
 	default:
-		panic(fmt.Sprintf("set bonus %d fires %d, which no set bonus proc builds", row.ID, fired.ID))
+		panic(fmt.Sprintf("%d fires %d, which attachFired does not build", row.ID, fired.ID))
 	}
-	setBonusAura.AttachProcTrigger(trigger)
-	if castsRollTheRate {
-		setBonusAura.AttachProcTrigger(SpellCastPPMTrigger(character, row, trigger.Handler))
-	}
+	return trigger.Handler != nil
 }
 
 // A listener for the spell's procs per minute on spell casts. A cast of a damaging or healing spell rolls

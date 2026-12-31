@@ -320,10 +320,15 @@ func newImbuedSim(t *testing.T, player *proto.Player, consumableID, enchantID, p
 	return sim, sim.Raid.Parties[0].Players[0].(*testCaster)
 }
 
-// A landed hit, and the spell batch window the proc it set off resolves after.
+// A landed hit of 100 damage.
 func dealHit(t *testing.T, sim *core.Simulation, caster *testCaster, mask core.ProcMask) {
+	dealHitFor(t, sim, caster, mask, 100)
+}
+
+// A landed hit, and the spell batch window the proc it set off resolves after.
+func dealHitFor(t *testing.T, sim *core.Simulation, caster *testCaster, mask core.ProcMask, damage float64) {
 	caster.OnSpellHitDealt(sim, &core.Spell{ProcMask: mask, SpellSchool: core.SpellSchoolPhysical, Unit: &caster.Unit},
-		&core.SpellResult{Target: sim.Encounter.ActiveTargetUnits[0], Outcome: core.OutcomeHit, Damage: 100})
+		&core.SpellResult{Target: sim.Encounter.ActiveTargetUnits[0], Outcome: core.OutcomeHit, Damage: damage})
 	stepPast(t, sim, sim.CurrentTime+core.SpellBatchWindow)
 }
 
@@ -333,8 +338,8 @@ func takeHit(t *testing.T, sim *core.Simulation, caster *testCaster) {
 	stepPast(t, sim, sim.CurrentTime+core.SpellBatchWindow)
 }
 
-// A proc spell stating one A_PROC_TRIGGER_SPELL is built where the spell it fires restores mana to the
-// wearer or changes one of the wearer's category cooldowns, and refused where that spell does neither.
+// FiredSpellHandler builds a proc spell stating one A_PROC_TRIGGER_SPELL where the spell it fires restores
+// mana to the wearer or changes one of the wearer's category cooldowns. One that does neither is refused.
 func TestFiredSpellUnsupported(t *testing.T) {
 	const gainID, cooldownID, damageID int32 = 1306613, 1306610, 1293421
 	onWearer := [2]dbcenums.ImplicitTarget{dbcenums.TARGET_UNIT_CASTER}
@@ -459,6 +464,149 @@ func TestSparkResetsItsCategoryOnHitsTaken(t *testing.T) {
 	}
 	if chance := trigger.StatedChance(); !plausibleProcs(procs, 50, chance) {
 		t.Errorf("%d procs over 50 hits taken, want about %v at %v", procs, 50*chance, chance)
+	}
+}
+
+// Scroll of Imbue Striking's enchant 8708 names 1308935, which fires 1308937's Arcane damage. Scroll of
+// Imbue Quickening's 8712 names 1309765, which fires 1309761's wand speed.
+const (
+	strikingProc   int32 = 1308935
+	quickeningProc int32 = 1309765
+)
+
+// How often the wearer has cast the spell Imbue Striking's proc fires.
+func strikingCasts(t *testing.T, caster *testCaster) int32 {
+	t.Helper()
+	return mustGetSpell(t, caster, firedSpell(strikingProc).ID).SpellMetrics[caster.CurrentTarget.UnitIndex].Casts
+}
+
+// Each spell hit outside the trigger's lockout rolls its chance to cast the missile, a landing with no
+// damage among them. A hit inside it casts none, and neither does a swing or a wand shot.
+func TestStrikingCastsItsMissileOnSpellHits(t *testing.T) {
+	editRow(t, strikingProc, func(s *spelldata.Spell) { s.ICDMs = 5000 })
+	trigger := spelldata.MustFind(strikingProc)
+	sim, mage := newImbuedSim(t, testMage(), 991521, 8708, strikingProc)
+
+	for range 50 {
+		for _, mask := range []core.ProcMask{core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeOHAuto, core.ProcMaskRangedAuto} {
+			dealHit(t, sim, mage, mask)
+		}
+	}
+	if got := strikingCasts(t, mage); got != 0 {
+		t.Fatalf("swings and shots cast the missile %d times, want none", got)
+	}
+
+	var procs int32
+	for i := range 100 {
+		stepPast(t, sim, sim.CurrentTime+trigger.ICD())
+		dealHitFor(t, sim, mage, core.ProcMaskSpellDamage, float64(i%2*100))
+		if strikingCasts(t, mage) == procs {
+			continue
+		}
+		procs = strikingCasts(t, mage)
+		for range 20 {
+			dealHit(t, sim, mage, core.ProcMaskSpellDamage)
+		}
+		if got := strikingCasts(t, mage); got != procs {
+			t.Fatalf("hits inside the %v lockout cast the missile %d more times, want none", trigger.ICD(), got-procs)
+		}
+	}
+	if chance := trigger.StatedChance(); !plausibleProcs(procs, 100, chance) {
+		t.Errorf("%d procs over 100 spell hits, want about %v at %v", procs, 100*chance, chance)
+	}
+}
+
+// A spell comes from no weapon hand, so its hits roll while the imbued weapon is worn and stop once the
+// swap set, which carries no imbue, takes its place.
+func TestStrikingFollowsTheImbuedWeapon(t *testing.T) {
+	const imbueID int32 = 991523
+	everyHit(t, strikingProc)
+	core.AddToDatabase(&proto.SimDatabase{Consumables: []*proto.Consumable{{Id: imbueID, Name: "Test Striking",
+		Type: proto.ConsumableType_ConsumableTypeWeaponImbue, TemporaryEnchant: &proto.SimEnchant{EffectId: 8708}}}})
+	NewSpellDataTemporaryEnchant(imbueID, SchoolPiercing{}, strikingProc)
+	sim, character := newImbueSwapSim(t, &proto.ConsumesSpec{MhWeaponImbueId: imbueID}, true)
+	mage := sim.Raid.Parties[0].Players[0].(*testCaster)
+
+	for _, tc := range []struct {
+		set  proto.APLActionItemSwap_SwapSet
+		want int32
+	}{{proto.APLActionItemSwap_Main, 1}, {proto.APLActionItemSwap_Swap1, 0}, {proto.APLActionItemSwap_Main, 1}} {
+		character.ItemSwap.SwapItems(sim, tc.set, false)
+		stepPast(t, sim, sim.CurrentTime+spelldata.MustFind(strikingProc).ICD())
+		before := strikingCasts(t, mage)
+		dealHit(t, sim, mage, core.ProcMaskSpellDamage)
+		if got := strikingCasts(t, mage) - before; got != tc.want {
+			t.Errorf("a spell hit in the %v set cast the missile %d times, want %d", tc.set, got, tc.want)
+		}
+	}
+}
+
+// With the imbue on the main hand of one set and the off hand of the other, only the hand carrying it in
+// the worn set rolls.
+func TestImbueRollsOnTheHandCarryingItInTheWornSet(t *testing.T) {
+	const imbueID int32 = 991524
+	everyHit(t, manabladeProc)
+	core.AddToDatabase(&proto.SimDatabase{Consumables: []*proto.Consumable{{Id: imbueID, Name: "Test Manablade",
+		Type: proto.ConsumableType_ConsumableTypeWeaponImbue, TemporaryEnchant: &proto.SimEnchant{EffectId: 8715}}}})
+	NewSpellDataTemporaryEnchant(imbueID, SchoolPiercing{}, manabladeProc)
+	sim, character := newImbueSwapSim(t, &proto.ConsumesSpec{MhWeaponImbueId: imbueID, SwapOhWeaponImbueId: imbueID}, true)
+	mage := sim.Raid.Parties[0].Players[0].(*testCaster)
+
+	for _, tc := range []struct {
+		set             proto.APLActionItemSwap_SwapSet
+		silent, carries core.ProcMask
+	}{
+		{proto.APLActionItemSwap_Main, core.ProcMaskMeleeOHAuto, core.ProcMaskMeleeMHAuto},
+		{proto.APLActionItemSwap_Swap1, core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeOHAuto},
+	} {
+		character.ItemSwap.SwapItems(sim, tc.set, false)
+		stepPast(t, sim, sim.CurrentTime+spelldata.MustFind(manabladeProc).ICD())
+		_, before := gainedFrom(mage, imbueID)
+		dealHit(t, sim, mage, tc.silent)
+		if _, got := gainedFrom(mage, imbueID); got != before {
+			t.Errorf("the hand without the imbue procs it in the %v set", tc.set)
+		}
+		dealHit(t, sim, mage, tc.carries)
+		if _, got := gainedFrom(mage, imbueID); got != before+1 {
+			t.Errorf("the hand with the imbue procs it %d times in the %v set, want once", got-before, tc.set)
+		}
+	}
+}
+
+// A spell hit puts up 1309761, whose ranged haste speeds up the wand.
+func TestQuickeningSpeedsUpTheWand(t *testing.T) {
+	everyHit(t, quickeningProc)
+	sim, mage := newImbuedSim(t, testMage(), 991522, 8712, quickeningProc)
+	before := mage.PseudoStats.RangedSpeedMultiplier
+
+	dealHit(t, sim, mage, core.ProcMaskSpellDamage)
+	if got := mage.PseudoStats.RangedSpeedMultiplier; got <= before {
+		t.Errorf("a spell hit leaves the ranged speed multiplier at %v, want over %v", got, before)
+	}
+}
+
+// An imbue's proc is built where the spell it fires deals damage at once or puts auras on the wearer, and
+// refused where that spell puts one on an enemy.
+func TestEnchantProcUnsupported(t *testing.T) {
+	onWearer := [2]dbcenums.ImplicitTarget{dbcenums.TARGET_UNIT_CASTER}
+	onEnemy := [2]dbcenums.ImplicitTarget{dbcenums.TARGET_UNIT_TARGET_ENEMY}
+	fired := firedSpell(strikingProc).ID
+	for _, tc := range []struct {
+		name   string
+		effect spelldata.Effect
+		builds bool
+	}{
+		{"damage", spelldata.Effect{Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 100, Target: onEnemy}, true},
+		{"a buff", spelldata.Effect{Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_RANGED_HASTE, BasePoints: 20, Target: onWearer}, true},
+		{"a root", spelldata.Effect{Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_MOD_ROOT, Target: onEnemy}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.effect.SpellID = fired
+			editRow(t, fired, func(s *spelldata.Spell) { s.DurationMs, s.Effects = 10000, []spelldata.Effect{tc.effect} })
+			if got := EnchantProcUnsupported(spelldata.MustFind(strikingProc)); (len(got) == 0) != tc.builds {
+				t.Errorf("refused for %v, want it built: %v", got, tc.builds)
+			}
+		})
 	}
 }
 

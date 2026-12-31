@@ -174,14 +174,11 @@ func registerSpellDataEnergizeProc(cfg SpellDataProc) {
 	})
 }
 
-// Why the spell a proc fires cannot be built, or nil where it can: the proc's spell states no effect
-// beside its trigger, and the spell it fires (FiredSpell) puts mana, rage or energy into the wearer's
-// bar at once or changes the cooldown of one of the wearer's spell categories.
+// Why FiredSpellHandler cannot build the spell a proc fires, or nil where it can: the proc's spell states
+// no effect beside its trigger, and the spell it fires (FiredSpell) puts mana, rage or energy into the
+// wearer's bar at once or changes the cooldown of one of the wearer's spell categories.
 func FiredSpellUnsupported(row *spelldata.Spell) []string {
-	var unsupported []string
-	if len(row.Effects) > 1 {
-		unsupported = append(unsupported, fmt.Sprintf("%d states effects beside its proc, which the listener leaves out", row.ID))
-	}
+	unsupported := effectsBesideProc(row)
 	fired := row.FiredSpell()
 	gain, cooldown := fired.EnergizeEffect(), fired.CategoryCooldownEffect()
 
@@ -203,6 +200,13 @@ func FiredSpellUnsupported(row *spelldata.Spell) []string {
 		unsupported = append(unsupported, fmt.Sprintf("%d fires %d, which neither restores a resource nor changes a spell category's cooldown", row.ID, fired.ID))
 	}
 	return unsupported
+}
+
+func effectsBesideProc(row *spelldata.Spell) []string {
+	if len(row.Effects) > 1 {
+		return []string{fmt.Sprintf("%d states effects beside its proc, which the listener leaves out", row.ID)}
+	}
+	return nil
 }
 
 // What the spell a proc fires does, or nil where the wearer has no bar its gain fills. A

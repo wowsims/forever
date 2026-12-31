@@ -140,7 +140,7 @@ func RegisterAllSetBonuses() {
 		//
 		// 1% chance on a melee hit to call forth the spirit of Eskhandar to protect you in battle for 2min.
 		// https://www.wowhead.com/forever/spell=22648
-		// unsupported: 22648 fires 22649, which neither deals damage at once, fills a bar nor only applies auras
+		// unsupported: 22648 fires 22649, which neither deals damage at once, fills a bar, changes a category's cooldown nor only applies auras
 		// 4: {22648},
 	})
 
