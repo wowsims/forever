@@ -10,7 +10,7 @@
 - Date: not recorded
 - Pull request: #409
 - Later count: procs under the seal, §Count of the 2026-11-25 to 2026-12-31 reports
-- Later count: Echo of Command, §Echo of Command under Seal of the Crusader
+- Later count: Echo of Command, §Count of the 2026-11-11 to 2026-12-31 reports
 
 The talent's row (9452) carries two dummy effects and a ProcChance column of 100.
 
@@ -21,8 +21,8 @@ The talent's row (9452) carries two dummy effects and a ProcChance column of 100
 | 3.6 speed | Righteousness | 66 / 205              | 32.2%  |
 | 3.6 speed | Crusader      | 80 / 394              | 20.3%  |
 
-- 5 procs a minute on the weapon's speed, cut by 1.4 under Seal of the Crusader, fits all four (fit 5.0, 95% interval
-  4.5 to 5.5).
+- 5 procs a minute on the weapon's speed, cut by 1.4 under Seal of the Crusader, fits all four rows. The fit is 5.0,
+  95% interval 4.5 to 5.5.
 - Seal of Righteousness's damage never procs it. In every proc with the seal's damage nearby, the buff is logged before
   that damage.
 - Under Seal of the Crusader, white hits deal 1/1.4 of their damage, attack power's share included. The 3.6 speed axe's
@@ -64,7 +64,7 @@ A swing procs when the proc logs from 20 ms before it to 110 ms after. Ancient P
 travel. For them, take swings with no other melee hit within 800 ms and look 800 ms ahead. For Vindication, take the
 swings on an enemy up to its first application.
 
-Compare the swings under the seal with the same paladin's swings on the same weapon under another seal or none
+Compare a paladin's swings under the seal with their swings under another seal or none, weapon by weapon
 (Mantel-Haenszel ratio). Take the 95% interval from resampling characters. Then run the count again on lone Holy Strikes.
 The seal's 1/1.4 is 0.71.
 
@@ -100,12 +100,14 @@ Under the seal, a white swing's chance against the same paladin's Holy Strike:
 | Crusader                  | 1.05 [1.01, 1.11]         |
 | Fiery Weapon              | 0.97 [0.91, 1.03]         |
 
+- Vindication: both reads against other seals sit about 5% high. Its white swing against its Holy Strike under the same
+  seal reads 0.71.
 - Bolt's Charged Eyeball: a flat chance per hit keeps all of it, so the cut is on procs per minute.
 - Shadow Oil and Hand of Justice: left out. An extra swing or strike beside a proc takes the swing out of the count under
   a seal that strikes. Against seals that do not strike they read 1.05 [0.98, 1.12] and 0.95 [0.76, 1.19].
 - The Unstoppable Force: left out, since most enemies resist its stun and log nothing.
 
-## Echo of Command under Seal of the Crusader
+## Count of the 2026-11-11 to 2026-12-31 reports
 
 - Sources: Warcraft Logs (forever.warcraftlogs.com), 4,471 reports in which a paladin gains Echo of Command (1311703)
   and applies Seal of the Crusader Rank 6 (20308) 30 or more times each
@@ -114,9 +116,9 @@ Under the seal, a white swing's chance against the same paladin's Holy Strike:
 - Pull request: #1895
 
 Take each landed white swing that uses up the Echo under a seal other than Seal of Command. Leave out killing blows,
-releases with a second melee hit beside them and fights a second report repeats. Count the Seal of Command hits (20424)
-from 60 ms before the Echo ends to 100 ms after, at most one a stack. Divide them by the stacks times the main hand's
-base speed in minutes. Take the 95% interval from resampling characters.
+releases with a second melee hit beside them and fights a second report repeats. Count the Seal of Command hits
+(20424) from 60 ms before the Echo ends to 100 ms after. Count at most one a stack. Divide them by the stacks times
+the main hand's base speed in minutes. Take the 95% interval from resampling characters.
 
 | Seal at the swing    |  Swings |  Stacks |    Hits | Characters | Procs a minute    |
 | -------------------- | ------: | ------: | ------: | ---------: | ----------------- |

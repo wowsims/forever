@@ -55,13 +55,7 @@ func unsealedWrathPaladinWith(t *testing.T, talents string, raidBuffs *proto.Rai
 	}
 
 	righteousnessHits = func(tag int32) int32 {
-		var casts int32
-		for _, spell := range pal.Spellbook {
-			if spell.Matches(paladin.SpellMaskSealOfRighteousnessProc) && spell.ActionID.Tag == tag {
-				casts += spell.SpellMetrics[pal.CurrentTarget.UnitIndex].Casts
-			}
-		}
-		return casts
+		return castsOnTarget(pal, paladin.SpellMaskSealOfRighteousnessProc, tag)
 	}
 
 	strike := pal.RegisterSpell(core.SpellConfig{
@@ -81,6 +75,16 @@ func unsealedWrathPaladinWith(t *testing.T, talents string, raidBuffs *proto.Rai
 		passUnsealedWrathCooldown(sim)
 	}
 	return sim, pal, swing, righteousnessHits
+}
+
+// The casts on the current target so far of the spells with this mask and tag.
+func castsOnTarget(pal *paladin.Paladin, mask int64, tag int32) (casts int32) {
+	for _, spell := range pal.Spellbook {
+		if spell.Matches(mask) && spell.ActionID.Tag == tag {
+			casts += spell.SpellMetrics[pal.CurrentTarget.UnitIndex].Casts
+		}
+	}
+	return casts
 }
 
 func castSeal(t *testing.T, sim *core.Simulation, pal *paladin.Paladin, id int32) {
@@ -392,27 +396,19 @@ func TestUnsealedWrathStoresLightAndWisdom(t *testing.T) {
 
 // A copy of Seal of Command used by a swing under Seal of the Crusader procs less by the seal's speed factor.
 func TestEchoOfCommandProcsLessUnderSealOfTheCrusader(t *testing.T) {
-	const encounters, spends = 4, 300 // The spends end before the encounter does.
-	const copies = 3 * encounters * spends
+	const encounters, uses = 4, 300 // The uses end before the encounter does.
+	const copies = 3 * encounters * uses
 	hitsUnder := func(seal int32) float64 {
 		sim, pal, swing, _ := unsealedWrathPaladin(t)
 		echoOfCommand := pal.GetAuraByID(core.ActionID{SpellID: 1311703})
-		echoHits := func() int32 {
-			var casts int32
-			for _, spell := range pal.Spellbook {
-				if spell.Matches(paladin.SpellMaskSealOfCommandProc) && spell.ActionID.Tag == 1311703 {
-					casts += spell.SpellMetrics[pal.CurrentTarget.UnitIndex].Casts
-				}
-			}
-			return casts
-		}
+		echoHits := func() int32 { return castsOnTarget(pal, paladin.SpellMaskSealOfCommandProc, 1311703) }
 		var hits int32
 		for range encounters {
 			sim.Cleanup()
 			sim.Reset()
 			pal.AutoAttacks.CancelAutoSwing(sim)
 			before := echoHits()
-			for range spends {
+			for range uses {
 				castSeal(t, sim, pal, paladin.SealOfCommandRankMap.Highest().ID)
 				for range 3 {
 					swing()

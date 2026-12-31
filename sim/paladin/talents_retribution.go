@@ -88,8 +88,8 @@ func (paladin *Paladin) applyConviction() {
 // Vindication - Gives your damaging melee attacks a chance to reduce the target's Attack Power by
 // 68/136/204 for 30 sec.
 //
-// No rate in game files. In game it is 5 procs a minute (EV-0062). Melee specials roll the
-// same chance (EV-0156). The talent's proc mask also hears them.
+// No rate in game files. In game it is 5 procs a minute (EV-0062). The talent's proc mask also hears melee
+// specials, which roll a white swing's chance (EV-0156) and lose none of it to Seal of the Crusader.
 const vindicationPPM = 5
 
 func (paladin *Paladin) applyVindication() {

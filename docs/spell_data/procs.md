@@ -76,9 +76,10 @@ already running keeps its length.
 | `SpentByAnyResult()`   | for `AttachChargeSpender`: the first cast result uses the charge, a miss, dodge or parry included                                                                                                                                        |
 | `ItemProcChance(s)`    | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                                                                                   |
 
-An aura's procs per minute, from the row or from `PPM(n)`, roll through `NewLegacyPPMManager`. Under Seal of the
-Crusader or Juju Flurry, each faster white swing has that much less of the chance, 1/1.4 under the seal. Specials keep
-the full chance, and so do chance-on-hit weapon procs and weapon enchants on every hit (EV-0062).
+A trigger's procs per minute on weapon hits, from the row or from `PPM(n)`, roll through `NewLegacyPPMManager`. Under
+Seal of the Crusader or Juju Flurry, each faster white swing has that much less of the chance, 1/1.4 under the seal.
+Specials keep the full chance, and so do chance-on-hit weapon procs and weapon enchants on every hit (EV-0062). Holy
+Strike is the one special measured. Omen of Clarity rolls its own rate and takes the same cut.
 
 If a trigger ends with neither a chance nor a manager, it panics and names the spell. A spell with
 no stated rate never means a listener that fires on every qualifying hit. A procs-per-minute rate with
