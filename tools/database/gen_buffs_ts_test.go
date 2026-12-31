@@ -52,11 +52,19 @@ func TestRenderBuffsDebuffsTSShapes(t *testing.T) {
 				{SpellID: 25916, CastSpellID: 25916, Label: "Greater Blessing of Might Rank 2"},
 			},
 		},
+		{
+			BuffSpec: buffmanifest.BuffSpec{
+				Field: "arcanite_dragonlings", Stats: []proto.Stat{proto.Stat_StatFireDamage}, Label: "Arcanite Dragonlings",
+				TooltipItemID: 16022,
+			},
+			Scope: buffmanifest.ScopeDebuff, Proto: buffmanifest.ProtoInt32, Kind: buffmanifest.KindManual,
+			Go: "ArcaniteDragonlings", SpellID: 9658, CastSpellID: 9658, DBName: "Flame Buffet",
+		},
 	}
 
 	rendered, err := RenderBuffsDebuffsTS(rows)
 	if err != nil {
-		t.Fatalf("rendering four rows: %v", err)
+		t.Fatalf("rendering five rows: %v", err)
 	}
 	out := string(rendered)
 
@@ -86,6 +94,12 @@ func TestRenderBuffsDebuffsTSShapes(t *testing.T) {
 	fieldName: 'manaTideTotems',
 	label: 'Mana Tide Totem',
 });`,
+		`export const ArcaniteDragonlings = makeMultistateDebuffInput({
+	actionId: ActionId.fromItemId(16022),
+	numStates: 6,
+	fieldName: 'arcaniteDragonlings',
+	label: 'Arcanite Dragonlings',
+});`,
 		`export const GENERATED_RAID_BUFFS_CONFIG: RenderableStatOptions[] = [
 	{
 		config: ShadowProtection,
@@ -111,6 +125,10 @@ func TestRenderBuffsDebuffsTSShapes(t *testing.T) {
 		config: HuntersMark,
 		stats: [Stat.StatRangedAttackPower],
 		ownerClass: Class.ClassHunter,
+	},
+	{
+		config: ArcaniteDragonlings,
+		stats: [Stat.StatFireDamage],
 	},
 ];`,
 	}
