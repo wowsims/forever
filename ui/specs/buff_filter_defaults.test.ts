@@ -1,4 +1,5 @@
 import { applyIndividualDefaults, type DefaultsHost } from '@features/settings/model/apply_defaults';
+import { AreaType, Spec } from '@generated/proto/common';
 import type { SpecDefinition } from '@sim/spec_config';
 import { makeIndividualSim, serveRealDatabase } from '@testing/sim/individual_sim';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -27,10 +28,11 @@ describe('default swap consumables', () => {
 });
 
 describe('default encounter zone', () => {
-	it.each(specs)('%s starts in a zone, with the areas the database gives it', async (_file, spec) => {
+	it.each(specs)('%s starts in a zone with the expected area types', async (_file, spec) => {
 		const { sim } = await applyDefaults(spec);
 		const zone = sim.db.getZone(sim.encounter.getZoneId());
 		expect(zone).toBeTruthy();
-		expect(sim.encounter.getAreaTypes()).toEqual(zone!.areaTypes);
+		const extraAreas = spec.spec === Spec.SpecFeralCatDruid ? [AreaType.AreaTypeHaunted] : [];
+		expect(sim.encounter.getAreaTypes()).toEqual([...zone!.areaTypes, ...extraAreas]);
 	});
 });
