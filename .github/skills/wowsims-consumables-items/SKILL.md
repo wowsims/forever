@@ -142,8 +142,9 @@ is registered. Items and enchants work differently:
     - A creature's spells reach the store through `overrides.ExtraSpells`. `shared.GuardianBuff` casts one on the
       creature, and on its owner too where the spell targets the master.
     - A damage spell is a `Config` written beside its creature at the creature's level. Acid Spit is in
-      `sim/common/forever/items_dragons_call.go`, and Flame Buffet with its debuff is in
-      `sim/common/forever/items_arcanite_dragonling.go`.
+      `sim/common/forever/items_dragons_call.go`, and Flame Buffet is in
+      `sim/common/forever/items_arcanite_dragonling.go`. Its debuff and timers are in
+      `sim/core/buffs/arcanite_dragonling.go`, which the raid's dragonlings share.
     - A use whose creature has no entry registers nothing. The generator lists the item as missing its effect until the
       next db run after the entry lands.
     - A summon on a proc or a set bonus is wired by hand with `shared.RegisterItemGuardian`, `shared.Guardians` and

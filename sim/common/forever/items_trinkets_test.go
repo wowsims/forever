@@ -1828,6 +1828,105 @@ func TestFlameBuffetStacksRaiseTheFireDamageTakenAtTheSpellsCoefficient(t *testi
 	}
 }
 
+// A warrior with or without Arcanite Dragonling 16022 beside the raid's, on two targets with some fire resistance.
+func dragonlingFight(worn bool, raid int32, iterations int32) *proto.RaidSimRequest {
+	trinket := core.TernaryInt32(worn, 16022, 0)
+	resistances := make([]float64, stats.ProtoStatsLen)
+	resistances[proto.Stat_StatFireResistance] = 60
+	return &proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{RandomSeed: 7, Iterations: iterations},
+		Raid: core.SinglePlayerRaidProto(&proto.Player{
+			Name: "Wearer", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceOrc,
+			Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
+				ClassOptions: &proto.WarriorOptions{DefaultStance: proto.WarriorStance_WarriorStanceBerserker}}}},
+			Equipment:   equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: trinket}),
+			Consumables: &proto.ConsumesSpec{},
+			Buffs:       &proto.IndividualBuffs{},
+			Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{
+				Action: &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{
+					SpellId: core.ActionID{ItemID: 16022}.ToProto()}}}}}},
+		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{ArcaniteDragonlings: raid}),
+		Encounter: &proto.Encounter{Duration: 110, Targets: []*proto.Target{
+			{Name: "main target", Level: 63, Stats: resistances}, {Name: "second target", Level: 63, Stats: resistances}}},
+	}
+}
+
+// The Flame Buffets 9658 that land on each target a fight.
+func flameBuffetLandings(t *testing.T, fight *proto.RaidSimRequest) (first, second float64) {
+	t.Helper()
+	result := core.RunRaidSim(fight)
+	if result.Error != nil {
+		t.Fatalf("the sim failed: %s", result.Error.Message)
+	}
+	on := func(target *proto.UnitMetrics) float64 {
+		for _, aura := range target.Auras {
+			if aura.Id.GetSpellId() == 9658 {
+				return aura.ProcsAvg
+			}
+		}
+		return 0
+	}
+	return on(result.EncounterMetrics.Targets[0]), on(result.EncounterMetrics.Targets[1])
+}
+
+// Each of the raid's dragonlings lands Flame Buffet 9658 on the raid's target as often as a worn one. The worn one's
+// Flame Breath can hold a cast back, so the counts agree within 3%.
+func TestTheRaidsArcaniteDragonlingsLandLikeAWornOne(t *testing.T) {
+	one, _ := flameBuffetLandings(t, dragonlingFight(true, 0, 4000))
+	if one == 0 {
+		t.Fatal("a worn Arcanite Dragonling lands no Flame Buffet")
+	}
+	for _, tc := range []struct {
+		worn        bool
+		raid        int32
+		dragonlings float64
+	}{{false, 1, 1}, {true, 2, 3}, {false, 5, 5}} {
+		main, second := flameBuffetLandings(t, dragonlingFight(tc.worn, tc.raid, 4000))
+		if want := tc.dragonlings * one; math.Abs(main-want) > 0.03*want {
+			t.Errorf("worn %v with %d in the raid lands %.3f a fight, want %.3f within 3%%", tc.worn, tc.raid, main, want)
+		}
+		if second != 0 {
+			t.Errorf("worn %v with %d in the raid lands %.3f a fight on the second target, want 0", tc.worn, tc.raid, second)
+		}
+	}
+}
+
+// With the first target not up at the pull, the raid's dragonlings attack the one the raid starts on.
+func TestTheRaidsArcaniteDragonlingsAttackTheTargetTheRaidStartsOn(t *testing.T) {
+	fight := dragonlingFight(false, 5, 100)
+	fight.Encounter.Targets[0].DisabledAtStart = true
+	if down, up := flameBuffetLandings(t, fight); down != 0 || up == 0 {
+		t.Errorf("they land %.3f a fight on the target that is down and %.3f on the one that is up, want none and some", down, up)
+	}
+}
+
+// The raid's dragonlings and a worn one stack one Flame Buffet 9658, worth its amount a stack.
+func TestTheRaidsArcaniteDragonlingsStackTheWornOnesDebuff(t *testing.T) {
+	sim := core.NewSim(dragonlingFight(true, 5, 1), simsignals.CreateSignals())
+	sim.Reset()
+	sim.PrePull()
+	target := sim.Encounter.AllTargets[0]
+	debuff := target.GetAuraByID(core.ActionID{SpellID: 9658})
+	perStack := spelldata.MustFind(9658).FirstAura(dbcenums.A_MOD_DAMAGE_TAKEN).AverageAt(core.CharacterLevel)
+	full := false
+	for sim.CurrentTime < 109*time.Second && !sim.Step() {
+		full = full || debuff.GetStacks() == debuff.MaxStacks
+		if got, want := target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexFire], perStack*float64(debuff.GetStacks()); math.Abs(got-want) > 1e-9 {
+			t.Fatalf("at %v the target takes %v more fire damage at %d stacks, want %v", sim.CurrentTime, got, debuff.GetStacks(), want)
+		}
+	}
+	worn := ownedGuardian(sim.Raid.Parties[0].Players[0].GetCharacter(), "Arcanite Dragonling")
+	if landed := worn.GetSpell(core.ActionID{SpellID: 9658}).SpellMetrics[target.UnitIndex].Hits; landed == 0 {
+		t.Error("the worn dragonling landed no Flame Buffet")
+	}
+	if !full {
+		t.Errorf("6 dragonlings never reached %d stacks", debuff.MaxStacks)
+	}
+	if debuff.IsActive() {
+		t.Error("the debuff is still up 45 s after the dragonlings left")
+	}
+}
+
 // Two worn copies of Orb of Fire 12805 each cast 13441 on a hit that procs both, and with an ICD on
 // the trigger each copy waits out its own.
 func TestOrbOfFireWornTwiceCastsOncePerCopy(t *testing.T) {

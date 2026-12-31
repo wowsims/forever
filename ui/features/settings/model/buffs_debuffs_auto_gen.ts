@@ -7,6 +7,7 @@ import {
 	makeBooleanIndividualBuffInput,
 	makeBooleanPartyBuffInput,
 	makeBooleanRaidBuffInput,
+	makeMultistateDebuffInput,
 	makeMultistateIndividualBuffInput,
 	makeMultistatePartyBuffInput,
 	makeRankedIndividualBuffInput,
@@ -479,6 +480,13 @@ export const Thunderfury = makeBooleanDebuffInput({
 
 // puncture_armor: the hand-written inputs are the three weapons, one item icon per state, which no manifest row carries.
 
+export const ArcaniteDragonlings = makeMultistateDebuffInput({
+	actionId: ActionId.fromItemId(16022),
+	numStates: 6,
+	fieldName: 'arcaniteDragonlings',
+	label: 'Arcanite Dragonlings',
+});
+
 export const GENERATED_RAID_BUFFS_CONFIG: RenderableStatOptions[] = [
 	{
 		config: ArcaneIntellect,
@@ -824,6 +832,10 @@ export const GENERATED_DEBUFFS_CONFIG: RenderableStatOptions[] = [
 	{
 		config: Thunderfury,
 		stats: [Stat.StatNatureDamage, Stat.StatStamina, Stat.StatDefenseRating],
+	},
+	{
+		config: ArcaniteDragonlings,
+		stats: [Stat.StatFireDamage],
 	},
 ];
 

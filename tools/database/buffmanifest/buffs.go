@@ -824,4 +824,17 @@ var Debuffs = []BuffSpec{
 			proto.Stat_StatAttackPower,
 		},
 	},
+	// The state is how many other raiders summon one. The parse has no field for damage taken from fire alone, so the
+	// driver's aura adds it.
+	{
+		Field:         "arcanite_dragonlings",
+		SpellID:       9658,
+		TooltipItemID: 16022,
+		Kind:          KindManual,
+		Proto:         ProtoInt32,
+		Label:         "Arcanite Dragonlings",
+		Stats: []proto.Stat{
+			proto.Stat_StatFireDamage,
+		},
+	},
 }

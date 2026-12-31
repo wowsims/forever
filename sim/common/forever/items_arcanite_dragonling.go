@@ -5,7 +5,7 @@ import (
 
 	"github.com/wowsims/forever/sim/common/shared"
 	"github.com/wowsims/forever/sim/core"
-	"github.com/wowsims/forever/sim/core/dbcenums"
+	"github.com/wowsims/forever/sim/core/buffs"
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
@@ -17,10 +17,10 @@ var arcaniteDragonling = shared.GuardianCreature{
 	Armor:  1.0,
 	Swing:  shared.GuardianSwing{Damage: 115, Speed: 2.0},
 	Casts: []shared.GuardianCast{{
-		FirstMin:   6 * time.Second,
-		FirstMax:   24 * time.Second,
-		WaitMin:    7 * time.Second,
-		WaitMax:    20 * time.Second,
+		FirstMin:   buffs.FlameBuffetFirstMin,
+		FirstMax:   buffs.FlameBuffetFirstMax,
+		WaitMin:    buffs.FlameBuffetWaitMin,
+		WaitMax:    buffs.FlameBuffetWaitMax,
 		FirstLabel: "Flame Buffet First",
 		WaitLabel:  "Flame Buffet Wait",
 		Config:     flameBuffet,
@@ -35,20 +35,10 @@ var arcaniteDragonling = shared.GuardianCreature{
 	}},
 }
 
-// Each stack of the debuff raises the damage its school's spells take by its amount at the spell's coefficient, and
-// the dragonlings of every owner stack one debuff on a target.
 func flameBuffet(dragonling *shared.Guardian) core.SpellConfig {
 	row := spelldata.MustFind(9658)
-	hit, taken := row.DamageEffect(), row.FirstAura(dbcenums.A_MOD_DAMAGE_TAKEN)
-	perStack := taken.AverageAt(dragonling.Level)
-	school := core.SpellSchool(taken.Misc).SchoolIndex()
-	debuffs := dragonling.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
-		config := spelldata.AuraConfig(row)
-		config.OnStacksChange = func(_ *core.Aura, _ *core.Simulation, oldStacks, newStacks int32) {
-			target.PseudoStats.SchoolBonusSpellDamage[school] += perStack * float64(newStacks-oldStacks)
-		}
-		return target.GetOrRegisterAura(config)
-	})
+	hit := row.DamageEffect()
+	debuffs := dragonling.NewEnemyAuraArray(buffs.NewFlameBuffetAura)
 
 	config := spelldata.SpellConfig(&dragonling.Unit, row, spelldata.Magic(core.ProcMaskSpellDamage))
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
