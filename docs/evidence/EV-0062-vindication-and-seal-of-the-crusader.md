@@ -51,7 +51,7 @@ Haste other than the seal is taken to leave Vindication's chance alone. That par
 - Game build: 1.60.1.71091 to 1.60.1.71619, by each report's start against the time the CDN first listed each build in
   the report's region. The hotfix each player ran is not recorded.
 - Date: 2026-11-25 04:45 to 2026-12-31 12:32 UTC
-- Pull request: #TBD
+- Pull request: #1895
 
 Count a landed white swing when the paladin logs no other melee hit within 150 ms of it. Leave out:
 
@@ -111,7 +111,7 @@ Under the seal, a white swing's chance against the same paladin's Holy Strike:
   and applies Seal of the Crusader Rank 6 (20308) 30 or more times each
 - Game build: 1.60.1.70888 to 1.60.1.71619, dated as above. The hotfix each player ran is not recorded.
 - Date: 2026-11-11 19:51 to 2026-12-31 12:32 UTC
-- Pull request: #TBD
+- Pull request: #1895
 
 Take each landed white swing that uses up the Echo under a seal other than Seal of Command. Leave out killing blows,
 releases with a second melee hit beside them and fights a second report repeats. Count the Seal of Command hits (20424)
