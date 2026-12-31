@@ -15,7 +15,7 @@ import (
 )
 
 // The error of a run whose count or cap is 0 or below.
-const noIterations = "Iterations can't be 0 or negative!"
+const noIterations = UserError + "Iterations can't be 0 or negative!"
 
 type RunLanesOptions[B any] struct {
 	LaneCount       int32

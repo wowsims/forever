@@ -4,15 +4,30 @@ import type { Env } from '@sim/state/env';
 import { notifyStorageWrite } from '@ui-kit/hooks/useTypedLocalStorage';
 
 // The model layer writes through here, so announcing each write is what lets a React reader of the
-// same key see it.
+// same key see it. Where the browser blocks storage (Safari hands out null, others throw) it holds nothing. A write to a
+// full storage still throws, so the caller can make room.
 const notifyingStorage: Env['storage'] = {
-	getItem: key => window.localStorage.getItem(key),
+	getItem: key => {
+		try {
+			return window.localStorage.getItem(key);
+		} catch {
+			return null;
+		}
+	},
 	setItem: (key, value) => {
-		window.localStorage.setItem(key, value);
+		try {
+			window.localStorage.setItem(key, value);
+		} catch (error) {
+			if (error instanceof DOMException && error.name === 'QuotaExceededError') throw error;
+		}
 		notifyStorageWrite(key);
 	},
 	removeItem: key => {
-		window.localStorage.removeItem(key);
+		try {
+			window.localStorage.removeItem(key);
+		} catch {
+			// Nothing is stored.
+		}
 		notifyStorageWrite(key);
 	},
 };

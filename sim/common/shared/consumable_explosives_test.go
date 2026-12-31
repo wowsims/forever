@@ -26,6 +26,8 @@ const (
 	testUnskilledSapID int32 = 991204
 	testHolyWaterID    int32 = 991205
 	testGrenadeID      int32 = 991206
+	testBrimstoneID    int32 = 991207
+	testBrimstoneTwoID int32 = 991208
 )
 
 func init() {
@@ -41,8 +43,10 @@ func init() {
 		explosive(testUnskilledSapID, 13241, 300000, proto.Profession_Engineering),
 		explosive(testHolyWaterID, 17291, 0, proto.Profession_ProfessionUnknown),
 		explosive(testGrenadeID, 4068, 0, proto.Profession_ProfessionUnknown),
+		explosive(testBrimstoneID, 143, 0, proto.Profession_ProfessionUnknown),
+		explosive(testBrimstoneTwoID, 143, 0, proto.Profession_ProfessionUnknown),
 	}})
-	for _, id := range []int32{goblinSapperID, testDynamiteID, testCrystalID, testUnskilledSapID, testHolyWaterID, testGrenadeID} {
+	for _, id := range []int32{goblinSapperID, testDynamiteID, testCrystalID, testUnskilledSapID, testHolyWaterID, testGrenadeID, testBrimstoneID, testBrimstoneTwoID} {
 		NewSpellDataExplosive(id)
 	}
 }
@@ -352,6 +356,22 @@ func TestCrystalChargeLandsAfterItsFlight(t *testing.T) {
 	stepPast(t, sim, start+time.Second+time.Millisecond)
 	if charge.SpellMetrics[target.UnitIndex].TotalDamage == 0 {
 		t.Errorf("the charge had dealt nothing 1 s after it was used")
+	}
+}
+
+// Fireball 143 from two sources, as from Brimstone and a mage: each has its burn, and the later one takes the other off.
+func TestASpellFromTwoSourcesKeepsOneBurn(t *testing.T) {
+	sim, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExplosiveId: testBrimstoneID, ExtraIds: []int32{testBrimstoneTwoID}}, proto.Profession_ProfessionUnknown, 1)
+	first, second := onUseSpell(t, caster, testBrimstoneID), onUseSpell(t, caster, testBrimstoneTwoID)
+	target := sim.Encounter.ActiveTargetUnits[0]
+
+	first.Dot(target).Apply(sim)
+	if !first.Dot(target).IsActive() || second.Dot(target).IsActive() {
+		t.Fatalf("burning %v and %v after the first's burn, want the first alone", first.Dot(target).IsActive(), second.Dot(target).IsActive())
+	}
+	second.Dot(target).Apply(sim)
+	if first.Dot(target).IsActive() || !second.Dot(target).IsActive() {
+		t.Errorf("burning %v and %v after the second's burn, want the second alone", first.Dot(target).IsActive(), second.Dot(target).IsActive())
 	}
 }
 

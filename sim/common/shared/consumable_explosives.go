@@ -72,7 +72,12 @@ func consumableDamageSpell(character *core.Character, itemID int32, row *spellda
 		return periodicDamageSpell(character, itemID, row)
 	}
 
-	return procDamageSpell(character, row, false, true)
+	config := procDamageSpell(character, row, false, true)
+	if config.Dot.NumberOfTicks > 0 {
+		// Brimstone casts the mage's own Fireball, whose burn has the plain name.
+		config.Dot.Aura.Label += fmt.Sprintf(" (item %d)", itemID)
+	}
+	return config
 }
 
 // A cloud's damage, on every enemy for as long as the cloud lasts. The damage states Always Hit
