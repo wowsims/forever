@@ -388,7 +388,7 @@ func (warrior *Warrior) registerSweepingStrikes() {
 		SpellSchool: core.SpellSchoolPhysical,
 		ProcMask:    core.ProcMaskMeleeSpecial,
 		DefenseType: core.DefenseTypeNone,
-		Flags:       core.SpellFlagIgnoreTargetModifiers | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
+		Flags:       core.SpellFlagIgnoreTargetFlatPhysical | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
@@ -441,7 +441,7 @@ func (warrior *Warrior) registerSweepingStrikes() {
 			if spellData.Execute.Contains(spell) && result.Target.IsExecutePhase20() {
 				warrior.SweepingStrikesNormalizedAttack.Cast(sim, nextTarget)
 			} else {
-				copyDamage = result.Damage / result.ArmorAndResistanceMultiplier
+				copyDamage = result.Damage / result.ArmorAndResistanceMultiplier * result.Target.LevelBasedDamageMultiplier()
 				hitSpell.Cast(sim, nextTarget)
 			}
 

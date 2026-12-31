@@ -691,7 +691,7 @@ dps_results: {
  value: {
   dps: 860.69454
   tps: 635.64059
-  hps: 48.70438
+  hps: 48.50848
  }
 }
 dps_results: {
@@ -883,7 +883,7 @@ dps_results: {
  value: {
   dps: 787.48808
   tps: 583.59888
-  hps: 49.90609
+  hps: 49.60411
  }
 }
 dps_results: {
@@ -2051,7 +2051,7 @@ dps_results: {
  value: {
   dps: 795.54299
   tps: 589.31786
-  hps: 50.12053
+  hps: 49.80063
  }
 }
 dps_results: {

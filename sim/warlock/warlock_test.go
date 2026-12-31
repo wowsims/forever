@@ -589,7 +589,8 @@ func TestBaneAndAssignedCurseOnAllTargets(t *testing.T) {
 	}
 }
 
-// Bane of Havoc copies a hit on another enemy, and none on its own target or on the warlock.
+// Bane of Havoc copies its share of a hit on another enemy, less the health that enemy's level adds, and no hit on its own
+// target or on the warlock.
 func TestBaneOfHavocCopiesHitsOnOtherEnemiesAlone(t *testing.T) {
 	// Bane of Havoc is the 13th destruction talent.
 	sim, warlock, cursed, other := newTwoTargetWarlockSim("--0000000000001", &proto.WarlockOptions{})
@@ -610,6 +611,10 @@ func TestBaneOfHavocCopiesHitsOnOtherEnemiesAlone(t *testing.T) {
 		if got := copies.SpellMetrics[cursed.UnitIndex].Hits - before; got != tc.want {
 			t.Errorf("a hit on %s was copied %d times, want %d", tc.name, got, tc.want)
 		}
+	}
+	want := 100 * spellData.BaneOfHavoc.ByID(1225228).EffectN(1).Percent() * other.LevelBasedDamageMultiplier()
+	if got := copies.SpellMetrics[cursed.UnitIndex].TotalDamage; math.Abs(got-want) > 1e-6 {
+		t.Errorf("the copy of a hit of 100 dealt %.3f, want %.3f", got, want)
 	}
 }
 
@@ -985,8 +990,9 @@ func TestWrackTicksTheHalfPointsOfTheWarlocksDots(t *testing.T) {
 				for _, tick := range append(slices.Clone(ticks[0]), ticks[1]...) {
 					dealt += tick.damage
 				}
-				if want := int32(len(ticks[0]) + len(ticks[1])); heals != want || math.Abs(healed-dealt) > 1e-6 {
-					t.Errorf("Siphon Life healed %.3f over %d heals, want the %.3f its %d ticks dealt", healed, heals, dealt, want)
+				owed := dealt * target.LevelBasedDamageMultiplier()
+				if want := int32(len(ticks[0]) + len(ticks[1])); heals != want || math.Abs(healed-owed) > 1e-6 {
+					t.Errorf("Siphon Life healed %.3f over %d heals, want %.3f for the %.3f its %d ticks dealt", healed, heals, owed, dealt, want)
 				}
 			}
 			if got := wrackMetric(second, c.spell(second), target); got != nil {

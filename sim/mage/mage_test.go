@@ -1040,7 +1040,8 @@ func TestCombustionCountsEachFlamestrikeTickHit(t *testing.T) {
 	}
 }
 
-// A Goblin Sapper Charge deals Fire damage to its caster, which can crit. Only the crit on an enemy ignites.
+// A Goblin Sapper Charge deals Fire damage to its caster, which can crit. Only the crit on an enemy ignites, for its share
+// of the crit less the health the enemy's level adds.
 func TestIgniteLeavesTheMagesOwnHitAlone(t *testing.T) {
 	sim, mage := newMageSim(FireTalents)
 	mage.AddStatsDynamic(sim, stats.Stats{stats.SpellCritPercent: 100})
@@ -1053,8 +1054,12 @@ func TestIgniteLeavesTheMagesOwnHitAlone(t *testing.T) {
 	if burn.IsActive() {
 		t.Error("a crit on the mage ignited the enemy")
 	}
-	fireBlast.CalcAndDealDamage(sim, mage.CurrentTarget, 100, fireBlast.OutcomeMagicCrit)
+	crit := fireBlast.CalcAndDealDamage(sim, mage.CurrentTarget, 100, fireBlast.OutcomeMagicCrit).Damage
 	if !burn.IsActive() {
 		t.Error("a crit on the enemy did not ignite it")
+	}
+	want := crit * spellData.Ignite.FractionAt(mage.Talents.Ignite) * mage.CurrentTarget.LevelBasedDamageMultiplier()
+	if got := burn.OutstandingDmg(); math.Abs(got-want) > 1e-6 {
+		t.Errorf("a crit of %.3f left %.3f owed on Ignite, want %.3f", crit, got, want)
 	}
 }

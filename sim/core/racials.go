@@ -403,7 +403,7 @@ func applyTouchOfTheGrave(character *Character) {
 	heal := character.RegisterLeechHeal(config)
 	config.ApplyEffects = func(sim *Simulation, target *Unit, spell *Spell) {
 		result := spell.CalcAndDealDamage(sim, target, rows.HealthShare*spell.Unit.MaxHealth(), spell.OutcomeMagicHit)
-		heal(sim, rows.HealShare*result.Damage)
+		heal(sim, target, rows.HealShare*result.Damage)
 	}
 	drain := character.RegisterSpell(config)
 

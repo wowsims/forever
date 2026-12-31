@@ -5,7 +5,7 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// A periodic leech: each tick heals the caster for what it deals.
+// A periodic leech: each tick heals the caster for what it deals, less what the target's level takes off.
 func (warlock *Warlock) registerSiphonLifeRank(rankedSpell *spelldata.Spell) *core.Spell {
 	siphonLifeTick := rankedSpell.PeriodicEffect()
 
@@ -17,7 +17,7 @@ func (warlock *Warlock) registerSiphonLifeRank(rankedSpell *spelldata.Spell) *co
 	config.Dot = spelldata.DotConfig(rankedSpell, siphonLifeTick)
 	config.Dot.OnTick = func(sim *core.Simulation, target *core.Unit, dot *core.Dot) {
 		result := dot.Spell.CalcAndDealPeriodicDamage(sim, target, siphonLifeTick.Average(), rankedSpell.TickOutcome(dot))
-		heal(sim, result.Damage*warlock.PseudoStats.SelfHealingMultiplier)
+		heal(sim, target, result.Damage*warlock.PseudoStats.SelfHealingMultiplier)
 	}
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

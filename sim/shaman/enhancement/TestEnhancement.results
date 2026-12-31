@@ -742,9 +742,9 @@ dps_results: {
  key: "TestEnhancement-AllItems-EnchantWeapon-Lifestealing-1898"
  value: {
   dps: 1141.96082
-  tps: 924.08126
+  tps: 924.07349
   dtps: 9.43617
-  hps: 31.565
+  hps: 30.93231
  }
 }
 dps_results: {
@@ -1399,9 +1399,9 @@ dps_results: {
  key: "TestEnhancement-AllItems-NecropileRaiment"
  value: {
   dps: 1037.10061
-  tps: 846.06362
+  tps: 846.06037
   dtps: 9.73242
-  hps: 23.42306
+  hps: 23.33441
  }
 }
 dps_results: {
