@@ -187,14 +187,15 @@ func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, tar
 	})
 	return func(sim *Simulation, target *Unit, dealt float64) {
 		if dealt > 0 {
-			heal.CalcAndDealHealing(sim, unit, dealt*target.DerivedDamageMultiplier(), heal.OutcomeHealing)
+			heal.CalcAndDealHealing(sim, unit, dealt*target.LevelBasedDamageMultiplier(), heal.OutcomeHealing)
 		}
 	}
 }
 
 // The share of a hit on this unit that a copy, burn, bleed, shield or leech heal made of the hit keeps (EV-0355): above
-// level 60, a level 60 creature's health over one of the unit's level. A level past 63 counts as 63.
-func (unit *Unit) DerivedDamageMultiplier() float64 {
+// level 60, a level 60 creature's health over one of the unit's level. A level past 63 counts as 63. The hit itself
+// takes none of it.
+func (unit *Unit) LevelBasedDamageMultiplier() float64 {
 	level := min(unit.Level, CharacterLevel+3)
 	if level <= CharacterLevel {
 		return 1

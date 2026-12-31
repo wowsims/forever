@@ -1324,7 +1324,7 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 		rogue.SinisterStrike.SkipCastAndApplyEffects(sim, first)
 		hit := rogue.SinisterStrike.SpellMetrics[first.UnitIndex].TotalDamage - hitBefore
 		copyDamage := copied.SpellMetrics[second.UnitIndex].TotalDamage - copyBefore
-		if want := hit / firstArmor * secondArmor * first.DerivedDamageMultiplier(); hit == 0 || math.Abs(copyDamage-want) > 1e-6*want {
+		if want := hit / firstArmor * secondArmor * first.LevelBasedDamageMultiplier(); hit == 0 || math.Abs(copyDamage-want) > 1e-6*want {
 			t.Fatalf("a Sinister Strike of %v brings a copy of %v, want %v", hit, copyDamage, want)
 		}
 	}

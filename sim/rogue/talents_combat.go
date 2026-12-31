@@ -145,7 +145,7 @@ func (rogue *Rogue) registerBladeFlurry() {
 		if result.Damage == 0 || !spell.ProcMask.Matches(core.ProcMaskMelee) || spell.Flags.Matches(core.SpellFlagSuppressCasterProcs) {
 			return
 		}
-		curDmg = result.Damage / result.ArmorAndResistanceMultiplier * result.Target.DerivedDamageMultiplier()
+		curDmg = result.Damage / result.ArmorAndResistanceMultiplier * result.Target.LevelBasedDamageMultiplier()
 		next := rogue.Env.NextActiveTargetUnit(result.Target)
 		bfHit.Cast(sim, next)
 		bfHit.SpellMetrics[next.UnitIndex].Casts--

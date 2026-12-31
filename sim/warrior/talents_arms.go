@@ -441,7 +441,7 @@ func (warrior *Warrior) registerSweepingStrikes() {
 			if spellData.Execute.Contains(spell) && result.Target.IsExecutePhase20() {
 				warrior.SweepingStrikesNormalizedAttack.Cast(sim, nextTarget)
 			} else {
-				copyDamage = result.Damage / result.ArmorAndResistanceMultiplier * result.Target.DerivedDamageMultiplier()
+				copyDamage = result.Damage / result.ArmorAndResistanceMultiplier * result.Target.LevelBasedDamageMultiplier()
 				hitSpell.Cast(sim, nextTarget)
 			}
 

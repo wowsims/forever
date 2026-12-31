@@ -84,7 +84,7 @@ func (paladin *Paladin) registerSealOfFury(_ int32, rank *spelldata.Spell) {
 	procConfig.TakenBonusCoefficient = procCoefficient
 	shieldFromHit := func(sim *core.Simulation, result *core.SpellResult) {
 		if paladin.PseudoStats.CanBlock && result.Damage > 0 {
-			pendingShield = result.Damage * shieldShare * result.Target.DerivedDamageMultiplier()
+			pendingShield = result.Damage * shieldShare * result.Target.LevelBasedDamageMultiplier()
 			shield.Activate(sim)
 		}
 	}

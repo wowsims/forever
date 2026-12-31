@@ -905,7 +905,7 @@ func TestTouchOfTheGraveHealsForTheDamageDealt(t *testing.T) {
 		t.Fatalf("the drain dealt no damage, so the test proves nothing")
 	}
 	share := touchOfTheGrave(1260201).HealShare
-	if !WithinToleranceFloat64(dealt*share*0.5*target.DerivedDamageMultiplier(), healed.TotalHealing, 1e-6) {
+	if !WithinToleranceFloat64(dealt*share*0.5*target.LevelBasedDamageMultiplier(), healed.TotalHealing, 1e-6) {
 		t.Errorf("the drain healed %.3f for %.3f damage dealt, want x%.2f of it under x0.5 healing taken, less the target's level", healed.TotalHealing, dealt, share)
 	}
 	if healed.Crits != 0 {

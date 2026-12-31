@@ -1058,7 +1058,7 @@ func TestIgniteLeavesTheMagesOwnHitAlone(t *testing.T) {
 	if !burn.IsActive() {
 		t.Error("a crit on the enemy did not ignite it")
 	}
-	want := crit * spellData.Ignite.FractionAt(mage.Talents.Ignite) * mage.CurrentTarget.DerivedDamageMultiplier()
+	want := crit * spellData.Ignite.FractionAt(mage.Talents.Ignite) * mage.CurrentTarget.LevelBasedDamageMultiplier()
 	if got := burn.OutstandingDmg(); math.Abs(got-want) > 1e-6 {
 		t.Errorf("a crit of %.3f left %.3f owed on Ignite, want %.3f", crit, got, want)
 	}

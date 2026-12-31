@@ -612,7 +612,7 @@ func TestBaneOfHavocCopiesHitsOnOtherEnemiesAlone(t *testing.T) {
 			t.Errorf("a hit on %s was copied %d times, want %d", tc.name, got, tc.want)
 		}
 	}
-	want := 100 * spellData.BaneOfHavoc.ByID(1225228).EffectN(1).Percent() * other.DerivedDamageMultiplier()
+	want := 100 * spellData.BaneOfHavoc.ByID(1225228).EffectN(1).Percent() * other.LevelBasedDamageMultiplier()
 	if got := copies.SpellMetrics[cursed.UnitIndex].TotalDamage; math.Abs(got-want) > 1e-6 {
 		t.Errorf("the copy of a hit of 100 dealt %.3f, want %.3f", got, want)
 	}
@@ -990,7 +990,7 @@ func TestWrackTicksTheHalfPointsOfTheWarlocksDots(t *testing.T) {
 				for _, tick := range append(slices.Clone(ticks[0]), ticks[1]...) {
 					dealt += tick.damage
 				}
-				owed := dealt * target.DerivedDamageMultiplier()
+				owed := dealt * target.LevelBasedDamageMultiplier()
 				if want := int32(len(ticks[0]) + len(ticks[1])); heals != want || math.Abs(healed-owed) > 1e-6 {
 					t.Errorf("Siphon Life healed %.3f over %d heals, want %.3f for the %.3f its %d ticks dealt", healed, heals, owed, dealt, want)
 				}

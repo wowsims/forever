@@ -11,126 +11,126 @@ func _() {
 	_ = x[SpellFlagNone-0]
 	_ = x[SpellFlagIgnoreResists-2]
 	_ = x[SpellFlagIgnoreTargetModifiers-4]
-	_ = x[SpellFlagIgnoreAttackerModifiers-8]
-	_ = x[SpellFlagApplyArmorReduction-16]
-	_ = x[SpellFlagNoActiveDefense-32]
-	_ = x[SpellFlagIncludeTargetBonusDamage-64]
-	_ = x[SpellFlagBinary-128]
-	_ = x[SpellFlagChanneled-256]
-	_ = x[SpellFlagDisease-512]
-	_ = x[SpellFlagPoison-1024]
-	_ = x[SpellFlagHauntSE-2048]
-	_ = x[SpellFlagHelpful-4096]
-	_ = x[SpellFlagMeleeMetrics-8192]
-	_ = x[SpellFlagNoOnCastComplete-16384]
-	_ = x[SpellFlagNoMetrics-32768]
-	_ = x[SpellFlagNoLogs-65536]
-	_ = x[SpellFlagAPL-131072]
-	_ = x[SpellFlagMCD-262144]
-	_ = x[SpellFlagReactive-524288]
-	_ = x[SpellFlagNoOnDamageDealt-1048576]
-	_ = x[SpellFlagPrepullOnly-2097152]
-	_ = x[SpellFlagEncounterOnly-4194304]
-	_ = x[SpellFlagPotion-8388608]
-	_ = x[SpellFlagConjured-16777216]
-	_ = x[SpellFlagExplosive-33554432]
-	_ = x[SpellFlagNoSpellMods-67108864]
-	_ = x[SpellFlagCanCastWhileMoving-134217728]
-	_ = x[SpellFlagPassiveSpell-268435456]
-	_ = x[SpellFlagSuppressWeaponProcs-536870912]
-	_ = x[SpellFlagSuppressCasterProcs-1073741824]
-	_ = x[SpellFlagSuppressTargetProcs-2147483648]
-	_ = x[SpellFlagProc-4294967296]
-	_ = x[SpellFlagSupressDoTApply-8589934592]
-	_ = x[SpellFlagSwapped-17179869184]
-	_ = x[SpellFlagCastWhileIncapacitated-34359738368]
-	_ = x[SpellFlagFullResistanceTicks-68719476736]
-	_ = x[SpellFlagTenthResistance-137438953472]
-	_ = x[SpellFlagNoPartialResist-274877906944]
-	_ = x[SpellFlagNoSpellPiercing-549755813888]
-	_ = x[SpellFlagPushback-1099511627776]
-	_ = x[SpellFlagKeepsSwingTimer-2199023255552]
-	_ = x[SpellFlagInstantResetsSwing-4398046511104]
-	_ = x[SpellFlagDropsQueuedSwing-8796093022208]
-	_ = x[SpellFlagBleed-17592186044416]
-	_ = x[SpellFlagStun-35184372088832]
-	_ = x[SpellFlagMovesToTarget-70368744177664]
-	_ = x[SpellFlagPhysicalSchoolDamage-140737488355328]
-	_ = x[SpellFlagIgnoreTargetSchoolBonus-281474976710656]
-	_ = x[SpellFlagNoDamageVersus-562949953421312]
-	_ = x[SpellFlagCountsAsSwing-1125899906842624]
-	_ = x[SpellFlagStrikesWithShield-2251799813685248]
-	_ = x[SpellFlagTicksAreCasts-4503599627370496]
-	_ = x[SpellFlagChannelPushback-9007199254740992]
-	_ = x[SpellFlagAreaCastLanding-18014398509481984]
-	_ = x[SpellFlagCooldownOnEvent-36028797018963968]
-	_ = x[SpellFlagIgnoreTargetFlatPhysical-72057594037927936]
+	_ = x[SpellFlagIgnoreTargetFlatPhysical-8]
+	_ = x[SpellFlagIgnoreAttackerModifiers-16]
+	_ = x[SpellFlagApplyArmorReduction-32]
+	_ = x[SpellFlagNoActiveDefense-64]
+	_ = x[SpellFlagIncludeTargetBonusDamage-128]
+	_ = x[SpellFlagBinary-256]
+	_ = x[SpellFlagChanneled-512]
+	_ = x[SpellFlagDisease-1024]
+	_ = x[SpellFlagPoison-2048]
+	_ = x[SpellFlagHauntSE-4096]
+	_ = x[SpellFlagHelpful-8192]
+	_ = x[SpellFlagMeleeMetrics-16384]
+	_ = x[SpellFlagNoOnCastComplete-32768]
+	_ = x[SpellFlagNoMetrics-65536]
+	_ = x[SpellFlagNoLogs-131072]
+	_ = x[SpellFlagAPL-262144]
+	_ = x[SpellFlagMCD-524288]
+	_ = x[SpellFlagReactive-1048576]
+	_ = x[SpellFlagNoOnDamageDealt-2097152]
+	_ = x[SpellFlagPrepullOnly-4194304]
+	_ = x[SpellFlagEncounterOnly-8388608]
+	_ = x[SpellFlagPotion-16777216]
+	_ = x[SpellFlagConjured-33554432]
+	_ = x[SpellFlagExplosive-67108864]
+	_ = x[SpellFlagNoSpellMods-134217728]
+	_ = x[SpellFlagCanCastWhileMoving-268435456]
+	_ = x[SpellFlagPassiveSpell-536870912]
+	_ = x[SpellFlagSuppressWeaponProcs-1073741824]
+	_ = x[SpellFlagSuppressCasterProcs-2147483648]
+	_ = x[SpellFlagSuppressTargetProcs-4294967296]
+	_ = x[SpellFlagProc-8589934592]
+	_ = x[SpellFlagSupressDoTApply-17179869184]
+	_ = x[SpellFlagSwapped-34359738368]
+	_ = x[SpellFlagCastWhileIncapacitated-68719476736]
+	_ = x[SpellFlagFullResistanceTicks-137438953472]
+	_ = x[SpellFlagTenthResistance-274877906944]
+	_ = x[SpellFlagNoPartialResist-549755813888]
+	_ = x[SpellFlagNoSpellPiercing-1099511627776]
+	_ = x[SpellFlagPushback-2199023255552]
+	_ = x[SpellFlagKeepsSwingTimer-4398046511104]
+	_ = x[SpellFlagInstantResetsSwing-8796093022208]
+	_ = x[SpellFlagDropsQueuedSwing-17592186044416]
+	_ = x[SpellFlagBleed-35184372088832]
+	_ = x[SpellFlagStun-70368744177664]
+	_ = x[SpellFlagMovesToTarget-140737488355328]
+	_ = x[SpellFlagPhysicalSchoolDamage-281474976710656]
+	_ = x[SpellFlagIgnoreTargetSchoolBonus-562949953421312]
+	_ = x[SpellFlagNoDamageVersus-1125899906842624]
+	_ = x[SpellFlagCountsAsSwing-2251799813685248]
+	_ = x[SpellFlagStrikesWithShield-4503599627370496]
+	_ = x[SpellFlagTicksAreCasts-9007199254740992]
+	_ = x[SpellFlagChannelPushback-18014398509481984]
+	_ = x[SpellFlagAreaCastLanding-36028797018963968]
+	_ = x[SpellFlagCooldownOnEvent-72057594037927936]
 	_ = x[SpellFlagAgentReserved1-144115188075855872]
 	_ = x[SpellFlagAgentReserved2-288230376151711744]
 	_ = x[SpellFlagAgentReserved3-576460752303423488]
 	_ = x[SpellFlagAgentReserved4-1152921504606846976]
 }
 
-const _SpellFlag_name = "SpellFlagNoneSpellFlagIgnoreResistsSpellFlagIgnoreTargetModifiersSpellFlagIgnoreAttackerModifiersSpellFlagApplyArmorReductionSpellFlagNoActiveDefenseSpellFlagIncludeTargetBonusDamageSpellFlagBinarySpellFlagChanneledSpellFlagDiseaseSpellFlagPoisonSpellFlagHauntSESpellFlagHelpfulSpellFlagMeleeMetricsSpellFlagNoOnCastCompleteSpellFlagNoMetricsSpellFlagNoLogsSpellFlagAPLSpellFlagMCDSpellFlagReactiveSpellFlagNoOnDamageDealtSpellFlagPrepullOnlySpellFlagEncounterOnlySpellFlagPotionSpellFlagConjuredSpellFlagExplosiveSpellFlagNoSpellModsSpellFlagCanCastWhileMovingSpellFlagPassiveSpellSpellFlagSuppressWeaponProcsSpellFlagSuppressCasterProcsSpellFlagSuppressTargetProcsSpellFlagProcSpellFlagSupressDoTApplySpellFlagSwappedSpellFlagCastWhileIncapacitatedSpellFlagFullResistanceTicksSpellFlagTenthResistanceSpellFlagNoPartialResistSpellFlagNoSpellPiercingSpellFlagPushbackSpellFlagKeepsSwingTimerSpellFlagInstantResetsSwingSpellFlagDropsQueuedSwingSpellFlagBleedSpellFlagStunSpellFlagMovesToTargetSpellFlagPhysicalSchoolDamageSpellFlagIgnoreTargetSchoolBonusSpellFlagNoDamageVersusSpellFlagCountsAsSwingSpellFlagStrikesWithShieldSpellFlagTicksAreCastsSpellFlagChannelPushbackSpellFlagAreaCastLandingSpellFlagCooldownOnEventSpellFlagIgnoreTargetFlatPhysicalSpellFlagAgentReserved1SpellFlagAgentReserved2SpellFlagAgentReserved3SpellFlagAgentReserved4"
+const _SpellFlag_name = "SpellFlagNoneSpellFlagIgnoreResistsSpellFlagIgnoreTargetModifiersSpellFlagIgnoreTargetFlatPhysicalSpellFlagIgnoreAttackerModifiersSpellFlagApplyArmorReductionSpellFlagNoActiveDefenseSpellFlagIncludeTargetBonusDamageSpellFlagBinarySpellFlagChanneledSpellFlagDiseaseSpellFlagPoisonSpellFlagHauntSESpellFlagHelpfulSpellFlagMeleeMetricsSpellFlagNoOnCastCompleteSpellFlagNoMetricsSpellFlagNoLogsSpellFlagAPLSpellFlagMCDSpellFlagReactiveSpellFlagNoOnDamageDealtSpellFlagPrepullOnlySpellFlagEncounterOnlySpellFlagPotionSpellFlagConjuredSpellFlagExplosiveSpellFlagNoSpellModsSpellFlagCanCastWhileMovingSpellFlagPassiveSpellSpellFlagSuppressWeaponProcsSpellFlagSuppressCasterProcsSpellFlagSuppressTargetProcsSpellFlagProcSpellFlagSupressDoTApplySpellFlagSwappedSpellFlagCastWhileIncapacitatedSpellFlagFullResistanceTicksSpellFlagTenthResistanceSpellFlagNoPartialResistSpellFlagNoSpellPiercingSpellFlagPushbackSpellFlagKeepsSwingTimerSpellFlagInstantResetsSwingSpellFlagDropsQueuedSwingSpellFlagBleedSpellFlagStunSpellFlagMovesToTargetSpellFlagPhysicalSchoolDamageSpellFlagIgnoreTargetSchoolBonusSpellFlagNoDamageVersusSpellFlagCountsAsSwingSpellFlagStrikesWithShieldSpellFlagTicksAreCastsSpellFlagChannelPushbackSpellFlagAreaCastLandingSpellFlagCooldownOnEventSpellFlagAgentReserved1SpellFlagAgentReserved2SpellFlagAgentReserved3SpellFlagAgentReserved4"
 
 var _SpellFlag_map = map[SpellFlag]string{
 	0:                   _SpellFlag_name[0:13],
 	2:                   _SpellFlag_name[13:35],
 	4:                   _SpellFlag_name[35:65],
-	8:                   _SpellFlag_name[65:97],
-	16:                  _SpellFlag_name[97:125],
-	32:                  _SpellFlag_name[125:149],
-	64:                  _SpellFlag_name[149:182],
-	128:                 _SpellFlag_name[182:197],
-	256:                 _SpellFlag_name[197:215],
-	512:                 _SpellFlag_name[215:231],
-	1024:                _SpellFlag_name[231:246],
-	2048:                _SpellFlag_name[246:262],
-	4096:                _SpellFlag_name[262:278],
-	8192:                _SpellFlag_name[278:299],
-	16384:               _SpellFlag_name[299:324],
-	32768:               _SpellFlag_name[324:342],
-	65536:               _SpellFlag_name[342:357],
-	131072:              _SpellFlag_name[357:369],
-	262144:              _SpellFlag_name[369:381],
-	524288:              _SpellFlag_name[381:398],
-	1048576:             _SpellFlag_name[398:422],
-	2097152:             _SpellFlag_name[422:442],
-	4194304:             _SpellFlag_name[442:464],
-	8388608:             _SpellFlag_name[464:479],
-	16777216:            _SpellFlag_name[479:496],
-	33554432:            _SpellFlag_name[496:514],
-	67108864:            _SpellFlag_name[514:534],
-	134217728:           _SpellFlag_name[534:561],
-	268435456:           _SpellFlag_name[561:582],
-	536870912:           _SpellFlag_name[582:610],
-	1073741824:          _SpellFlag_name[610:638],
-	2147483648:          _SpellFlag_name[638:666],
-	4294967296:          _SpellFlag_name[666:679],
-	8589934592:          _SpellFlag_name[679:703],
-	17179869184:         _SpellFlag_name[703:719],
-	34359738368:         _SpellFlag_name[719:750],
-	68719476736:         _SpellFlag_name[750:778],
-	137438953472:        _SpellFlag_name[778:802],
-	274877906944:        _SpellFlag_name[802:826],
-	549755813888:        _SpellFlag_name[826:850],
-	1099511627776:       _SpellFlag_name[850:867],
-	2199023255552:       _SpellFlag_name[867:891],
-	4398046511104:       _SpellFlag_name[891:918],
-	8796093022208:       _SpellFlag_name[918:943],
-	17592186044416:      _SpellFlag_name[943:957],
-	35184372088832:      _SpellFlag_name[957:970],
-	70368744177664:      _SpellFlag_name[970:992],
-	140737488355328:     _SpellFlag_name[992:1021],
-	281474976710656:     _SpellFlag_name[1021:1053],
-	562949953421312:     _SpellFlag_name[1053:1076],
-	1125899906842624:    _SpellFlag_name[1076:1098],
-	2251799813685248:    _SpellFlag_name[1098:1124],
-	4503599627370496:    _SpellFlag_name[1124:1146],
-	9007199254740992:    _SpellFlag_name[1146:1170],
-	18014398509481984:   _SpellFlag_name[1170:1194],
-	36028797018963968:   _SpellFlag_name[1194:1218],
-	72057594037927936:   _SpellFlag_name[1218:1251],
+	8:                   _SpellFlag_name[65:98],
+	16:                  _SpellFlag_name[98:130],
+	32:                  _SpellFlag_name[130:158],
+	64:                  _SpellFlag_name[158:182],
+	128:                 _SpellFlag_name[182:215],
+	256:                 _SpellFlag_name[215:230],
+	512:                 _SpellFlag_name[230:248],
+	1024:                _SpellFlag_name[248:264],
+	2048:                _SpellFlag_name[264:279],
+	4096:                _SpellFlag_name[279:295],
+	8192:                _SpellFlag_name[295:311],
+	16384:               _SpellFlag_name[311:332],
+	32768:               _SpellFlag_name[332:357],
+	65536:               _SpellFlag_name[357:375],
+	131072:              _SpellFlag_name[375:390],
+	262144:              _SpellFlag_name[390:402],
+	524288:              _SpellFlag_name[402:414],
+	1048576:             _SpellFlag_name[414:431],
+	2097152:             _SpellFlag_name[431:455],
+	4194304:             _SpellFlag_name[455:475],
+	8388608:             _SpellFlag_name[475:497],
+	16777216:            _SpellFlag_name[497:512],
+	33554432:            _SpellFlag_name[512:529],
+	67108864:            _SpellFlag_name[529:547],
+	134217728:           _SpellFlag_name[547:567],
+	268435456:           _SpellFlag_name[567:594],
+	536870912:           _SpellFlag_name[594:615],
+	1073741824:          _SpellFlag_name[615:643],
+	2147483648:          _SpellFlag_name[643:671],
+	4294967296:          _SpellFlag_name[671:699],
+	8589934592:          _SpellFlag_name[699:712],
+	17179869184:         _SpellFlag_name[712:736],
+	34359738368:         _SpellFlag_name[736:752],
+	68719476736:         _SpellFlag_name[752:783],
+	137438953472:        _SpellFlag_name[783:811],
+	274877906944:        _SpellFlag_name[811:835],
+	549755813888:        _SpellFlag_name[835:859],
+	1099511627776:       _SpellFlag_name[859:883],
+	2199023255552:       _SpellFlag_name[883:900],
+	4398046511104:       _SpellFlag_name[900:924],
+	8796093022208:       _SpellFlag_name[924:951],
+	17592186044416:      _SpellFlag_name[951:976],
+	35184372088832:      _SpellFlag_name[976:990],
+	70368744177664:      _SpellFlag_name[990:1003],
+	140737488355328:     _SpellFlag_name[1003:1025],
+	281474976710656:     _SpellFlag_name[1025:1054],
+	562949953421312:     _SpellFlag_name[1054:1086],
+	1125899906842624:    _SpellFlag_name[1086:1109],
+	2251799813685248:    _SpellFlag_name[1109:1131],
+	4503599627370496:    _SpellFlag_name[1131:1157],
+	9007199254740992:    _SpellFlag_name[1157:1179],
+	18014398509481984:   _SpellFlag_name[1179:1203],
+	36028797018963968:   _SpellFlag_name[1203:1227],
+	72057594037927936:   _SpellFlag_name[1227:1251],
 	144115188075855872:  _SpellFlag_name[1251:1274],
 	288230376151711744:  _SpellFlag_name[1274:1297],
 	576460752303423488:  _SpellFlag_name[1297:1320],

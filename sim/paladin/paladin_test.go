@@ -547,7 +547,7 @@ func TestSealOfFuryShieldLosesTheHealthOfTheTargetsLevel(t *testing.T) {
 	core.StepFor(t, sim, 2*core.SpellBatchWindow)
 	dealt := hit.SpellMetrics[target.UnitIndex].TotalDamage
 	absorbed := bare - taken()
-	if want := dealt * target.DerivedDamageMultiplier(); dealt == 0 || math.Abs(absorbed-want) > 1e-6 {
+	if want := dealt * target.LevelBasedDamageMultiplier(); dealt == 0 || math.Abs(absorbed-want) > 1e-6 {
 		t.Errorf("a hit of %.3f raised a shield of %.3f, want %.3f", dealt, absorbed, want)
 	}
 }
