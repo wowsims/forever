@@ -133,13 +133,14 @@ var ClassBaseStats = map[proto.Class]stats.Stats{
 		stats.Stamina:     100,
 		stats.AttackPower: 160,
 	},
+	// Base attributes in EV-0357.
 	proto.Class_ClassHunter: {
 		stats.Health:            1467,
-		stats.Agility:           125,
+		stats.Agility:           122,
 		stats.Strength:          55,
-		stats.Intellect:         65,
+		stats.Intellect:         62,
 		stats.Spirit:            70,
-		stats.Stamina:           90,
+		stats.Stamina:           92,
 		stats.AttackPower:       100,
 		stats.RangedAttackPower: 110, // Level×2 − 10, before 2 per Agility.
 	},
