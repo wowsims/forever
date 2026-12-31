@@ -15,7 +15,7 @@ import { useUiStore } from '@sim/hooks/useUiStore';
 import { EVERY_SPEC_STATS, Stats, UnitStat } from '@sim/proto/stats';
 import { precisionRunnable } from '@sim/settings/precision';
 import { STAT_WEIGHTS_PRECISION_DEFAULTS, type StatWeightActionSettings } from '@sim/settings/stat_weight_settings';
-import { SimError } from '@sim/sim';
+import { SimError, withoutUserErrorMark } from '@sim/sim';
 import { subscribeAll, subscribePlayerField, subscribeStatWeightsChange } from '@sim/state/subscriptions';
 import { distinct } from '@sim/utils/collections';
 import { timeRemainingAtRate } from '@sim/utils/math';
@@ -291,7 +291,7 @@ export const EpWeightsDialog = ({ open, onOpenChange, settings }: EpWeightsDialo
 			failure = String(error?.message ?? error);
 			toastManager.add({
 				variant: 'error',
-				body: error?.message || i18n.t('sidebar.buttons.stat_weights.modal.notifications.failed'),
+				body: withoutUserErrorMark(error?.message ?? '') || i18n.t('sidebar.buttons.stat_weights.modal.notifications.failed'),
 			});
 			result = null;
 		}

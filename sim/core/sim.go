@@ -217,6 +217,9 @@ func runIterations(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetri
 	return result
 }
 
+// Starts the message of an error the request's sender can fix. The page and the error reports read it, so it stays first.
+const UserError = "[USER_ERROR] "
+
 // A recovered panic as the error a run ends with, its stack trace included.
 func RecoveredError(err any) *proto.ErrorOutcome {
 	return &proto.ErrorOutcome{Message: fmt.Sprint(err) + "\nStack Trace:\n" + string(debug.Stack())}

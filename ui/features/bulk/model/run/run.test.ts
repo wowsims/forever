@@ -61,6 +61,7 @@ import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { dropSource } from '@testing/storybook/fixtures/bulk-drops';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant, makeUIItem } from '@testing/storybook/fixtures/protos';
+import { toastManager } from '@ui-kit/Toast';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import { trackSimOutcome } from '../../../../tracking/utils';
@@ -1069,6 +1070,17 @@ describe('runBulkBatch', () => {
 		await runBulkBatch(host);
 
 		expect(trackSimOutcome).toHaveBeenCalledWith('simulate', 'batch_error', expect.any(Number), 'memory access out of bounds', expect.anything());
+	});
+
+	it('shows a refused run without the mark that keeps it out of the error reports', async () => {
+		const host = batchHost({ encounters: [CURRENT_ENCOUNTER_REF] });
+		const addToast = vi.spyOn(toastManager, 'add').mockReturnValue('');
+		vi.mocked(runCoreBulkSim).mockRejectedValueOnce(new Error('[USER_ERROR] A run needs iterations.'));
+
+		await runBulkBatch(host);
+
+		expect(addToast).toHaveBeenCalledWith({ variant: 'error', body: 'A run needs iterations.' });
+		addToast.mockRestore();
 	});
 
 	it('runs Drops as one request showing every candidate, ranking every row it returns', async () => {

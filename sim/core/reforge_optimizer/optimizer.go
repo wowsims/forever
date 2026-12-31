@@ -19,9 +19,6 @@ import (
 
 var reforgeOptimizeRequestID atomic.Uint64
 
-// Starts a message that asks the user to change the setup. The page and the error reports read it, so it stays first.
-const userError = "[USER_ERROR] "
-
 // Optimizes on its own goroutine under requestId and sends the result as the run's final progress. A panic ends the run
 // with its error.
 func OptimizeWithProgress(request *proto.ReforgeOptimizeRequest, progress chan *proto.ProgressMetrics, requestId string) {
@@ -74,7 +71,7 @@ func OptimizeAsync(request *proto.ReforgeOptimizeRequest, signals simsignals.Sig
 			log.Printf("[reforgeOptimize:%d] aborted solving after %s", requestID, time.Since(startedAt))
 			return optimizeAborted()
 		}
-		if strings.HasPrefix(err.Error(), userError) {
+		if strings.HasPrefix(err.Error(), core.UserError) {
 			return optimizeError(err.Error())
 		}
 		gear := request.GetRaid().GetParties()[0].GetPlayers()[0].GetEquipment()
