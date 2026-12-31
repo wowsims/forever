@@ -177,7 +177,8 @@ ship.
 `consumables_gift_of_arthas.go` registers Gift of Arthas 9088.
 `consumables_juju_flurry.go` registers Juju Flurry 12450. Its 16322 applies `A_MOD_ATTACKSPEED`, the aura of Seal of
 the Crusader, which the stat builder would read as plain attack speed. By hand it speeds the melee swings up and lowers
-the weapon damage of swings and strikes by the same factor (`AttachMultiplyWeaponSpeed`).
+the weapon damage of swings and strikes by the same factor (`AttachMultiplyWeaponSpeed`). Each white swing also procs
+auras less by it (`NewLegacyPPMManager`).
 `consumables_dragonbreath_chili.go` registers Dragonbreath Chili 12217, whose 15852 rolls on melee hits and casts
 15851's fire damage.
 

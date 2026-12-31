@@ -2829,10 +2829,10 @@ dps_results: {
 dps_results: {
  key: "TestRetribution-Average-Default"
  value: {
-  dps: 939.18255
-  tps: 767.21765
-  dtps: 5.9151
-  hps: 40.52216
+  dps: 939.18083
+  tps: 767.21627
+  dtps: 5.91439
+  hps: 40.52303
  }
 }
 dps_results: {

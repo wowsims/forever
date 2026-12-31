@@ -82,8 +82,9 @@ func (paladin *Paladin) registerSealOfCommand(_ int32, rank *spelldata.Spell) {
 	procSpell := paladin.RegisterSpell(procConfig)
 	echoSpell := paladin.registerEchoHit(procConfig, echoOfCommandID)
 
-	// The Echo rolls the seal's chance ("a chance to activate Seal of Command"). The Echo's stored copies ignore
-	// the seal's 1 sec ICD and do not start it.
+	// The Echo rolls the seal's chance ("a chance to activate Seal of Command") as the white swing that uses it,
+	// so Seal of the Crusader cuts it (EV-0062). The Echo's stored copies ignore the seal's 1 sec ICD and do not
+	// start it.
 	dpm := paladin.NewLegacyPPMManager(7, core.ProcMaskMeleeWhiteHit)
 	icd := core.Cooldown{Timer: paladin.NewTimer(), Duration: time.Second}
 	rollProc := func(sim *core.Simulation) bool {

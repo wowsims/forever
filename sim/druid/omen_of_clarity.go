@@ -80,11 +80,14 @@ func (druid *Druid) registerOmenOfClarity() {
 
 // The speed, in seconds, that turns Omen of Clarity's procs per minute into a chance for this hit.
 // Auto attacks and specials use the swing speed: the paw in Cat and Bear Form, the weapon otherwise.
-// A spell uses its cast time after talent and set reductions, and an instant 1.5 s. Haste and cast
-// speed such as Nature's Grace do not change it.
+// Juju Flurry cuts a white swing's as it does every aura's (EV-0062). A spell uses its cast time after
+// talent and set reductions, and an instant 1.5 s. Haste and cast speed such as Nature's Grace do not
+// change it.
 func (druid *Druid) omenSpeed(spell *core.Spell) float64 {
 	switch {
-	case spell.ProcMask.Matches(core.ProcMaskMeleeWhiteHit | core.ProcMaskMeleeSpecial):
+	case spell.ProcMask.Matches(core.ProcMaskMeleeWhiteHit):
+		return druid.AutoAttacks.MH().SwingSpeed / druid.PseudoStats.WeaponSpeedMultiplier
+	case spell.ProcMask.Matches(core.ProcMaskMeleeSpecial):
 		return druid.AutoAttacks.MH().SwingSpeed
 	case spell.DefaultCast.CastTime > 0:
 		return spell.DefaultCast.CastTime.Seconds()

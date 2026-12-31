@@ -69,13 +69,17 @@ already running keeps its length.
 |                        |                                                                                                                                                                                                                                          |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `PPM(n)`               | a rate the game files do not carry. It clears the chance and binds a manager to the trigger's proc mask, so an option that narrows the mask has to come first                                                                            |
-| `WeaponSpeedPPM(n)`    | the same, on the main hand's speed as Seal of the Crusader and Juju Flurry leave it: each faster swing has that much less of the chance (1/1.4 under the seal), and haste leaves it alone. Vindication rolls it                          |
 | `Chance(f)`            | a rate the caller states outright, manager included                                                                                                                                                                                      |
 | `ChanceFrom(e)`        | the chance an effect states, for a `$mN` the generator could not resolve                                                                                                                                                                 |
 | `WeaponProc()`         | the listener of a chance-on-hit effect or combat enchant: every landed weapon hit, the weapon deciding which                                                                                                                             |
 | `ZeroDamageLandings()` | a landed hit that deals no damage rolls the proc, for an item whose logs show it on a mask the decoder makes need damage. A melee or ranged hit that deals no damage as part of another cast, Execute's cast attack, still rolls nothing |
 | `SpentByAnyResult()`   | for `AttachChargeSpender`: the first cast result uses the charge, a miss, dodge or parry included                                                                                                                                        |
 | `ItemProcChance(s)`    | an item or enchant proc rolls the column where it contradicts the effect's chance (Uther's Light 8397)                                                                                                                                   |
+
+A trigger's procs per minute on weapon hits, from the row or from `PPM(n)`, roll through `NewLegacyPPMManager`. Under
+Seal of the Crusader or Juju Flurry, each faster white swing has that much less of the chance, 1/1.4 under the seal.
+Specials keep the full chance, and so do chance-on-hit weapon procs and weapon enchants on every hit (EV-0062). Holy
+Strike is the one special measured. Omen of Clarity rolls its own rate and takes the same cut.
 
 If a trigger ends with neither a chance nor a manager, it panics and names the spell. A spell with
 no stated rate never means a listener that fires on every qualifying hit. A procs-per-minute rate with

@@ -14,8 +14,8 @@ import (
 	"github.com/wowsims/forever/sim/paladin"
 )
 
-// Seal of the Crusader moves the weapon speed a rate on the weapon's speed reads by the factor its
-// swings speed up, and gives it back when the seal drops.
+// Seal of the Crusader moves the weapon speed multiplier by the factor its swings speed up, and gives it
+// back when the seal drops.
 func TestSealOfTheCrusaderMovesTheWeaponSpeed(t *testing.T) {
 	player := &proto.Player{
 		Name:          "Seal of the Crusader",
