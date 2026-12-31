@@ -18,7 +18,8 @@ occasionally unleash an Arcane Missile at targets you damage with a spell".
 
 - Take the two days' raid reports with at most 4 mages and Arcane Missile 1308937 in their ability list. Keep each mage
   with 25 or more of its damage events, and only boss fights.
-- Two members can log one raid, so keep a mage's fight once. If a fight has a kept fight's mage and boss and starts within 2 minutes of it, drop it.
+- Two members can log one raid, so keep a mage's fight once. If a fight has a kept fight's mage and boss and starts
+  within 2 minutes of it, drop it.
 - The logs do not show whether the staff carries the imbue. So read a fight from the mage's first proc on, and leave out
   the trial that gives the last proc. That proc ends the reading, so counting it would raise the rate.
 - The proc logs no cast, only its missile landing. Count a trial only 5.05 s or more after the last missile landed. Give
@@ -82,7 +83,8 @@ The intervals are Wilson 95%.
 
 ## Findings
 
-- ICD: of 5,967 gaps between two landings in a fight, 2 are under 4 s and 86 under 5 s. The two missiles' flights differ.
+- ICD: of 5,967 gaps between two landings in a fight, 2 are under 4 s and 86 under 5 s. The two missiles' flights
+  differ.
 - Arcane Missiles: a Missile Barrage channel lands 4.7 missiles on average. At 20%, those and the start give 71.6%,
   which the count fits. The start alone reads 16.3%, under 20% as lone casts do.
 - Lone casts: 15.5% is under the stated 20%. The cause is not known. A staff without the imbue between two procs would
@@ -91,21 +93,20 @@ The intervals are Wilson 95%.
 - Area casts: the share rises with the enemies hit, so each enemy rolls. The best fit is 12.9% an enemy [10.3, 15.9]. An
   enemy that dies before the missile lands logs no proc.
 - Flamestrike: its ground ticks roll. They are too few to show whether each enemy rolls.
-- Blizzard: the cast rolls and the pulses do not. The first pulse comes 1 s after the cast. In three fights the
-  missile lands before it, 0.20 s, 0.40 s and 0.49 s after the cast (8Kn4vG6FzRMwfDAk 1, nqg94B7CyLXArjZt 48 and 27). All 6 procs on bosses come from casts
-  that hit 4 or more enemies.
+- Blizzard: the cast rolls and the pulses do not. The first pulse comes 1 s after the cast. In three fights the missile
+  lands before it, 0.20 s, 0.40 s and 0.49 s after the cast (8Kn4vG6FzRMwfDAk 1, nqg94B7CyLXArjZt 48 and 27). All 6
+  procs on bosses come from casts that hit 4 or more enemies.
 - Arcane Missiles without Missile Barrage: the start gives 0 of 22 on bosses, under 20%, and one mage cast 10 of them.
   In trash it gives 2 of 4 (nqg94B7CyLXArjZt 40, DhJM7X3LQ4cBafg8 6), so it can roll. EV-0219 finds that start rolling
   Kindling Stave, so the sim rolls both starts.
 - Damage the mage did not cast: Fractured Soul, Power Overwhelming, Reeking Miasma, Soulrip and Thorns give none.
-- Trash fights: a lone cast in the same reports' trash reads 10 / 336, 3.0% [1.6, 5.4]. The cause is not known, so no rate
-  uses trash.
+- Trash fights: a lone cast in the same reports' trash reads 10 / 336, 3.0% [1.6, 5.4]. The cause is not known, so no
+  rate uses trash.
 - Damage: of 6,519 procs 266 miss (4.1%), and 22.8% of the landed ones crit. The crits take the same crit damage bonus
   as Arcane Missiles.
-- Not counted: Ice Lance hit only in fights with fewer than two procs. Goblin Sapper Charge and
-  Ez-Thro Dynamite never landed alone, and no mage hit with Blast Wave. Counterspell and Polymorph have 4 lone casts
-  each, all in trash, and give no proc. One boss Counterspell is left out, because the missile after it is its fight's
-  last.
+- Not counted: Ice Lance hit only in fights with fewer than two procs. Goblin Sapper Charge and Ez-Thro Dynamite never
+  landed alone, and no mage hit with Blast Wave. Counterspell and Polymorph have 4 lone casts each, all in trash, and
+  give no proc. One boss Counterspell is left out, because the missile after it is its fight's last.
 
 ## Examples
 
