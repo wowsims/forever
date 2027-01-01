@@ -795,10 +795,10 @@ dps_results: {
 dps_results: {
  key: "TestProtectionWarrior-AllItems-DiamondFlask-20130"
  value: {
-  dps: 561.33789
-  tps: 1886.89366
-  dtps: 353.70779
-  hps: 42.69208
+  dps: 565.14684
+  tps: 1880.25154
+  dtps: 361.89949
+  hps: 42.80431
  }
 }
 dps_results: {

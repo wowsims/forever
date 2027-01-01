@@ -30,7 +30,7 @@
     "wowsims-consumables-items": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "83ed5f1d8ec63a459bf6dc69f782741bfcbcfd541db8a4c4f37956474c6c097e"
+      "computedHash": "343eda4d6a4b573e82eb738ec14f767ad73a780153e092b66b347c80a5376ec6"
     },
     "wowsims-conventions": {
       "source": "./.github/skills",
@@ -40,7 +40,7 @@
     "wowsims-core-mechanics": {
       "source": "./.github/skills",
       "sourceType": "local",
-      "computedHash": "9adb981b47d26475e54517366eae8c8ac0bf33477be283d24427c48a04f11430"
+      "computedHash": "82bded24557a11e7ab7f59a4b5304546cc3b3deb7e7b38b5647ff15f160091eb"
     },
     "wowsims-db-pipeline": {
       "source": "./.github/skills",

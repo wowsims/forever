@@ -51,6 +51,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   `InstantResetsCombatTimers` in `sim/core/spelldata/attributes.go` set the two flags `cast.go` reads. The main hand
   waits a full swing, the off hand half of one. A hand-built `SpellConfig` restarts it on a hardcast and never on an
   instant, unless it sets the flags itself.
+- **A unit that is stunned or in the middle of its own hardcast or channel dodges, parries and blocks nothing**
+  (EV-0358), a creature and a player alike. `avoidsNothing` in `sim/core/unit.go` zeroes the three chances the rolls, the expected damage and the
+  rotation's Is Expertise Capped read. Wanding is a channel in the sim and takes no avoidance away.
 
 ## What a cast uses
 

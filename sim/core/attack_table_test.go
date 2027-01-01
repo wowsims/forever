@@ -879,3 +879,100 @@ func TestEnemyWeaponDamageAttackPowerShare(t *testing.T) {
 		}
 	}
 }
+
+// A unit that would otherwise avoid every melee hit avoids none while stunned or in the middle of its own hardcast or
+// channel, and avoids again once that is over. An enemy and a player alike (EV-0358).
+func TestACastingOrStunnedUnitAvoidsNothing(t *testing.T) {
+	for _, defenderType := range []UnitType{EnemyUnit, PlayerUnit} {
+		var strike, hardcast, channel, shoot *Spell
+		var stun *Aura
+		sim, fw := setupLifecycleSimWith(lifecycleTargets(1), nil, func(char *Character) {
+			attacker, defender := &char.Unit, &char.Env.Encounter.AllTargets[0].Unit
+			if defenderType == PlayerUnit {
+				attacker, defender = defender, attacker
+			}
+			strike = attacker.RegisterSpell(SpellConfig{
+				ActionID:    ActionID{SpellID: 910403},
+				SpellSchool: SpellSchoolPhysical,
+				DefenseType: DefenseTypeMelee,
+				ProcMask:    ProcMaskMeleeMHSpecial,
+			})
+			shoot = fakeShoot(char, new([]time.Duration))
+			defender.StunImmune = false
+			stun = defender.RegisterStunAura("Test Stun", ActionID{SpellID: 910404}, 2*time.Second)
+			hardcast = defender.RegisterSpell(SpellConfig{
+				ActionID: ActionID{SpellID: 910401},
+				Cast:     CastConfig{DefaultCast: Cast{CastTime: 2 * time.Second}},
+			})
+			channel = defender.RegisterSpell(SpellConfig{
+				ActionID: ActionID{SpellID: 910402},
+				Flags:    SpellFlagChanneled,
+				Dot: DotConfig{
+					IsAOE:         true,
+					Aura:          Aura{Label: "Channel"},
+					NumberOfTicks: 1,
+					TickLength:    2 * time.Second,
+					OnTick:        func(*Simulation, *Unit, *Dot) {},
+				},
+				ApplyEffects: func(sim *Simulation, _ *Unit, spell *Spell) { spell.AOEDot().Apply(sim) },
+			})
+		})
+		for _, spell := range []*Spell{strike, hardcast, channel, shoot} {
+			spell.finalize()
+		}
+		attacker, defender := strike.Unit, hardcast.Unit
+		attacker.PseudoStats.InFrontOfTarget = true
+		defender.PseudoStats.CanParry = true
+		defender.PseudoStats.CanBlock = true
+
+		check := func(when string, avoids bool) {
+			t.Helper()
+			for _, tc := range []struct {
+				chance  *float64
+				outcome HitOutcome
+			}{
+				{&defender.PseudoStats.BaseDodgeChance, OutcomeDodge},
+				{&defender.PseudoStats.BaseParryChance, OutcomeParry},
+				{&defender.PseudoStats.BaseBlockChance, OutcomeBlock},
+			} {
+				defender.PseudoStats.BaseDodgeChance, defender.PseudoStats.BaseParryChance, defender.PseudoStats.BaseBlockChance = -1, -1, -1
+				*tc.chance = 2
+				outcome := Ternary(defenderType == EnemyUnit, strike.OutcomeMeleeWeaponSpecialHitAndCrit, strike.OutcomeEnemyMeleeWhite)
+				for range 20 {
+					result := strike.CalcOutcome(sim, defender, outcome)
+					if result.Outcome.Matches(OutcomeMiss) {
+						continue
+					}
+					if got := result.Outcome.Matches(tc.outcome); got != avoids {
+						t.Errorf("%v %s: a hit ended as %v, want %v = %v", defender.Label, when, result.Outcome, tc.outcome, avoids)
+						break
+					}
+				}
+			}
+		}
+
+		check("idle", true)
+		hardcast.Cast(sim, attacker)
+		check("in a hardcast", false)
+		runLifecycleUntil(sim, sim.CurrentTime+3*time.Second)
+		check("after the hardcast landed", true)
+		hardcast.Cast(sim, attacker)
+		defender.Interrupt(sim)
+		check("after an interrupt", true)
+		channel.Cast(sim, attacker)
+		check("in a channel", false)
+		runLifecycleUntil(sim, sim.CurrentTime+3*time.Second)
+		check("after the channel", true)
+		ApplyStun(sim, stun)
+		check("stunned", false)
+		runLifecycleUntil(sim, sim.CurrentTime+3*time.Second)
+		check("after the stun", true)
+		if defenderType == PlayerUnit {
+			shoot.Cast(sim, attacker)
+			if !fw.Wand.wanding() {
+				t.Fatal("test setup: expected the player wanding")
+			}
+			check("wanding", true)
+		}
+	}
+}

@@ -206,8 +206,6 @@ type Unit struct {
 	// No more than one cast may be active at any given time.
 	Hardcast         Hardcast
 	pickingAtCastEnd bool // The rotation is picking what follows the hardcast at its end, before it lands.
-	// Aura that reduces dodge/parry/block to 0 while casting.
-	HardcastAvoidanceAura *Aura
 
 	// Auras granting immunity to a crowd control kind
 	ccImmunityAuras map[string][]*Aura
@@ -1219,8 +1217,14 @@ func (unit *Unit) GetBlockFromRating() float64 {
 	return unit.stats[stats.BlockPercent] / 100
 }
 
+// Whether the unit dodges, parries and blocks nothing: stunned, or in the middle of its own hardcast or channel, wanding
+// aside (EV-0358). A hardcast that lands or is cancelled sets Expires back below 0.
+func (unit *Unit) avoidsNothing() bool {
+	return unit.PseudoStats.Stunned || unit.Hardcast.Expires > 0 || (unit.IsChanneling() && !unit.Wand.wanding())
+}
+
 func (unit *Unit) GetTotalDodgeChanceAsDefender(spell *Spell, atkTable *AttackTable) float64 {
-	if spell.Flags.Matches(SpellFlagNoActiveDefense) {
+	if spell.Flags.Matches(SpellFlagNoActiveDefense) || unit.avoidsNothing() {
 		return 0
 	}
 	chance := unit.PseudoStats.BaseDodgeChance +
@@ -1232,7 +1236,7 @@ func (unit *Unit) GetTotalDodgeChanceAsDefender(spell *Spell, atkTable *AttackTa
 }
 
 func (unit *Unit) GetTotalParryChanceAsDefender(spell *Spell, atkTable *AttackTable) float64 {
-	if spell.Flags.Matches(SpellFlagNoActiveDefense) {
+	if spell.Flags.Matches(SpellFlagNoActiveDefense) || unit.avoidsNothing() {
 		return 0
 	}
 	chance := unit.PseudoStats.BaseParryChance +
@@ -1252,7 +1256,7 @@ func (unit *Unit) GetTotalChanceToBeMissedAsDefender(spell *Spell, atkTable *Att
 }
 
 func (unit *Unit) GetTotalBlockChanceAsDefender(spell *Spell, atkTable *AttackTable) float64 {
-	if spell.Flags.Matches(SpellFlagNoActiveDefense) {
+	if spell.Flags.Matches(SpellFlagNoActiveDefense) || unit.avoidsNothing() {
 		return 0
 	}
 	chance := unit.PseudoStats.BaseBlockChance +
