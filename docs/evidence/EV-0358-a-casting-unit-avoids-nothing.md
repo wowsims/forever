@@ -1,10 +1,11 @@
 # EV-0358: A casting or stunned unit dodges, parries and blocks nothing
 
-- Claim: A creature or a player in the middle of its own hardcast or channel, and a stunned creature, dodges, parries and
-  blocks no melee hit, while misses and glancing blows stay, and wanding does not count as a channel
+- Claim: A creature or a player that is stunned or in the middle of its own hardcast or channel dodges, parries and blocks
+  no melee hit, while misses and glancing blows stay, and wanding does not count as a channel
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every fight of the reports listed under
   §Reports. Hits on creatures: 387 reports, 294 of dungeons and 93 of raids. Swings at players: 597 reports for
-  hardcasts, 285 for channels and 32 for wanding. Hits on stunned creatures: 2,810 reports, too many to list
+  hardcasts, 285 for channels and 32 for wanding. Not listed: 2,810 reports with hits on stunned creatures and 923 with
+  swings at stunned players
 - Game build: 1.60.1.70938 to 1.60.1.71619 by report start. The reports are other players', so the hotfix each player ran
   is not recorded
 - Date: 2026-11-14 to 2027-01-01
@@ -68,14 +69,16 @@ player's own stun lands to 20 ms before it ends. Expected is the same player's r
 ## Creature swings at a player
 
 Take the event streams of single players from reports after 2026-12-01. Pick 4,000 reports at random for the hardcasts and
-2,500 for the channels and wanding. The windows come from the player's own casts. A channel ends with its buff or debuff,
-less 500 ms. §Reports lists the picked reports that held such a swing.
+stuns, and 2,500 for the channels and wanding. The windows come from the player's own casts. A channel ends with its buff
+or debuff, less 500 ms. A stun runs from its debuff's landing to its end. §Reports lists the picked reports that held a
+swing in a hardcast, a channel or while wanding.
 
-| The player is                                                  | Swings |  Dodged | Parried | Blocked |    Missed |
-| -------------------------------------------------------------- | -----: | ------: | ------: | ------: | --------: |
-| in a hardcast (paladin, warrior, rogue, druid)                 |  4,657 | 0 / 436 | 0 / 357 | 1 / 894 | 572 / 436 |
-| in a channel (warlock, priest, mage, hunter, druid)            |  2,662 | 0 / 184 |  0 / 53 |  0 / 79 | 246 / 188 |
-| wanding, two Shoots at most 2.6 s apart and no cast in between |    246 |  13 / 9 |   0 / 0 |   0 / 0 |   19 / 16 |
+| The player is                                                  | Swings |    Dodged |   Parried |   Blocked |        Missed |
+| -------------------------------------------------------------- | -----: | --------: | --------: | --------: | ------------: |
+| in a hardcast (paladin, warrior, rogue, druid)                 |  4,657 |   0 / 436 |   0 / 357 |   1 / 894 |     572 / 436 |
+| in a channel (warlock, priest, mage, hunter, druid)            |  2,662 |   0 / 184 |    0 / 53 |    0 / 79 |     246 / 188 |
+| wanding, two Shoots at most 2.6 s apart and no cast in between |    246 |    13 / 9 |     0 / 0 |     0 / 0 |       19 / 16 |
+| stunned by a creature (paladin, warrior, rogue, druid)         | 25,127 | 2 / 2,725 | 2 / 2,409 | 3 / 6,538 | 3,233 / 3,114 |
 
 - Diamond Flask 363881, a channel a tank can use: none of 228 swings is dodged, parried or blocked.
 - Misses read above the expected count in the first two rows. Only casts that finish are counted, and a landed hit pushes a
