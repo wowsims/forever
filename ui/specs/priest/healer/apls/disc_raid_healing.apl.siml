@@ -1,0 +1,15 @@
+siml 1
+spec healer_priest
+use "pacing.apl.siml"
+
+// With the mana paced, HPS is the healing each point of mana buys. Penance and Renew rank 7 buy the most of the
+// build's spells. Flash Heal, Greater Heal, Prayer of Healing, Power Word: Shield and Heal buy less, and each
+// filler cast takes mana a later Renew would heal more with, so the rotation casts none of them.
+priority:
+  cast item.major_mana_potion if current_mana <= max_mana - 2250
+  cast item.demonic_rune if current_mana <= max_mana - 1500
+  cast penance_rank4_tag1 on random_friendly_target if paced(penance_rank4_tag1)
+  cast renew_rank7 on random_friendly_target
+      if paced(renew_rank7)
+      and random_friendly_target.aura(renew_10927).is_inactive(include_reaction_time=true)
+  wait 500ms
