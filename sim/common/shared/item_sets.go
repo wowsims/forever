@@ -142,7 +142,10 @@ func attachFired(character *core.Character, trigger *core.ProcTrigger, row *spel
 	fired := row.FiredSpell()
 	switch shapeOfFired(row) {
 	case firedDamage:
-		attachProcDamage(character, trigger, spellDataProcDamageSpell(character, fired, true))
+		missile := attachProcDamage(character, trigger, spellDataProcDamageSpell(character, fired, true))
+		if channels := channelsFiringLike(fired); len(channels) != 0 {
+			aimAtChannelEnemy(character, trigger, missile, channels)
+		}
 	case firedGain:
 		trigger.Handler = FiredSpellHandler(character, trigger.ActionID, row)
 	case firedAuras:
@@ -155,6 +158,50 @@ func attachFired(character *core.Character, trigger *core.ProcTrigger, row *spel
 		panic(fmt.Sprintf("%d fires %d, which attachFired does not build", row.ID, fired.ID))
 	}
 	return trigger.Handler != nil
+}
+
+// The ids of the channels whose missile shares the spell's class flags: Arcane Missiles for Imbue Striking's.
+func channelsFiringLike(fired *spelldata.Spell) []int32 {
+	if fired.ClassFlags.IsZero() {
+		return nil
+	}
+	var ids []int32
+	for _, row := range spelldata.All() {
+		periodic := row.PeriodicEffect()
+		if periodic.Aura == dbcenums.A_PERIODIC_TRIGGER_SPELL && periodic.Trigger().ClassFlags.Matches(fired.ClassFlags) {
+			ids = append(ids, row.ID)
+		}
+	}
+	return ids
+}
+
+// The proc's missile flies at the enemy of the character's last cast of one of the channels, whichever enemy the
+// proc rolled on. It casts nothing before the first channel or once that enemy is gone (EV-0356).
+func aimAtChannelEnemy(character *core.Character, trigger *core.ProcTrigger, missile *core.Spell, channels []int32) {
+	var enemy *core.Unit
+	core.MakePermanent(character.RegisterAura(core.Aura{
+		Label: trigger.Name + " - Channel Enemy",
+		OnReset: func(*core.Aura, *core.Simulation) {
+			enemy = nil
+		},
+		// Runs before the channel's own landing, so a proc off the channel's start flies at the new enemy.
+		OnApplyEffects: func(_ *core.Aura, _ *core.Simulation, target *core.Unit, spell *core.Spell) {
+			if slices.Contains(channels, spell.SpellID) {
+				enemy = target
+			}
+		},
+		OnTargetDies: func(_ *core.Aura, _ *core.Simulation, target *core.Unit) {
+			if target == enemy {
+				enemy = nil
+			}
+		},
+	}))
+	// The ICD runs by now. A condition on the trigger would keep a proc with no enemy from starting it (EV-0356).
+	trigger.Handler = func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
+		if enemy != nil && enemy.IsEnabled() {
+			missile.Cast(sim, enemy)
+		}
+	}
 }
 
 // A listener for the spell's procs per minute on spell casts. A cast of a damaging or healing spell rolls

@@ -170,9 +170,11 @@ adding 4% (EV-0310).
 
 An equip spell that procs becomes a listener of its own (`registerTemporaryEnchantProc`). It builds what a set bonus proc
 builds (`attachFired`): a spell that deals damage at once, a gain or a category cooldown change, or auras on the wearer.
-Scroll of Imbue Striking 277486 casts Arcane Missile 1308937 off spell hits (EV-0356). Scroll of Imbue Quickening 277495
-speeds up the wand. The generator refuses any other, so Scroll of Imbue Iceknife 277488, whose proc only roots, does not
-ship.
+Scroll of Imbue Striking 277486 casts Arcane Missile 1308937 off spell hits. The missile flies at the enemy of the mage's
+last Arcane Missiles channel, and a mage who never channels it gets none (EV-0356). `aimAtChannelEnemy` gives that aim
+to any fired spell with the class flags of a channel's missile. The sim has no facing, so that enemy always counts as in
+front of the mage. Scroll of Imbue Quickening 277495 speeds up the wand. The generator refuses any other, so Scroll of
+Imbue Iceknife 277488, whose proc only roots, does not ship.
 
 `consumables_gift_of_arthas.go` registers Gift of Arthas 9088.
 `consumables_juju_flurry.go` registers Juju Flurry 12450. Its 16322 applies `A_MOD_ATTACKSPEED`, the aura of Seal of
