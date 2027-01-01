@@ -6565,9 +6565,6 @@
 						"score": {
 							"type": "object",
 							"properties": {
-								"bar": {
-									"type": "string"
-								},
 								"margin_of_error": {
 									"type": "string"
 								},
@@ -6585,7 +6582,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["bar", "margin_of_error", "above_target", "metric_margin", "metric_above_target", "points"]
+							"required": ["margin_of_error", "above_target", "metric_margin", "metric_above_target", "points"]
 						},
 						"tied_group": {
 							"type": "string"
@@ -13286,9 +13283,6 @@
 						"unscored": {
 							"type": "string"
 						},
-						"bar": {
-							"type": "string"
-						},
 						"note": {
 							"type": "object",
 							"properties": {
@@ -13307,7 +13301,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["label", "tooltip", "margin", "unscored", "bar", "note"]
+					"required": ["label", "tooltip", "margin", "unscored", "note"]
 				},
 				"precision": {
 					"type": "object",

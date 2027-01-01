@@ -1847,7 +1847,6 @@
 			"margin_of_error": "95% confidence interval of the mean {{metric}}. Rankings closer than this can change between runs.",
 			"other_margin_of_error": "95% confidence interval of the mean {{metric}}. The run stops on the metric it ranks by, so this one can be wider.",
 			"score": {
-				"bar": "The points each metric adds to the Score (+) and takes away (−), against your current gear.",
 				"margin_of_error": "95% confidence interval of the Score's difference to your current gear, which scores 1,000.",
 				"above_target": "±{{error}}%, above the {{target}}% target",
 				"metric_margin": "95% confidence interval of the mean {{metric}}.",
@@ -3880,7 +3879,6 @@
 			"tooltip": "How much each metric counts in the Score. Your current gear scores 1,000, and a metric that changes by 1% moves the Score by 10 points times its share. More damage taken lowers it.",
 			"margin": "How far off the Score can be at 95%, at most, over both runs. The reference scores 1,000.",
 			"unscored": "{{metric}} averages 0 or less in the reference, so it has no percent change. Set it to 0 in the Score mix.",
-			"bar": "The points each metric adds to the Score (+) and takes away (−), against the reference.",
 			"note": {
 				"off_target": "The target follows TPS.",
 				"on_target": "Runs until your Score meets the target. Save a run as reference to see it.",

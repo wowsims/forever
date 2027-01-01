@@ -117,7 +117,7 @@ export const BulkResultRowView = ({
 						unit={unit}
 						plusMinus={plusMinus}
 						spread={spread}
-						marginTooltip={scored ? i18n.t('bulk_tab.results.score.margin_of_error') : undefined}
+						marginTooltip={scored ? `${i18n.t('bulk_tab.results.score.margin_of_error')} ${significance}` : undefined}
 						warning={warning}
 						diff={isBase || isReference || scored ? null : { ...delta, significance }}
 					/>

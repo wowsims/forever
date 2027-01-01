@@ -1,15 +1,13 @@
 import type { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkResults, BulkScoreRun, TopGearResult } from '@sim/bulk/types';
-import { SCORE_METRICS, type ScoreMetric, scoreShares } from '@sim/settings/score_weights';
+import { SCORE_METRICS, scoreShares } from '@sim/settings/score_weights';
 import { formatToNumber } from '@sim/utils/format';
 import { SCORE_BASELINE } from '@sim/wasm/rounds_constants_auto_gen';
 
 import { type BulkOtherRowMetrics, gainPct, metricLead, otherRowMetrics } from './row_metrics';
 
 export interface BulkScoreRowMetrics extends BulkOtherRowMetrics {
-	/** Null for a metric no Score weighs, such as HPS. */
-	key: ScoreMetric | null;
 	/** The metric's share of the weights. */
 	share: number;
 	/** What the metric adds to the row's Score over the baseline's, or takes away. */
@@ -28,11 +26,10 @@ export const scoreRowMetrics = (
 ): BulkScoreRowMetrics[] => {
 	const shares = scoreShares(weights);
 	return otherRowMetrics(row, results, metrics, options).map(entry => {
-		const key = SCORE_METRICS.find(({ metric }) => metric === entry.metric)?.key ?? null;
-		const share = key ? shares[key] : 0;
+		const weighed = SCORE_METRICS.find(({ metric }) => metric === entry.metric);
+		const share = weighed ? shares[weighed.key] : 0;
 		return {
 			...entry,
-			key,
 			share,
 			points: metricLead((SCORE_BASELINE * share * gainPct(entry.diff, entry.baselineAvg)) / 100, entry.metric) || 0,
 			aboveTarget: targetErrorPct > 0 && share > 0 && gainPct(entry.plusMinus, entry.avg) > targetErrorPct,

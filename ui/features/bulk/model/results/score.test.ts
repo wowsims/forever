@@ -39,18 +39,18 @@ describe('scoreRowMetrics', () => {
 	it('gives each metric its share and the points it adds or takes, which add up to the row’s Score over the baseline’s', () => {
 		const run = results(0);
 		const metrics = scoreRowMetrics(TRADE, run, run.score!, METRICS);
-		expect(metrics.map(({ key, share }) => [key, share])).toEqual([
-			['dps', 0.1],
-			['tps', 0.75],
-			['dtps', 0.1],
-			['tmi', 0.05],
+		expect(metrics.map(({ metric, share }) => [metric, share])).toEqual([
+			[DPS, 0.1],
+			[TPS, 0.75],
+			[DTPS, 0.1],
+			[TMI, 0.05],
 		]);
 		[1, 15, -5, -5].forEach((points, index) => expect(metrics[index].points).toBeCloseTo(points));
 	});
 
 	it('gives a metric with no weight no points', () => {
 		const run = results(0.001, ScoreWeights.create({ tps: 1 }));
-		expect(scoreRowMetrics(TRADE, run, run.score!, [DTPS])).toMatchObject([{ key: 'dtps', share: 0, points: 0, aboveTarget: false }]);
+		expect(scoreRowMetrics(TRADE, run, run.score!, [DTPS])).toMatchObject([{ metric: DTPS, share: 0, points: 0, aboveTarget: false }]);
 	});
 
 	it('marks a weighted metric whose own ± is wider than the run’s target', () => {

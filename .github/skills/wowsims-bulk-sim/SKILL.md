@@ -77,9 +77,9 @@ paths and TypeScript adds no floats.
     - `TotalIterations` is the run card's iterations row and `BulkCountRow` its count rows. Gear, Builds and Drops
       share them.
     - `BulkRowMetrics` lists the metrics under a Gear or Drops row's value: `BulkOtherMetrics`, or `BulkScoreMetrics` on
-      a run that ranked on a Score. That one shows a bar (`ScoreBar`) and the points each metric adds or takes away.
-      The bar is two, gains over losses, both from the left. The longer one fills the width of its own row, so one bad
-      item does not shrink every other bar.
+      a run that ranked on a Score. That one gives each metric a line of its own, which ends in the points it adds or
+      takes away (`ScorePoints`). The cell is filled green or red, to the scale of the row's largest. No metric has a
+      colour of its own, as colours that change place between rows confused players.
     - Every average reads "±margin · σ spread" (`ResultMetricError`), here and in the results sidebar. The ± is the 95%
       margin of the average, the σ the standard deviation of the single fights. Each has a tooltip that says so. A Score
       has no σ.

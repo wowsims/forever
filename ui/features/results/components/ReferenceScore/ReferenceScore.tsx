@@ -1,4 +1,4 @@
-import { formatScorePoints, SCORE_COLORS, ScoreBar, scoreTone } from '@features/components/ScoreBar';
+import { ScorePoints } from '@features/components/ScorePoints';
 import { ScoreWeightsField } from '@features/components/ScoreWeightsField';
 import type { ScoreWeights } from '@generated/proto/api';
 import i18n from '@i18n/config';
@@ -8,8 +8,7 @@ import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
 import { Popover } from '@ui-kit/Popover';
 import { Tooltip } from '@ui-kit/Tooltip';
-import clsx from 'clsx';
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
 
 import { referenceScore } from '../../model/reference_score';
 import { resultMetricLabel } from '../../model/sim_results';
@@ -58,20 +57,14 @@ export const ReferenceScore = ({ current, reference, weights, onWeightsChange }:
 				</Popover>
 			</div>
 			{'points' in scored && (
-				<>
-					<ScoreBar points={scored.points} tooltipId={tooltipId} tooltip={t('bar')} />
-					<div className="flex flex-wrap gap-x-2 gap-y-1 text-xs tabular-nums">
-						{scored.points.map(({ key, points }) => (
-							<span key={key} className="flex items-center gap-1">
-								<span aria-hidden className={clsx('size-2', SCORE_COLORS[key])} />
-								<span className="text-gray-400">{resultMetricLabel(key)}</span>
-								<span className="data-[tone=negative]:text-danger data-[tone=positive]:text-success" data-tone={scoreTone(points)}>
-									{formatScorePoints(points)}
-								</span>
-							</span>
-						))}
-					</div>
-				</>
+				<div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 text-xs tabular-nums">
+					{scored.points.map(({ key, points }) => (
+						<Fragment key={key}>
+							<span className="text-gray-400">{resultMetricLabel(key)}</span>
+							<ScorePoints points={points} scale={Math.max(...scored.points.map(entry => Math.abs(entry.points)))} />
+						</Fragment>
+					))}
+				</div>
 			)}
 			<Tooltip id={tooltipId} />
 		</div>

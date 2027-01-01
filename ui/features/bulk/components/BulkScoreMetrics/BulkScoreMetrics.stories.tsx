@@ -18,7 +18,6 @@ const meta = {
 	args: {
 		metrics: [
 			metric({
-				key: 'dps',
 				metric: PrecisionMetric.PrecisionMetricDps,
 				baselineAvg: 551.3,
 				diff: 7.6,
@@ -28,7 +27,6 @@ const meta = {
 				points: 1.4,
 			}),
 			metric({
-				key: 'tps',
 				metric: PrecisionMetric.PrecisionMetricTps,
 				baselineAvg: 1717.2,
 				diff: 22,
@@ -38,7 +36,6 @@ const meta = {
 				points: 9.6,
 			}),
 			metric({
-				key: 'dtps',
 				metric: PrecisionMetric.PrecisionMetricDtps,
 				baselineAvg: 538.4,
 				diff: 12.5,
@@ -49,7 +46,6 @@ const meta = {
 				aboveTarget: true,
 			}),
 			metric({
-				key: 'tmi',
 				metric: PrecisionMetric.PrecisionMetricTmi,
 				baselineAvg: 22,
 				diff: 1.3,
@@ -60,7 +56,6 @@ const meta = {
 				aboveTarget: true,
 			}),
 		],
-		significance: 'Difference is significantly different (Z = 17.100).',
 	},
 	argTypes: { metrics: { control: 'object' } },
 	decorators: [
@@ -84,9 +79,11 @@ export const CurrentGear: Story = { args: { isBase: true } };
 /** Outdated results. */
 export const NoColor: Story = { args: { noColor: true } };
 
-/** TMI counts for nothing in the mix, so it has no colour and no points. */
+/** TMI counts for nothing in the mix, so it has no points. */
 export const Unweighted: Story = {
 	args: {
-		metrics: meta.args.metrics.map(entry => (entry.key === 'tmi' ? { ...entry, share: 0, points: 0, aboveTarget: false } : entry)),
+		metrics: meta.args.metrics.map(entry =>
+			entry.metric === PrecisionMetric.PrecisionMetricTmi ? { ...entry, share: 0, points: 0, aboveTarget: false } : entry,
+		),
 	},
 };
