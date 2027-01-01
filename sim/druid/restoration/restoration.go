@@ -39,4 +39,5 @@ type RestorationDruid struct {
 func (resto *RestorationDruid) Initialize() {
 	resto.Druid.Initialize()
 	resto.Druid.RegisterCasterSpells()
+	resto.Druid.RegisterHealingSpells()
 }

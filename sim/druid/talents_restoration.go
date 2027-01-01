@@ -19,21 +19,27 @@ func (druid *Druid) registerRestorationTalents() {
 
 	// Tier 3
 	spelldata.ParseStatic(&druid.Character, spellData.Subtlety.Rank(druid.Talents.Subtlety))
-	druid.applyGiftOfNature()
+	// Healing Touch's and Regrowth's direct heals, and the Rejuvenation, Regrowth and Wild Growth ticks.
+	// Swiftmend, Tranquility's ticks and Bloom are out of its reach (EV-0274).
+	spelldata.ParseStatic(&druid.Character, spellData.GiftOfNature.Rank(druid.Talents.GiftOfNature))
 	druid.applyBloom()
 
 	// Tier 4
-	druid.applyTranquilSpirit()
-	druid.applyImprovedRejuvenation()
+	// The mana cost of Healing Touch and Tranquility.
+	spelldata.ParseStatic(&druid.Character, spellData.TranquilSpirit.Rank(druid.Talents.TranquilSpirit))
+	// Rejuvenation's ticks, multiplied with Gift of Nature and Genesis (EV-0274).
+	spelldata.ParseStatic(&druid.Character, spellData.ImprovedRejuvenation.Rank(druid.Talents.ImprovedRejuvenation))
 	druid.applySwiftmend()
 
 	// Tier 5
 	druid.applyNaturesSwiftness()
 	spelldata.ParseStatic(&druid.Character, spellData.LivingSpirit.Rank(druid.Talents.LivingSpirit))
-	druid.applyImprovedTranquility()
+	// Tranquility's threat and cooldown.
+	spelldata.ParseStatic(&druid.Character, spellData.ImprovedTranquility.Rank(druid.Talents.ImprovedTranquility))
 
 	// Tier 6
-	druid.applyImprovedRegrowth()
+	// Regrowth's crit chance, which its ticks take as well as its direct heal (EV-0274).
+	spelldata.ParseStatic(&druid.Character, spellData.ImprovedRegrowth.Rank(druid.Talents.ImprovedRegrowth))
 
 	// Tier 7
 	druid.applyWildGrowth()
@@ -58,80 +64,12 @@ func (druid *Druid) applyHeartOfTheWild() {
 	}
 }
 
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-//
-// The heals it reaches in EV-0274.
-func (druid *Druid) applyGiftOfNature() {
-	if druid.Talents.GiftOfNature == 0 {
-		return
-	}
-}
+// The heal on a Rejuvenation or Regrowth expiry registers with the heals, in registerBloom (EV-0274).
+func (druid *Druid) applyBloom() {}
 
-// TODO: To be implemented. The heal on a Rejuvenation or Regrowth expiry needs those heals, which
-// the sim does not register.
-//
-// Amount and trigger in EV-0274.
-func (druid *Druid) applyBloom() {
-	if !druid.Talents.Bloom {
-		return
-	}
-}
+// The spell registers with the heals, in registerSwiftmend (EV-0274).
+func (druid *Druid) applySwiftmend() {}
 
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-func (druid *Druid) applyTranquilSpirit() {
-	if druid.Talents.TranquilSpirit == 0 {
-		return
-	}
-}
-
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-//
-// Multiplier in EV-0274.
-func (druid *Druid) applyImprovedRejuvenation() {
-	if druid.Talents.ImprovedRejuvenation == 0 {
-		return
-	}
-}
-
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-//
-// Heal amount and choice in EV-0274.
-func (druid *Druid) applySwiftmend() {
-	if !druid.Talents.Swiftmend {
-		return
-	}
-}
-
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-func (druid *Druid) applyImprovedTranquility() {
-	if druid.Talents.ImprovedTranquility == 0 {
-		return
-	}
-}
-
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-//
-// Crit on the ticks in EV-0274.
-func (druid *Druid) applyImprovedRegrowth() {
-	if druid.Talents.ImprovedRegrowth == 0 {
-		return
-	}
-}
-
-// TODO: To be implemented. Needs the Forever tooltip and a spellData ladder before
-// the effect can be modelled.
-//
-// Each cast rolls Omen of Clarity once for each target it lands on (EV-0020).
-// The owner rules that this covers every rank.
-// Tick step in EV-0274.
-func (druid *Druid) applyWildGrowth() {
-	if !druid.Talents.WildGrowth {
-		return
-	}
-}
+// The heal registers in RegisterHealingSpells. Each cast rolls Omen of Clarity once for each target it
+// lands on, in registerOmenOfClarity (EV-0020). The owner rules that this covers every rank.
+func (druid *Druid) applyWildGrowth() {}
