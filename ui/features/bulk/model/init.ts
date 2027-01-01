@@ -74,7 +74,13 @@ export const initBulk = (host: IndividualSimHost<any>) => {
 	const drops = loadStoredBulkDropsSettings(player);
 	if (drops) patchBulkState(player, drops);
 	const metrics = loadStoredBulkRankingMetrics(player);
-	if (metrics) patchBulkState(player, { gearMetric: metrics.gear, buildsMetric: metrics.builds });
+	if (metrics)
+		patchBulkState(player, {
+			gearMetric: metrics.gear,
+			buildsMetric: metrics.builds,
+			scoreWeights: metrics.scoreWeights ?? null,
+			singleScore: metrics.singleScore,
+		});
 	seedBulkPickerGroups(player);
 
 	sim.waitForInit().then(() => {

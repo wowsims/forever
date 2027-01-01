@@ -5,7 +5,7 @@ import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk
 import { getBulkPlayerHands } from '@sim/bulk/utils';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
-import { PRECISION_METRICS } from '@sim/settings/display_metrics';
+import { RANKING_METRICS } from '@sim/settings/display_metrics';
 import { BULK_DROPS_ITEM_ORDERS, type BulkDropsItemOrder, type BulkDropsOrder, type BulkDropsView } from '@sim/state/sim_store';
 import { formatDeltaText, formatSignificance } from '@sim/utils/format';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
@@ -29,14 +29,14 @@ import { useRankingMetric } from '../../hooks/useRankingMetric';
 import { dropsDowngrades, dropsItemsView, dropsOrderedGroups, dropsOrders, dropsRunGroups, type DropsStale, dropsStale } from '../../model/drops/results';
 import { setDropsHideDowngrades, setDropsItemOrder, setDropsOrder, setDropsView } from '../../model/drops/settings';
 import { equipAndToast } from '../../model/results/results';
-import { bulkRowMetrics, lowerIsBetter, otherRowMetrics } from '../../model/results/row_metrics';
+import { bulkRowMetrics, lowerIsBetter } from '../../model/results/row_metrics';
 import { metricLabel } from '../../model/run/metric';
 import { runBulkBatch } from '../../model/run/run';
-import { BulkOtherMetrics } from '../BulkOtherMetrics';
 import { BulkRankingList } from '../BulkRankingList';
 import { BulkResultRowView } from '../BulkResults/BulkResultRow';
 import { BulkResultSlots } from '../BulkResults/BulkResultSlots';
 import { BulkResultsCsvButton } from '../BulkResultsCsvButton';
+import { BulkRowMetrics } from '../BulkRowMetrics';
 import { DropsItemLabel } from '../DropsItemLabel';
 import { DropsSlotSection } from '../DropsSlotSection';
 import { DropsSourceCardView } from '../DropsSourceCard';
@@ -234,7 +234,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const runKey = useBulkState(slice => slice.dropsRunKey);
 	const key = useBulkState(slice => slice.dropsCurrentKey);
 	const { selected } = useDropsSetup();
-	const metric = PRECISION_METRICS[useRankingMetric().shown];
+	const metric = RANKING_METRICS[useRankingMetric().shown];
 	const stale = useMemo(
 		() => dropsStale(results, gear, { selected: runSelected, key: runKey }, { selected, metric, key }),
 		[results, gear, runSelected, runKey, selected, metric, key],
@@ -288,7 +288,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const renderRow = (row: BulkRankedResult) => {
 		const { newItem, slot, sources } = run.rowDetails.get(row)!;
 		const isCurrent = row === current;
-		const { avg, plusMinus, diff, significance } = bulkRowMetrics(row, results, { drops: true });
+		const { avg, plusMinus, spread, diff, significance } = bulkRowMetrics(row, results, { drops: true });
 		const currentAvg = current.dpsMetrics.avg;
 		return (
 			<BulkResultRowView
@@ -296,12 +296,12 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 				avg={avg}
 				unit={unit}
 				plusMinus={plusMinus}
+				spread={spread}
+				scored={!!results.score}
 				isBase={isCurrent}
 				delta={formatDeltaText(currentAvg, currentAvg + diff, 2, lowerIsBetter(runMetric), stale !== null || !significance.isDiff, true)}
 				significance={isCurrent ? '' : formatSignificance(significance)}
-				otherMetrics={
-					<BulkOtherMetrics metrics={otherRowMetrics(row, results, otherMetrics, { drops: true })} isBase={isCurrent} noColor={stale !== null} />
-				}
+				otherMetrics={<BulkRowMetrics row={row} results={results} metrics={otherMetrics} drops isBase={isCurrent} noColor={stale !== null} />}
 				equipped={!isCurrent && row.gear.equals(gear)}
 				onEquip={() => equip(row)}>
 				{!isCurrent && (

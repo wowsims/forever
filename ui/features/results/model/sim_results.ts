@@ -26,6 +26,7 @@ export interface ResultMetrics {
 	apm: string;
 	tto: string;
 	oom: string;
+	score: string;
 }
 
 export const resultMetricLabel = (metric: keyof ResultMetrics): string => i18n.t(`sidebar.results.metrics.${metric}.label`);
@@ -41,6 +42,7 @@ export const resultMetricCategories: { [ResultMetrics: string]: keyof ResultMetr
 	dtps: 'threat',
 	tmi: 'threat',
 	cod: 'threat',
+	score: 'threat',
 	tto: 'healing',
 	hps: 'healing',
 };

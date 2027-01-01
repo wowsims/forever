@@ -1,20 +1,23 @@
 import i18n from '@i18n/config';
-import { useSim } from '@sim/context/SimHostContext';
+import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
 import { useStoreSubscribe } from '@sim/hooks/useStoreSubscribe';
+import { setScoreWeights } from '@sim/settings/bulk_settings';
 import { Button } from '@ui-kit/Button';
 import { ButtonGroup } from '@ui-kit/ButtonGroup';
 import { Icon } from '@ui-kit/Icon';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import clsx from 'clsx';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 
 import { useResultFreshness } from '../../hooks/useResultFreshness';
+import { useSingleScore } from '../../hooks/useSingleScore';
 import { type ReferenceDiffs, referenceDiffs as computeReferenceDiffs } from '../../model/reference_diffs';
 import type { ResultFreshness } from '../../model/result_freshness';
 import type { SimResultsManager } from '../../model/results_manager';
 import { finishedPrecisionLine } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
+import { ReferenceScore, type ReferenceScoreProps } from '../ReferenceScore';
 import { ResultMetricList } from '../ResultMetricList';
 
 export interface SimResultSummaryViewProps {
@@ -25,6 +28,8 @@ export interface SimResultSummaryViewProps {
 	freshness?: ResultFreshness;
 	/** These metrics came in through a swap: they are the reference run's, not the last run's. */
 	swapped?: boolean;
+	/** The run's Score against the reference, for a tank that has set one up. */
+	score?: ReactNode;
 	/** Set for a Target ± run: the line with the iterations it ran and the ± it reached. */
 	precision?: string;
 	onSetReference: () => void;
@@ -44,6 +49,7 @@ export const SimResultSummaryView = ({
 	referenceDiffs,
 	freshness,
 	swapped = false,
+	score,
 	precision,
 	onSetReference,
 	onSwapReference,
@@ -71,6 +77,7 @@ export const SimResultSummaryView = ({
 			<div className="flex flex-col items-start gap-2">
 				{primary && <ResultMetricList metrics={[primary]} layout="list" referenceDiffs={referenceDiffs} />}
 				{secondary.length > 0 && <ResultMetricList metrics={secondary} layout="list" size="sm" referenceDiffs={referenceDiffs} />}
+				{score}
 			</div>
 			{precision && (
 				<span className="text-xs text-muted tabular-nums" data-testid="results-sim-precision">
@@ -129,6 +136,14 @@ export interface SimResultSummaryProps {
 	onOpenBreakdown?: () => void;
 }
 
+/** The Score against the reference, while the single sim's Score is on. */
+const SidebarScore = ({ current, reference }: Pick<ReferenceScoreProps, 'current' | 'reference'>) => {
+	const player = usePlayer();
+	const { weights } = useSingleScore();
+	if (!weights) return null;
+	return <ReferenceScore current={current} reference={reference} weights={weights} onWeightsChange={next => setScoreWeights(player, next)} />;
+};
+
 /** Renders nothing until a run completes, so the panel's result zone is empty at load. */
 export const SimResultSummary = ({ results, onOpenBreakdown }: SimResultSummaryProps) => {
 	const displayMetrics = useDisplayMetrics(useSim());
@@ -143,6 +158,7 @@ export const SimResultSummary = ({ results, onOpenBreakdown }: SimResultSummaryP
 			referenceDiffs={reference ? computeReferenceDiffs(current.simResult, reference.simResult) : undefined}
 			freshness={freshness}
 			swapped={swapped}
+			score={reference && <SidebarScore current={current.simResult} reference={reference.simResult} />}
 			precision={finishedPrecisionLine(current.simResult)}
 			onOpenBreakdown={onOpenBreakdown}
 			onSetReference={() => results.setReference()}

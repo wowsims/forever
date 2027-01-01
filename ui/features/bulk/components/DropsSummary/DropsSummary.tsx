@@ -32,7 +32,7 @@ export const DropsSummaryView = ({ current, bestDrop, farmFirst, unit }: DropsSu
 	return (
 		<div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
 			<Tile title={i18n.t('bulk_tab.results.current_gear')} testId="drops-summary-current">
-				<BulkDpsCell avg={current.avg} unit={unit} plusMinus={current.plusMinus} diff={null} />
+				<BulkDpsCell avg={current.avg} unit={unit} plusMinus={current.plusMinus} spread={current.spread} diff={null} />
 			</Tile>
 			<Tile title={t('best_drop')} testId="drops-summary-best-drop">
 				{bestDrop ? (

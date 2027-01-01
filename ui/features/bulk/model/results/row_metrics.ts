@@ -35,6 +35,8 @@ export interface BulkRowMetrics {
 	avg: number;
 	/** The 95% margin of `avg`. Zero leaves it out. */
 	plusMinus: number;
+	/** The standard deviation of the row's single fights. Zero leaves it out, as a Score's does. */
+	spread: number;
 	/** The row's value over the baseline's. */
 	diff: number;
 	/** Whether `diff` tells the row apart from the baseline, and by how many errors. */
@@ -48,18 +50,24 @@ export interface BulkRowMetrics {
  * - Drops shows a row paired with the baseline, or one that sims as it, at the baseline's value plus `baselineGap`, ± its
  *   paired error at 95%, so it reads its paired gain at whatever count it ended on. Any other Drops row shows its own
  *   mean and ±. The diff is `baselineGap`.
+ * - A Score is its difference to the baseline in every mode, so its ± is that difference's, and the baseline shows none.
  */
 export const bulkRowMetrics = (
 	row: TopGearResult,
-	{ originalGearResults: baseline, iterations }: { originalGearResults: TopGearResult; iterations: number },
+	{ originalGearResults: baseline, iterations, metric }: { originalGearResults: TopGearResult; iterations: number; metric?: PrecisionMetric },
 	{ drops = false }: { drops?: boolean } = {},
 ): BulkRowMetrics => {
 	const significance = baselineSignificance(row, baseline, iterations);
+	if (metric === PrecisionMetric.PrecisionMetricScore) {
+		const diff = baselineGap(row, baseline);
+		return { avg: baseline.dpsMetrics.avg + diff, plusMinus: pairedMargin95(row), spread: 0, diff, significance };
+	}
+	const spread = row.dpsMetrics.stdev;
 	const own = { avg: row.dpsMetrics.avg, plusMinus: rowConf95(row, iterations) };
-	if (!drops) return { ...own, diff: row.dpsMetrics.avg - baseline.dpsMetrics.avg, significance };
+	if (!drops) return { ...own, spread, diff: row.dpsMetrics.avg - baseline.dpsMetrics.avg, significance };
 	const diff = baselineGap(row, baseline);
 	const paired = hasPairedDiffToBaseline(row) || simsAsBaseline(row, baseline);
-	return { ...(paired ? { avg: baseline.dpsMetrics.avg + diff, plusMinus: pairedMargin95(row) } : own), diff, significance };
+	return { ...(paired ? { avg: baseline.dpsMetrics.avg + diff, plusMinus: pairedMargin95(row) } : own), spread, diff, significance };
 };
 
 const rowInMetric = ({ gear, otherMetrics }: TopGearResult, metric: PrecisionMetric): TopGearResult | null => {

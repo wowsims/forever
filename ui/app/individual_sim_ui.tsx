@@ -8,6 +8,7 @@ import { ReforgeSidebarGroup } from '@features/reforge/components/ReforgePanel';
 import { createReforgeOptimizer, type ReforgeOptimizerModel, type ReforgeOptimizerOptions } from '@features/reforge/model/reforge_optimizer';
 import { ResultsPanelStore } from '@features/results/components/SimResultsPanel';
 import { defaultSimWarnings } from '@features/results/model/default_warnings';
+import { singleScoreWeights } from '@features/results/model/reference_score';
 import { ResultChannel } from '@features/results/model/result_channel';
 import { SimResultsManager } from '@features/results/model/results_manager';
 import type { ResultsPanelHandle } from '@features/results/model/results_panel_handle';
@@ -228,7 +229,9 @@ export class SimHostObject<SpecType extends Spec> implements IndividualSimHost<S
 	async runIndividualSim(onProgress: WorkerProgressCallback, options: RunSimOptions = {}) {
 		this.resultsViewer.setPending();
 		try {
-			const result = await this.sim.runs.start(SimRunKind.IndividualSim, () => this.sim.runSim({ ...options, precision: true, onProgress }));
+			const result = await this.sim.runs.start(SimRunKind.IndividualSim, () =>
+				this.sim.runSim({ scoreWeights: singleScoreWeights(this), ...options, precision: true, onProgress }),
+			);
 			this.notifyIfCancelled(result);
 			return result;
 		} catch (e) {

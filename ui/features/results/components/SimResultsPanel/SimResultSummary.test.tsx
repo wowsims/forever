@@ -55,7 +55,8 @@ const sim = () =>
 
 const mount = (results: SimResultsManager) =>
 	renderWithHost(<SimResultSummary results={results} />, {
-		sim: { store, getShowDamageMetrics: () => true, getShowThreatMetrics: () => true, getShowHealingMetrics: () => true },
+		sim: { store, getShowDamageMetrics: () => true, getShowThreatMetrics: () => true, getShowHealingMetrics: () => true, getShowPowerTools: () => true },
+		player: { storeKey: 1, getPlayerSpec: () => ({ isTankSpec: true }), sim: { store } },
 	});
 
 const diffs = (container: HTMLElement) => [...container.querySelectorAll('[data-testid="results-reference"] > [data-testid="results-reference-diff"]')];
@@ -66,6 +67,7 @@ const strip = (container: HTMLElement) => container.querySelector('[data-testid=
 describe('SimResultSummary', () => {
 	beforeEach(() => {
 		store = createSimStore();
+		store.setState({ bulk: { 1: { scoreWeights: null, singleScore: false } as never } });
 		results = new SimResultsManager(sim());
 	});
 
@@ -129,6 +131,23 @@ describe('SimResultSummary', () => {
 		const dps = container.querySelector('[data-metric="dps"] [data-testid="results-reference-diff"]')!;
 		expect(dps.textContent).toBe('-100.00 (9.09%)');
 		expect(dps.getAttribute('data-sign')).toBe('negative');
+	});
+
+	it('scores a tank’s run against the reference while the single sim’s Score is on', () => {
+		act(() => results.setSimResult(result(1000)));
+		const { container } = mount(results);
+		act(() => fireEvent.click(container.querySelector('[data-testid="results-sim-set-reference"]')!));
+		act(() => results.setSimResult(result(1100)));
+		const score = () => container.querySelector('[data-testid="reference-score"]');
+		expect(score()).toBeNull();
+
+		const scoreWeights = { dps: 1, tps: 1, dtps: 0, tmi: 0 };
+		act(() => store.setState({ bulk: { 1: { scoreWeights, singleScore: false } as never } }));
+		expect(score()).toBeNull();
+		act(() => store.setState({ bulk: { 1: { scoreWeights, singleScore: true } as never } }));
+
+		// DPS is up 10% at half the mix.
+		expect(score()!.querySelector('[data-testid="topline-result-avg"]')!.textContent).toBe('1050.00 sidebar.results.metrics.score.label');
 	});
 
 	it('titles a swapped-in run as the reference run, and the last run again after swapping back or a new run', () => {

@@ -112,12 +112,47 @@ describe('the runs', () => {
 		const host = Object.assign(Object.create(SimHostObject.prototype), {
 			sim: { runs: { start: (_kind: unknown, run: () => unknown) => run() }, runSim },
 			resultsPanel: { setPending: () => {}, hideAll: () => {} },
+			player: { getPlayerSpec: () => ({ isTankSpec: false }) },
 		}) as SimHostObject<any>;
 
 		await host.runIndividualSim(() => {});
 		await host.runSingleIteration();
 
 		expect(runSim.mock.calls.map(([options]) => (options as { precision?: boolean }).precision)).toEqual([true, undefined]);
+	});
+
+	it('follows the Score while it is on, for a tank with threat metrics and power tools shown alone', async () => {
+		const runSim = vi.fn((_options: object) => Promise.resolve(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeError })));
+		const scoreWeights = { dps: 0, tps: 1, dtps: 1, tmi: 0 };
+		const on = { singleScore: true, isTankSpec: true, threat: true, powerTools: true };
+		const state = { ...on };
+		const host = Object.assign(Object.create(SimHostObject.prototype), {
+			sim: {
+				runs: { start: (_kind: unknown, run: () => unknown) => run() },
+				runSim,
+				getShowThreatMetrics: () => state.threat,
+				getShowPowerTools: () => state.powerTools,
+			},
+			player: {
+				storeKey: 1,
+				getPlayerSpec: () => ({ isTankSpec: state.isTankSpec }),
+				sim: { store: { getState: () => ({ bulk: { 1: { scoreWeights, singleScore: state.singleScore } } }) } },
+			},
+			resultsPanel: { setPending: () => {}, hideAll: () => {} },
+		}) as SimHostObject<any>;
+
+		for (const change of [{}, { singleScore: false }, { isTankSpec: false }, { threat: false }, { powerTools: false }]) {
+			Object.assign(state, on, change);
+			await host.runIndividualSim(() => {});
+		}
+
+		expect(runSim.mock.calls.map(([options]) => (options as { scoreWeights?: object }).scoreWeights)).toEqual([
+			scoreWeights,
+			undefined,
+			undefined,
+			undefined,
+			undefined,
+		]);
 	});
 
 	it.each([
@@ -129,6 +164,7 @@ describe('the runs', () => {
 			sim: { runs: { start: () => Promise.resolve(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeAborted })) } },
 			resultsPanel: panel,
 			raidSimResultsManager: { getData: () => ({ current }) },
+			player: { getPlayerSpec: () => ({ isTankSpec: false }) },
 		}) as SimHostObject<any>;
 
 		await host.runIndividualSim(() => {});

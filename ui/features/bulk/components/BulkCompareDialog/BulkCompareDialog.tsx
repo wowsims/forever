@@ -28,7 +28,7 @@ const shortLabel = (number: number) => t('short_set', { number });
 const differenceText = ({ result }: MatrixCell, entry: BulkEncounterResults): string =>
 	formatDeltaText(entry.results.originalGearResults.dpsMetrics.avg, result.dpsMetrics.avg, 2, undefined, true).text;
 
-// The rank and the ranked metric with the fight-to-fight spread, the ± the sim results card shows, then the difference
+// The rank and the ranked metric with the single fights' standard deviation, the σ the sim results card shows, then the difference
 // from the reference: the current gear, or the encounter's best set when the batch did not sim the current setup. The
 // cell's own percentage of the reference's value follows, unless that value is 0.
 const cellTooltip = (cell: MatrixCell, entry: BulkEncounterResults): string => {

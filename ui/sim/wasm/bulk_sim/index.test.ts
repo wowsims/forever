@@ -310,6 +310,18 @@ describe('runConcurrentBulkSim', () => {
 		}
 	});
 
+	it('sends the values of a run on its Score as those of a run on DPS, which the session makes the Score of', async () => {
+		const { workerPool, decideCalls } = makePool(2, threeRounds);
+		await runConcurrentBulkSim({ ...bulkRequest(3), rankingMetric: PrecisionMetric.PrecisionMetricScore }, workerPool, () => {}, newSignals());
+
+		const [{ request }] = decideCalls;
+		for (const block of request.blocks) {
+			const [dps, ...others] = metricsOf(block.lane, request.round);
+			expect(block.values).toEqual(dps);
+			expect([...new Float64Array(block.otherValues.buffer)]).toEqual(others.flat());
+		}
+	});
+
 	it('draws a seed for a request without one and runs every block and the session on it', async () => {
 		const { workerPool, blocks, opened } = makePool(2, threeRounds);
 		await runConcurrentBulkSim(bulkRequest(3, 0n), workerPool, () => {}, newSignals());

@@ -1846,6 +1846,14 @@
 			"current_gear": "Current gear",
 			"margin_of_error": "95% confidence interval of the mean {{metric}}. Rankings closer than this can change between runs.",
 			"other_margin_of_error": "95% confidence interval of the mean {{metric}}. The run stops on the metric it ranks by, so this one can be wider.",
+			"score": {
+				"bar": "The points each metric adds to the Score (+) and takes away (−), against your current gear.",
+				"margin_of_error": "95% confidence interval of the Score's difference to your current gear, which scores 1,000.",
+				"above_target": "±{{error}}%, above the {{target}}% target",
+				"metric_margin": "95% confidence interval of the mean {{metric}}.",
+				"metric_above_target": "95% confidence interval of the mean {{metric}}. On its own it is wider than the run's target, which the Score follows.",
+				"points": "{{metric}} counts for {{share}} of the Score and moves it by {{points}} points."
+			},
 			"tied_group": "Statistically tied — the order within this group can change between runs",
 			"encounters": "Encounters",
 			"encounters_caption": "The best set's {{metric}} and its difference from your current gear, per encounter. Pick one to see its ranking.",
@@ -1871,7 +1879,7 @@
 			"short_set": "S{{number}}",
 			"readout_rank": "#{{rank}} · {{dps}} {{metric}}",
 			"readout_current": "{{dps}} {{metric}}",
-			"readout_spread": "±{{spread}} per fight",
+			"readout_spread": "σ {{spread}}",
 			"not_ranked": "Not ranked",
 			"enchants_differ": "{{count}} enchants differ",
 			"enchants_differ_one": "{{count}} enchant differs",
@@ -3867,10 +3875,22 @@
 			"label": "Encounter",
 			"tooltip": "Loads a preset or saved encounter. (Changes the Settings tab's Encounter)"
 		},
+		"score_mix": {
+			"label": "Score mix",
+			"tooltip": "How much each metric counts in the Score. Your current gear scores 1,000, and a metric that changes by 1% moves the Score by 10 points times its share. More damage taken lowers it.",
+			"margin": "How far off the Score can be at 95%, at most, over both runs. The reference scores 1,000.",
+			"unscored": "{{metric}} averages 0 or less in the reference, so it has no percent change. Set it to 0 in the Score mix.",
+			"bar": "The points each metric adds to the Score (+) and takes away (−), against the reference.",
+			"note": {
+				"off_target": "The target follows TPS.",
+				"on_target": "Runs until your Score meets the target. Save a run as reference to see it.",
+				"on": "Save a run as reference to see your Score."
+			}
+		},
 		"precision": {
 			"settings": "Precision settings",
 			"target": "Target ± (%)",
-			"target_tooltip": "Keeps simulating until the 95% ± of the DPS is at most this percent of the average DPS. A tank's run follows TPS and a healer's HPS.",
+			"target_tooltip": "Keeps simulating until the 95% ± of the DPS is at most this percent of the average DPS. A tank's run follows TPS, or its Score while that is on, and a healer's HPS.",
 			"iterations_tooltip": "The iterations each run takes.",
 			"max_multiplier_tooltip": "The most iterations a run may take, in thousands. Empty sets no cap.",
 			"result": "±{{error}}% · {{iterations}} iterations",
@@ -4101,6 +4121,8 @@
 			"phase": "{{phase}} - {{status}}"
 		},
 		"results": {
+			"margin_tooltip": "Margin of error (95%): how far this average can be from the true one. More iterations make it smaller.",
+			"spread_tooltip": "Standard deviation (σ): how much single fights differ. About two in three land within this of the average. More iterations do not change it.",
 			"stop": "Stop",
 			"stopping": "Stopping...",
 			"last_run": "Last run",
@@ -4163,6 +4185,9 @@
 						"description": "The percentage of iterations in which the player died, based on incoming damage from the enemies and incoming healing (see the Incoming HPS and Healing Cadence options).",
 						"note": "DTPS alone is not a good measure of tankiness because it is not affected by health and ignores damage spikes. Chance of Death attempts to capture overall tankiness."
 					}
+				},
+				"score": {
+					"label": "Score"
 				},
 				"tto": {
 					"label": "TTO",

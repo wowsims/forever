@@ -8,7 +8,7 @@ const meta = {
 	component: DropsSummaryView,
 	tags: ['autodocs'],
 	args: {
-		current: { avg: 750, plusMinus: 2 },
+		current: { avg: 750, plusMinus: 2, spread: 31 },
 		bestDrop: { name: 'Felstriker', value: 780, pct: 4 },
 		farmFirst: { label: 'Warchief Rend Blackhand', detail: 'Blackrock Spire', upgrades: 2, total: 5 },
 		unit: i18n.t('sidebar.results.metrics.dps.label'),

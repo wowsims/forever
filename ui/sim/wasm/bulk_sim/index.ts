@@ -78,8 +78,9 @@ const laneRequestOf = (base: RaidSimRequest, gear: EquipmentSpec | undefined): R
 };
 
 // What the ranking reads of a block, by iteration: the raid's DPS and the first player's other metrics, as Extract in
-// sim/core/bulk/ranking.go reads them, in PrecisionMetric order.
-const rankingBlockOf = (ranked: PrecisionMetric, lane: number, result: RaidSimResult): BulkRankingBlock => {
+// sim/core/bulk/ranking.go reads them, in PrecisionMetric order. The session makes a Score of them, and takes DPS first.
+const rankingBlockOf = (rankingMetric: PrecisionMetric, lane: number, result: RaidSimResult): BulkRankingBlock => {
+	const ranked = rankingMetric === PrecisionMetric.PrecisionMetricScore ? PrecisionMetric.PrecisionMetricDps : rankingMetric;
 	const player = result.raidMetrics?.parties[0]?.players[0];
 	const metrics = [result.raidMetrics?.dps, player?.hps, player?.threat, player?.dtps, player?.tmi].map(metric => metric?.allValues ?? []);
 	const others = Float64Array.from(metrics.filter((_, metric) => metric !== ranked).flat());

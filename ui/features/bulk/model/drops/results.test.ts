@@ -234,6 +234,7 @@ describe('dropsRunGroups items', () => {
 		expect(bulkRowMetrics(belt.best, results, { drops: true })).toEqual({
 			avg: DROPS_CURRENT_DPS,
 			plusMinus: 0,
+			spread: 100,
 			diff: 0,
 			significance: { z: 0, isDiff: false },
 		});

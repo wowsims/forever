@@ -13,7 +13,7 @@ import type { SimResultsManager } from '../../model/results_manager';
 import { resultMetricLabel } from '../../model/sim_results';
 import { finishedPrecisionLine } from '../../model/target_precision';
 import { type ResultMetric, toplineResultMetrics } from '../../model/topline_metrics';
-import { formatAverage, formatStdev } from '../ResultMetricList/utils';
+import { formatAverage, metricError } from '../ResultMetricList/utils';
 import { isRunStage, ResultsPanelStage, type ResultsPanelStore } from './results_panel_store';
 import { runningAverage, useRunProgress } from './SimProgress';
 import { FRESHNESS_TEXT } from './SimResultSummary';
@@ -59,7 +59,7 @@ export const SimResultReadoutView = ({ metric, freshness, precision, run }: SimR
 				</span>
 				<span className="flex items-center gap-1 text-xs font-normal text-muted">
 					<Icon name="plus-minus" size="xs" />
-					{formatStdev(metric, 'list')}
+					{metricError(metric, 'list')?.margin ?? '0'}
 					{freshness && (
 						<span
 							className={clsx('ml-1 size-2 shrink-0 rounded-full bg-current', FRESHNESS_TEXT[freshness])}

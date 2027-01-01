@@ -743,11 +743,26 @@ describe('BulkSettings Rank by', () => {
 		expect(picker()).toBeNull();
 	});
 
-	it.each(MODES)('in %s, offers a tank DPS, TPS, DTPS and TMI with threat metrics shown', mode => {
+	it.each(MODES)('in %s, offers a tank DPS, TPS, DTPS and TMI with threat metrics shown, and the Score outside Builds', mode => {
 		const { player } = mount({ mode, playerSpec: PlayerSpecs.ProtectionWarrior });
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
 
-		expect(labels()).toEqual([metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.tmi.label]);
+		const single = [metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.tmi.label];
+		expect(labels()).toEqual(mode === 'builds' ? single : [...single, metrics.score.label]);
+	});
+
+	it('shows the Score mix while the Score is picked, and stores an edit of it', async () => {
+		const { player } = mount({ mode: 'gear', playerSpec: PlayerSpecs.ProtectionWarrior });
+		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
+		expect(screen.queryByTestId('score-weights-field')).toBeNull();
+
+		await userEvent.click(options()[4]);
+		const tmi = within(screen.getByTestId('score-weights-field')).getByLabelText(metrics.tmi.label);
+		await userEvent.clear(tmi);
+		await userEvent.type(tmi, '30');
+		await userEvent.tab();
+
+		expect(loadStoredBulkRankingMetrics(player)!.scoreWeights).toEqual({ dps: 10, tps: 75, dtps: 10, tmi: 30 });
 	});
 
 	it.each([
@@ -761,7 +776,7 @@ describe('BulkSettings Rank by', () => {
 		await userEvent.click(options()[3]);
 
 		expect(pressed()).toBe(metrics.tmi.label);
-		expect(loadStoredBulkRankingMetrics(player)).toEqual({ [mode]: PrecisionMetric.PrecisionMetricTmi, [other]: PrecisionMetric.PrecisionMetricDps });
+		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({ [mode]: PrecisionMetric.PrecisionMetricTmi, [other]: PrecisionMetric.PrecisionMetricDps });
 		expect(bulkState(player).v.settings).toBe(version);
 
 		act(() => patchBulkState(player, { mode: other }));

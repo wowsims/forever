@@ -1,7 +1,7 @@
 // The bulk tab's store slice and its persisted settings blob, so the UI neither writes the
 // store directly nor owns a localStorage key.
 import type { SettingsGroup } from '@features/settings/model/settings_groups';
-import { BulkSettings as BulkSettingsProto, PrecisionMetric } from '@generated/proto/api';
+import { BulkSettings as BulkSettingsProto, PrecisionMetric, type ScoreWeights } from '@generated/proto/api';
 import { Faction, ItemSlot } from '@generated/proto/common';
 import {
 	type BulkBuildBundle,
@@ -69,6 +69,8 @@ const initialBulkSlice = (): BulkSlice => ({
 	buildsTopResults: 0,
 	gearMetric: PrecisionMetric.PrecisionMetricDps,
 	buildsMetric: PrecisionMetric.PrecisionMetricDps,
+	scoreWeights: null,
+	singleScore: false,
 	combinations: 0,
 	combinationsError: null,
 	combinationsPending: false,
@@ -206,8 +208,24 @@ export const storeBulkTopResults = (player: Player<any>, value: BulkTopResults) 
 export const loadStoredBulkRankingMetrics = (player: Player<any>): BulkRankingMetrics | null =>
 	loadStoredProto(player, BULK_RANKING_METRICS_STORAGE_KEY, BulkRankingMetrics, true);
 
-export const storeBulkRankingMetrics = (player: Player<any>, value: BulkRankingMetrics) =>
+/** Stores Gear's and Builds' metrics, the Score's weights and its single sim switch as the slice holds them. */
+export const storeBulkRankingMetrics = (player: Player<any>) => {
+	const { gearMetric, buildsMetric, scoreWeights, singleScore } = bulkState(player);
+	const value = BulkRankingMetrics.create({ gear: gearMetric, builds: buildsMetric, scoreWeights: scoreWeights ?? undefined, singleScore });
 	storeProto(player, BULK_RANKING_METRICS_STORAGE_KEY, BulkRankingMetrics, value);
+};
+
+// A bump where Drops ranks on the Score: the weights are part of its request, so they move which items the cache holds.
+export const setScoreWeights = (player: Player<any>, scoreWeights: ScoreWeights) => {
+	const drops = bulkState(player).dropsMetric === PrecisionMetric.PrecisionMetricScore;
+	patchBulkState(player, { scoreWeights }, drops ? ['settings'] : []);
+	storeBulkRankingMetrics(player);
+};
+
+export const setSingleScore = (player: Player<any>, singleScore: boolean) => {
+	patchBulkState(player, { singleScore });
+	storeBulkRankingMetrics(player);
+};
 
 export const loadStoredBulkMode = (player: Player<any>): BulkMode | null => loadStoredChoice(player, BULK_MODE_STORAGE_KEY, BULK_MODES);
 

@@ -6,7 +6,7 @@ import { BulkSettings, PrecisionMetric, ProgressMetrics } from '@generated/proto
 import { APLRotation } from '@generated/proto/apl';
 import { Profession } from '@generated/proto/common';
 import i18n from '@i18n/config';
-import { BulkDropsCombined, BulkEncounterResults, BulkEncounterSetup, BulkSimOverrides } from '@sim/bulk/types';
+import { BulkDropsCombined, BulkEncounterResults, BulkEncounterSetup, BulkScoreRun, BulkSimOverrides } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
 import type { Gear } from '@sim/proto/gear';
 import { gearIdentityKey } from '@sim/proto/items';
@@ -14,7 +14,7 @@ import { bulkState, patchBulkState } from '@sim/settings/bulk_settings';
 import { SimError, withoutUserErrorMark } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { RequestTypes } from '@sim/sim_signal_manager';
-import type { BulkSlice } from '@sim/state/sim_store';
+import type { BulkMode, BulkSlice } from '@sim/state/sim_store';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '@sim/wasm/bulk_sim/constants_auto_gen';
 import { estimateBulkSimIterations, estimateRankToBaselineIterations } from '@sim/wasm/bulk_sim/estimate';
 import { messageOf } from '@sim/wasm/round_runner';
@@ -34,7 +34,7 @@ import { createBulkSettingsProto } from '../gear/settings';
 import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
-import { rankingMetricOf } from './metric';
+import { rankingMetricOf, rankingOverrides } from './metric';
 import { BulkProgress, type BulkRequestIterations, type BulkStepsTiming, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 import { bulkTopResults } from './top_results';
 
@@ -424,8 +424,8 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 	});
 };
 
-const gearModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number, rankingMetric: PrecisionMetric): BulkModeRun => ({
-	plan: gearModePlan(host, current, { bulkSettings: gearRequestSettings(host.player), overrides: { topResults, rankingMetric } }),
+const gearModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number): BulkModeRun => ({
+	plan: gearModePlan(host, current, { bulkSettings: gearRequestSettings(host.player), overrides: { topResults, ...rankingOverrides(host, 'gear') } }),
 	topResults,
 });
 
@@ -451,11 +451,11 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 		const sets = dropsCombinedSets(player.sim.db, results, runSources, runFaction, runMetric);
 		const candidates = dropsCombinedCandidates(sets);
 		if (!candidates.length) return;
-		const { encounter, targetErrorPct } = drops.overrides;
+		const { encounter, targetErrorPct, rankingMetric, scoreWeights } = drops.overrides;
 		const [result] = await runStep([
 			{
 				bulkSettings: BulkSettings.create(),
-				overrides: { encounter, candidates, rankToBaseline: true, targetErrorPct, rankingMetric: runMetric },
+				overrides: { encounter, candidates, rankToBaseline: true, targetErrorPct, rankingMetric, scoreWeights },
 				title: i18n.t('bulk_tab.progress.combined_gain_rounds'),
 			},
 		]);
@@ -550,6 +550,14 @@ const runBatchStep = async (
 	return results;
 };
 
+// What a run that ranks on the Score weighs. Gear's rows all run to the Target ±. Drops' leave on their own.
+const scoreRunOf = (host: IndividualSimHost<any>, runMode: BulkMode): BulkScoreRun | undefined => {
+	const { scoreWeights } = rankingOverrides(host, runMode);
+	if (!scoreWeights) return undefined;
+	const { precisionMode, target } = host.sim.getRunPrecision();
+	return { weights: scoreWeights, targetErrorPct: runMode === 'gear' && precisionMode === 'target' ? target : 0 };
+};
+
 export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	const { sim, player } = host;
 	const run = runOf(player);
@@ -566,7 +574,8 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 		? { plan: buildsModePlan(host, current, topResults, metric), topResults }
 		: runMode === 'drops'
 			? dropsModeRun(host, current, metric)
-			: gearModeRun(host, current, topResults, metric);
+			: gearModeRun(host, current, topResults);
+	const score = scoreRunOf(host, runMode);
 	const { plan, lastStep } = mode;
 	if (!plan.length) return;
 
@@ -635,7 +644,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				isCurrent: encounterPlan.encounter.isCurrent,
 				duration: encounterPlan.encounter.encounter.duration,
 				durationVariation: encounterPlan.encounter.encounter.durationVariation,
-				results: rankEncounterResults(finished, baseGear, mode.topResults, metric),
+				results: rankEncounterResults(finished, baseGear, mode.topResults, metric, score),
 			});
 		}
 		// After the push, so a cancel or error here keeps the run's own results. Its requests go out as they are, as the

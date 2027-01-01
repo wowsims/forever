@@ -1,4 +1,4 @@
-import { PrecisionMetric } from '@generated/proto/api';
+import { PrecisionMetric, ScoreWeights } from '@generated/proto/api';
 import { ArmorType } from '@generated/proto/common';
 import { BulkBuildBundle, BulkBuildBundles, BulkGearSetRef, BulkRankingMetrics, BulkSettingsRef, BulkTopResults, DatabaseFilters } from '@generated/proto/ui';
 import { memoryEnv } from '@testing/sim/memory_env';
@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Player } from '../player/player';
 import { PlayerSpecs } from '../player/specs';
+import { createSimStore } from '../state/sim_store';
 import { specStorageKey } from '../state/storage_keys';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '../wasm/bulk_sim/constants_auto_gen';
 import {
@@ -16,6 +17,8 @@ import {
 	loadStoredBulkMode,
 	loadStoredBulkRankingMetrics,
 	loadStoredBulkTopResults,
+	patchBulkState,
+	seedBulkSettings,
 	storeBulkDropsSettings,
 	storeBulkMode,
 	storeBulkRankingMetrics,
@@ -37,13 +40,28 @@ describe('loadStoredBulkTopResults', () => {
 const setRaw = (player: Player<any>, key: string, value: string) => player.sim.env.storage.setItem(specStorageKey(PlayerSpecs.DpsWarrior, key), value);
 
 describe('loadStoredBulkRankingMetrics', () => {
-	it('round-trips the Gear and Builds metrics, and loads nothing stored or a blob that does not parse as null', () => {
+	it('round-trips the Gear and Builds metrics, the Score’s weights and its single sim switch, and loads nothing stored or a blob that does not parse as null', () => {
 		const player = playerOn();
+		Object.assign(player.sim, { store: createSimStore() });
+		seedBulkSettings(player);
 		expect(loadStoredBulkRankingMetrics(player)).toBeNull();
 
-		const metrics = BulkRankingMetrics.create({ gear: PrecisionMetric.PrecisionMetricTps, builds: PrecisionMetric.PrecisionMetricTmi });
-		storeBulkRankingMetrics(player, metrics);
-		expect(loadStoredBulkRankingMetrics(player)).toEqual(metrics);
+		const scoreWeights = ScoreWeights.create({ tps: 3, tmi: 1 });
+		patchBulkState(player, {
+			gearMetric: PrecisionMetric.PrecisionMetricTps,
+			buildsMetric: PrecisionMetric.PrecisionMetricTmi,
+			scoreWeights,
+			singleScore: true,
+		});
+		storeBulkRankingMetrics(player);
+		expect(loadStoredBulkRankingMetrics(player)).toEqual(
+			BulkRankingMetrics.create({
+				gear: PrecisionMetric.PrecisionMetricTps,
+				builds: PrecisionMetric.PrecisionMetricTmi,
+				scoreWeights,
+				singleScore: true,
+			}),
+		);
 
 		setRaw(player, 'bulk-ranking-metrics.v1', '{');
 		expect(loadStoredBulkRankingMetrics(player)).toBeNull();

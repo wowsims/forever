@@ -19,7 +19,7 @@ const DPS = i18n.t('sidebar.results.metrics.dps.label');
 
 const summary = (
 	<DropsSummaryView
-		current={{ avg: 750, plusMinus: 2 }}
+		current={{ avg: 750, plusMinus: 2, spread: 31 }}
 		bestDrop={{ name: 'Felstriker', value: 780, pct: 4 }}
 		farmFirst={{ label: 'Warchief Rend Blackhand', detail: 'Blackrock Spire', upgrades: 2, total: 5 }}
 		unit={DPS}
@@ -153,7 +153,7 @@ export const StaleSelection: Story = {
 /** Every card dimmed: no item beat the current gear. */
 export const NoUpgrade: Story = {
 	args: {
-		summary: <DropsSummaryView current={{ avg: 750, plusMinus: 2 }} bestDrop={null} farmFirst={null} unit={DPS} />,
+		summary: <DropsSummaryView current={{ avg: 750, plusMinus: 2, spread: 31 }} bestDrop={null} farmFirst={null} unit={DPS} />,
 		cards: cards.slice(2).map(card => <DropsSourceCardView key={card.label.label} {...card} />),
 	},
 };

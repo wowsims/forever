@@ -20,6 +20,7 @@ import {
 	ReforgeOptimizeRequest,
 	ReforgeOptimizeResult,
 	ReforgeSettings,
+	type ScoreWeights,
 	SimOptions,
 	SimPrecision,
 	SimType,
@@ -132,6 +133,7 @@ export type RunSimOptions = {
 	iterations?: number;
 	precision?: boolean; // In Target ± mode, runs until the setting's ± is reached, in place of singleIteration or iterations.
 	targetErrorPct?: number; // Runs until this ± is reached in any precision mode, with the setting's cap.
+	scoreWeights?: ScoreWeights; // A Target ± run follows the Score of these in place of the spec's metric.
 	onProgress?: WorkerProgressCallback;
 };
 
@@ -355,7 +357,8 @@ export class Sim {
 				precision: precise
 					? SimPrecision.create({
 							targetErrorPct: options.targetErrorPct ?? runPrecision.target,
-							metric: this.precisionMetric(),
+							metric: options.scoreWeights ? PrecisionMetric.PrecisionMetricScore : this.precisionMetric(),
+							scoreWeights: options.scoreWeights,
 							maxIterationMultiplier: Math.min(runPrecision.maxIterationMultiplier, MAX_ITERATIONS),
 						})
 					: undefined,
@@ -566,6 +569,7 @@ export class Sim {
 			allResults: overrides.topResults === 0,
 			rankToBaseline: overrides.rankToBaseline ?? false,
 			rankingMetric: overrides.rankingMetric ?? PrecisionMetric.PrecisionMetricDps,
+			scoreWeights: overrides.scoreWeights,
 			// The native sim generates candidates for a request with bulk settings and no candidates, so an explicit list,
 			// which is empty once every candidate repeats the baseline, goes without bulk settings.
 			bulkSettings: explicitCandidates ? undefined : bulkSettings,

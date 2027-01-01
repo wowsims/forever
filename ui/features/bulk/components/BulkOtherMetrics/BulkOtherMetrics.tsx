@@ -6,6 +6,7 @@ import { Fragment, useId } from 'react';
 import { formatBulkPct } from '../../model/results/format';
 import { type BulkOtherRowMetrics, gainPct, lowerIsBetter } from '../../model/results/row_metrics';
 import { metricLabel } from '../../model/run/metric';
+import { BulkMetricError } from './BulkMetricError';
 
 export interface BulkOtherMetricsProps {
 	metrics: readonly BulkOtherRowMetrics[];
@@ -21,7 +22,7 @@ export const BulkOtherMetrics = ({ metrics, isBase = false, noColor = false }: B
 	if (!metrics.length) return null;
 	return (
 		<div className="mt-2 grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-1 text-xs whitespace-nowrap tabular-nums" data-testid="bulk-other-metrics">
-			{metrics.map(({ metric, avg, plusMinus, diff, baselineAvg, significance }) => {
+			{metrics.map(({ metric, avg, plusMinus, spread, diff, baselineAvg, significance }) => {
 				const label = metricLabel(metric);
 				const { tone } = formatDeltaText(baselineAvg, baselineAvg + diff, 2, lowerIsBetter(metric), noColor || !significance.isDiff);
 				return (
@@ -29,14 +30,12 @@ export const BulkOtherMetrics = ({ metrics, isBase = false, noColor = false }: B
 						<span className="text-gray-400">{label}</span>
 						<span>
 							{formatToNumber(avg, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-							{plusMinus > 0 && (
-								<span
-									className="text-gray-400"
-									{...tooltipAnchorProps(tooltipId, i18n.t('bulk_tab.results.other_margin_of_error', { metric: label }))}>
-									{' '}
-									±{formatToNumber(plusMinus, { maximumSignificantDigits: 2 })}
-								</span>
-							)}
+							<BulkMetricError
+								plusMinus={plusMinus}
+								spread={spread}
+								tooltipId={tooltipId}
+								marginTooltip={i18n.t('bulk_tab.results.other_margin_of_error', { metric: label })}
+							/>
 						</span>
 						<span
 							className="text-right text-gray-400 data-[tone=negative]:text-danger data-[tone=positive]:text-success"

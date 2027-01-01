@@ -76,6 +76,13 @@ paths and TypeScript adds no floats.
 - Components the modes share, under `ui/features/bulk/components/`:
     - `TotalIterations` is the run card's iterations row and `BulkCountRow` its count rows. Gear, Builds and Drops
       share them.
+    - `BulkRowMetrics` lists the metrics under a Gear or Drops row's value: `BulkOtherMetrics`, or `BulkScoreMetrics` on
+      a run that ranked on a Score. That one shows a bar (`ScoreBar`) and the points each metric adds or takes away.
+      The bar is two, gains over losses, both from the left. The longer one fills the width of its own row, so one bad
+      item does not shrink every other bar.
+    - Every average reads "±margin · σ spread" (`ResultMetricError`), here and in the results sidebar. The ± is the 95%
+      margin of the average, the σ the standard deviation of the single fights. Each has a tooltip that says so. A Score
+      has no σ.
     - `BulkDpsCell` shows the ranked metric's value, margin and difference of a Gear, Builds or Drops result row,
       with the metric's label as its unit.
     - `BulkOtherMetrics` lists a Gear or Drops row's other metrics under it (§Seed and results display).
@@ -272,6 +279,22 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - A tie margin takes the numerically lower of the two means whatever the order (`tieMargin`).
     - `TestBulkSimRanksByTheRequestsMetric` (`sim/core/bulk/bulk_sim_test.go`) runs an HPS ranking and reads the first
       player's healing in every row.
+- With `PrecisionMetricScore` the run ranks on a Score, a tank's metrics as one number (`score.go`). The request's
+  `score_weights` say how much DPS, TPS, DTPS and TMI each count, as a share of their sum (`rounds.ScoreShares`).
+    - The baseline scores 1,000 (`rounds.ScoreBaseline`). A metric that changes by 1% against the baseline's mean moves
+      the Score by 10 points times its share, down for a rise in DTPS or TMI. The highest Score ranks first.
+    - The baseline's means move every round, so `rescore` writes every live lane's Scores again. A lane keeps its
+      weighted metrics' values for that. They count towards `BulkRankingMaxValues`, which lowers the cap of a run that
+      shows many rows.
+    - With `rank_to_baseline` the last round scores every kept lane again. So each row's Score is the sum of the changes
+      its own `other_metrics` show, whatever count it ended at.
+    - Its tie margin and its ± are in percent of 1,000. With a Target ±, a row's ± is the wider of two: its own Score's,
+      and its paired difference to the baseline's (`laneErrorPct`). On a tank the second is about √2 times the first,
+      because two gear sets share little noise.
+    - If a weighted metric's baseline mean is 0 or less, it has no percent change. The run then ends with an error that
+      names it. TMI can read so under enough healing.
+    - All five metrics go out as `other_metrics`. The page sends a block as for a DPS ranking, and the session makes the
+      Scores.
 - The other four metrics never decide anything. Each lane folds them as they come (`foldOthers`): one sum of the values
   and one of the differences to the baseline's block of the same round. Their values are not kept, so the cap and
   `BulkRankingMaxValues` count the ranked metric alone. Each row and the baseline carry them as `other_metrics`, at the ±
@@ -558,6 +581,15 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       `rankingMetricOf(host, mode)` is the metric a run ranks on, and `useRankingMetric` the hook the picker reads.
     - Each mode stores its own metric, in the slice field `BULK_MODE_FIELDS[mode].metric` (`gearMetric`,
       `dropsMetric`, `buildsMetric`). `setRankingMetric(player, mode, metric)` writes it.
+    - The Score is offered to a tank spec while the threat metrics are shown, in Gear and Drops. Builds offers none: each
+      of its requests has its own baseline, so their Scores do not compare.
+    - Under the picker, `ScoreWeightsField` holds the Score mix. All modes and the single sim share the weights
+      (`BulkSlice.scoreWeights`). The single sim has its own switch, `BulkSlice.singleScore`. They are null until the player first picks the Score, which stores
+      `DEFAULT_SCORE_WEIGHTS`.
+    - No text calls the numbers weights, because players read that as EP weights. The names are "Score" and "Score mix".
+    - `BulkResults.score` holds the weights a run ranked with, and the Target ± its rows all ran to. Drops stores a target
+      of 0, as its clear rows stop early. On a Gear row a metric looser than that target has an amber ±, and a Score
+      above it says so (`scoreAboveTarget`).
     - Gear and Builds store theirs per spec under `bulk-ranking-metrics.v1` as `BulkRankingMetrics` (`proto/ui.proto`).
       Their change does not bump `settings`, since a metric moves neither the count nor `BulkSettings`.
     - Drops keeps its metric in its settings blob (`bulk-drops.v1`, below).
@@ -1183,7 +1215,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `bulk-build-enchant-presets.v1` (the enchant presets checked in Builds, apart from Gear mode's pick in
       `bulk-enchant-presets.v1`),
     - `bulk-mode.v1`,
-    - `bulk-ranking-metrics.v1` (`BulkRankingMetrics`: Gear's and Builds' ranking metrics).
+    - `bulk-ranking-metrics.v1` (`BulkRankingMetrics`: Gear's and Builds' ranking metrics, the Score weights and
+      the single sim's Score switch).
 
     None of the Builds picks bumps the slice's `settings` counter. Drops' blob, `bulk-drops.v1`, is under Drops above.
 

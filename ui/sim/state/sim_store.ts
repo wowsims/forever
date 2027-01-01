@@ -2,7 +2,7 @@
 // (Sim/Raid/Encounter/Player) write it via store.setState(...), and consumers
 // subscribe through the helpers in subscriptions.ts. A slice absent from this
 // file still lives in its class.
-import type { PlayerStats, PrecisionMetric } from '@generated/proto/api';
+import type { PlayerStats, PrecisionMetric, ScoreWeights } from '@generated/proto/api';
 import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/proto/buffs';
 import {
 	AreaType,
@@ -291,6 +291,10 @@ export interface BulkSlice {
 	// The metric Gear and Builds each rank on while the display settings offer it. Otherwise they rank on DPS.
 	gearMetric: PrecisionMetric;
 	buildsMetric: PrecisionMetric;
+	// The weights of the Score in every mode and in the single sim. Null until the player first picks it.
+	scoreWeights: ScoreWeights | null;
+	// Whether the single sim shows the Score and its Target ± follows it, for a tank while power tools are on.
+	singleScore: boolean;
 	// The count request's answer: in Drops the candidates the cache does not hold, otherwise Gear's combinations, the
 	// current gear among them, which Builds does not read.
 	combinations: number;

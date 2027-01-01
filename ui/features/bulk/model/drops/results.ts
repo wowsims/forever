@@ -11,8 +11,8 @@ import { pushTo } from '@sim/utils/collections';
 import { sum } from '@sim/utils/math';
 
 import { formatBulkItemName } from '../results/format';
-import { baselineGap, byGain, gainPct, metricLead, otherRowMetrics } from '../results/row_metrics';
-import { buildTieChains, isTiedWithBaseline, rowConf95, rowsTied } from '../results/tie_chains';
+import { baselineGap, bulkRowMetrics, byGain, gainPct, metricLead, otherRowMetrics } from '../results/row_metrics';
+import { buildTieChains, isTiedWithBaseline, rowsTied } from '../results/tie_chains';
 import { dropsFactionItems, dropsItemKey, wornItemKeys } from './items';
 import { dropsLevelItemById } from './settings';
 import { dropsItemSourceKeys, type DropsNames, dropsNamesOf, type DropsSourceLabel, dropsSourceLabel } from './sources';
@@ -318,8 +318,8 @@ const dropsCardView = (
 
 /** The summary tiles of a Drops run. */
 export interface DropsSummary {
-	/** The current gear's mean of the ranked metric and the 95% margin of that mean. */
-	current: { avg: number; plusMinus: number };
+	/** The current gear's mean of the ranked metric, the 95% margin of that mean and the single fights' standard deviation. */
+	current: { avg: number; plusMinus: number; spread: number };
 	/** The upgrade with the largest gain, or null when nothing upgrades. */
 	bestDrop: { name: string; value: number; pct: number } | null;
 	/** The Recommended order's first card whatever order the view shows, or null when no card holds an upgrade. */
@@ -334,10 +334,11 @@ const dropsSummaryView = (
 ): DropsSummary => {
 	const { originalGearResults: current, iterations } = results;
 	const currentAvg = current.dpsMetrics.avg;
+	const { plusMinus, spread } = bulkRowMetrics(current, results, { drops: true });
 	const best = topUpgrade(items);
 	const [first] = recommendedOrder(cards, iterations);
 	return {
-		current: { avg: currentAvg, plusMinus: rowConf95(current, iterations) },
+		current: { avg: currentAvg, plusMinus, spread },
 		bestDrop: best ? { name: nameOf(best.itemId), value: currentAvg + best.diff, pct: gainPct(best.diff, currentAvg) } : null,
 		farmFirst: first?.upgrades ? { ...first.label, upgrades: first.upgrades, total: first.total } : null,
 	};
@@ -428,7 +429,7 @@ const itemsUnder = ({ items, cards }: DropsRun, source: string | null): readonly
 /**
  * The items under `source` that are clear downgrades: the row the Items view lists is a proven loss in the run's metric and
  * a proven gain in none of `otherMetrics`, the ones listed under it. So a tank keeps an item that costs damage dealt and
- * saves damage taken.
+ * saves damage taken. A Score has weighed those gains already, so its loss alone decides.
  */
 export const dropsDowngrades = (
 	results: BulkResults,
@@ -438,6 +439,7 @@ export const dropsDowngrades = (
 ): ReadonlySet<DropsResultItem> => {
 	const { originalGearResults: current, iterations } = results;
 	const gainsElsewhere = (row: BulkRankedResult) =>
+		!results.score &&
 		otherRowMetrics(row, results, otherMetrics, { drops: true }).some(
 			({ metric, diff, significance }) => significance.isDiff && metricLead(diff, metric) > 0,
 		);

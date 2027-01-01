@@ -1,7 +1,16 @@
 import { applySavedSettings } from '@features/settings/model/saved_settings';
 import type { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
-import type { BulkGearSetup, BulkPlayerSettingsSetup, BulkRankedResult, BulkResults, BulkRotationSetup, BulkTalentSetup, TopGearResult } from '@sim/bulk/types';
+import type {
+	BulkGearSetup,
+	BulkPlayerSettingsSetup,
+	BulkRankedResult,
+	BulkResults,
+	BulkRotationSetup,
+	BulkScoreRun,
+	BulkTalentSetup,
+	TopGearResult,
+} from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
 import { gearIdentityKey } from '@sim/proto/items';
 import type { IndividualSimHost } from '@sim/sim_host';
@@ -55,7 +64,13 @@ interface NamedRow {
 // the request's professions sent. Any other request's baseline is a row only when a gear setup stands for it. The
 // ranking keeps the `topResults` best rows besides the current gear's, every row at 0. Best is by `metric`, the one every
 // request ranked on, so DTPS and TMI keep the lowest.
-export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], currentGear: Gear, topResults: number, metric: PrecisionMetric): BulkResults => {
+export const rankEncounterResults = (
+	requests: readonly BulkFinishedRequest[],
+	currentGear: Gear,
+	topResults: number,
+	metric: PrecisionMetric,
+	score?: BulkScoreRun,
+): BulkResults => {
 	const currentKey = gearIdentityKey(currentGear);
 	const [first] = requests;
 	const current: BulkRankedResult | null = first.reference
@@ -96,6 +111,7 @@ export const rankEncounterResults = (requests: readonly BulkFinishedRequest[], c
 	const iterations = Math.max(1, Math.min(...requests.map(({ result }) => result.iterations || BULK_RANKING_TOP_RESULT_ITERATIONS)));
 	return {
 		metric,
+		score,
 		chains: buildTieChains(ranked, current, iterations),
 		originalGearResults: current ?? ranked[0],
 		referenceIsCurrent: current !== null,

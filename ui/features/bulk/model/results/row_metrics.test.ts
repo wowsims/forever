@@ -79,8 +79,8 @@ describe('otherRowMetrics', () => {
 		const row = paired(760, { otherMetrics: [other(TPS, 1030, 5, 1, 2_000), other(DTPS, 390, 3, 2, 2_000)] });
 
 		expect(otherRowMetrics(row, results, [TPS, DTPS], { drops: true })).toEqual([
-			{ metric: TPS, baselineAvg: 1000, avg: 1005, plusMinus: ROUND_Z95, diff: 5, significance: { z: 5, isDiff: true } },
-			{ metric: DTPS, baselineAvg: 400, avg: 403, plusMinus: ROUND_Z95 * 2, diff: 3, significance: { z: 1.5, isDiff: false } },
+			{ metric: TPS, baselineAvg: 1000, avg: 1005, plusMinus: ROUND_Z95, spread: 100, diff: 5, significance: { z: 5, isDiff: true } },
+			{ metric: DTPS, baselineAvg: 400, avg: 403, plusMinus: ROUND_Z95 * 2, spread: 100, diff: 3, significance: { z: 1.5, isDiff: false } },
 		]);
 	});
 

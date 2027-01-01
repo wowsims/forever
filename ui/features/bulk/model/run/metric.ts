@@ -1,11 +1,12 @@
 import { resultMetricLabel } from '@features/results/model/sim_results';
-import type { PrecisionMetric } from '@generated/proto/api';
-import { BulkRankingMetrics } from '@generated/proto/ui';
+import { PrecisionMetric } from '@generated/proto/api';
+import type { BulkSimOverrides } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
-import { bulkState, patchBulkState, storeBulkRankingMetrics } from '@sim/settings/bulk_settings';
-import { metricKeyOf, PRECISION_METRICS } from '@sim/settings/display_metrics';
+import { bulkState, patchBulkState, setScoreWeights, storeBulkRankingMetrics } from '@sim/settings/bulk_settings';
+import { metricKeyOf, RANKING_METRICS, type RankingMetric } from '@sim/settings/display_metrics';
+import { DEFAULT_SCORE_WEIGHTS } from '@sim/settings/score_weights';
 import type { IndividualSimHost } from '@sim/sim_host';
-import type { BulkMode, StatSweepMetric } from '@sim/state/sim_store';
+import type { BulkMode } from '@sim/state/sim_store';
 
 import { setDropsMetric } from '../drops/settings';
 import { BULK_MODE_FIELDS } from '../mode';
@@ -16,32 +17,38 @@ interface RankingMetricFlags {
 	threat: boolean;
 	healingSpec: boolean;
 	tankSpec: boolean;
+	mode: BulkMode;
 }
 
-const RANKING_METRICS: readonly StatSweepMetric[] = ['dps', 'hps', 'tps', 'dtps', 'tmi'];
+const PICKER_ORDER: readonly RankingMetric[] = ['dps', 'hps', 'tps', 'dtps', 'tmi', 'score'];
 
 /**
  * The metrics a batch may rank on, in the picker's order: DPS always, HPS for a healing spec with the healing metrics
- * shown, TPS with the threat metrics shown, and DTPS and TMI for a tank spec with the threat metrics shown.
+ * shown, TPS with the threat metrics shown, and DTPS, TMI and the Score for a tank spec with the threat metrics shown.
+ * Builds offers no Score: each of its requests has its own baseline, and a Score is against its request's baseline.
  */
-export const offeredRankingMetrics = ({ healing, threat, healingSpec, tankSpec }: RankingMetricFlags): StatSweepMetric[] =>
-	RANKING_METRICS.filter(metric => {
+export const offeredRankingMetrics = ({ healing, threat, healingSpec, tankSpec, mode }: RankingMetricFlags): RankingMetric[] =>
+	PICKER_ORDER.filter(metric => {
 		if (metric === 'dps') return true;
 		if (metric === 'hps') return healingSpec && healing;
+		if (metric === 'score' && mode === 'builds') return false;
 		return threat && (metric === 'tps' || tankSpec);
 	});
 
 /** The metric the picker shows and a run ranks on: the stored one while it is offered, else DPS. */
-export const shownRankingMetric = (stored: PrecisionMetric, offered: readonly StatSweepMetric[]): StatSweepMetric => {
+export const shownRankingMetric = (stored: PrecisionMetric, offered: readonly RankingMetric[]): RankingMetric => {
 	const key = metricKeyOf(stored);
 	return offered.includes(key) ? key : 'dps';
 };
 
-/** The offered metrics but the one the run ranked on. DPS is one only while the damage metrics are shown. */
-export const otherMetricsOf = (ranked: PrecisionMetric, offered: readonly StatSweepMetric[], damage: boolean): PrecisionMetric[] =>
+/**
+ * The offered metrics but the one the run ranked on and the Score. DPS is one only while the damage metrics are shown, or
+ * as a part of the Score the run ranked on.
+ */
+export const otherMetricsOf = (ranked: PrecisionMetric, offered: readonly RankingMetric[], damage: boolean): PrecisionMetric[] =>
 	offered
-		.filter(metric => metric !== 'dps' || damage)
-		.map(metric => PRECISION_METRICS[metric])
+		.filter(metric => metric !== 'score' && (metric !== 'dps' || damage || ranked === PrecisionMetric.PrecisionMetricScore))
+		.map(metric => RANKING_METRICS[metric])
 		.filter(metric => metric !== ranked);
 
 /** The metric a run in `mode` ranks on now. A stored metric that is not offered ranks as DPS and stays stored. */
@@ -52,8 +59,16 @@ export const rankingMetricOf = ({ sim, player }: IndividualSimHost<any>, mode: B
 		threat: sim.getShowThreatMetrics(),
 		healingSpec: spec.isHealingSpec,
 		tankSpec: spec.isTankSpec,
+		mode,
 	});
-	return PRECISION_METRICS[shownRankingMetric(bulkState(player)[BULK_MODE_FIELDS[mode].metric], offered)];
+	return RANKING_METRICS[shownRankingMetric(bulkState(player)[BULK_MODE_FIELDS[mode].metric], offered)];
+};
+
+/** What a run in `mode` ranks on now, as its request carries it. */
+export const rankingOverrides = (host: IndividualSimHost<any>, mode: BulkMode): Pick<BulkSimOverrides, 'rankingMetric' | 'scoreWeights'> => {
+	const rankingMetric = rankingMetricOf(host, mode);
+	if (rankingMetric !== PrecisionMetric.PrecisionMetricScore) return { rankingMetric };
+	return { rankingMetric, scoreWeights: bulkState(host.player).scoreWeights ?? DEFAULT_SCORE_WEIGHTS };
 };
 
 export const metricLabel = (metric: PrecisionMetric): string => resultMetricLabel(metricKeyOf(metric));
@@ -61,8 +76,8 @@ export const metricLabel = (metric: PrecisionMetric): string => resultMetricLabe
 // Drops stores its metric with its other settings, and its setter bumps `settings`. Gear's and Builds' bump nothing: a
 // metric changes neither the combination count nor the stored BulkSettings.
 export const setRankingMetric = (player: Player<any>, mode: BulkMode, metric: PrecisionMetric) => {
+	if (metric === PrecisionMetric.PrecisionMetricScore && !bulkState(player).scoreWeights) setScoreWeights(player, DEFAULT_SCORE_WEIGHTS);
 	if (mode === 'drops') return setDropsMetric(player, metric);
 	patchBulkState(player, mode === 'builds' ? { buildsMetric: metric } : { gearMetric: metric });
-	const { gearMetric, buildsMetric } = bulkState(player);
-	storeBulkRankingMetrics(player, BulkRankingMetrics.create({ gear: gearMetric, builds: buildsMetric }));
+	storeBulkRankingMetrics(player);
 };

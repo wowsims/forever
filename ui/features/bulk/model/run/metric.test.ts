@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { offeredRankingMetrics, otherMetricsOf, shownRankingMetric } from './metric';
 
-const NONE = { healing: false, threat: false, healingSpec: false, tankSpec: false };
+const NONE = { healing: false, threat: false, healingSpec: false, tankSpec: false, mode: 'gear' as const };
 
 describe('offeredRankingMetrics', () => {
 	it.each([
@@ -12,8 +12,9 @@ describe('offeredRankingMetrics', () => {
 		['healing metrics shown on a healer', { ...NONE, healing: true, healingSpec: true }, ['dps', 'hps']],
 		['threat metrics shown on a DPS spec', { ...NONE, threat: true }, ['dps', 'tps']],
 		['threat metrics shown on a healer', { ...NONE, threat: true, healingSpec: true }, ['dps', 'tps']],
-		['threat metrics shown on a tank', { ...NONE, threat: true, tankSpec: true }, ['dps', 'tps', 'dtps', 'tmi']],
-		['healing and threat metrics shown on a tank', { healing: true, threat: true, healingSpec: false, tankSpec: true }, ['dps', 'tps', 'dtps', 'tmi']],
+		['threat metrics shown on a tank', { ...NONE, threat: true, tankSpec: true }, ['dps', 'tps', 'dtps', 'tmi', 'score']],
+		['threat metrics shown on a tank in Builds', { ...NONE, threat: true, tankSpec: true, mode: 'builds' as const }, ['dps', 'tps', 'dtps', 'tmi']],
+		['healing and threat metrics shown on a tank', { ...NONE, healing: true, threat: true, tankSpec: true }, ['dps', 'tps', 'dtps', 'tmi', 'score']],
 		['no threat metrics shown on a tank', { ...NONE, tankSpec: true }, ['dps']],
 	])('offers its metrics with %s', (_case, flags, offered) => {
 		expect(offeredRankingMetrics(flags)).toEqual(offered);
@@ -26,6 +27,12 @@ describe('otherMetricsOf', () => {
 		expect(otherMetricsOf(DPS, ['dps', 'tps', 'dtps'], true)).toEqual([TPS, DTPS]);
 		expect(otherMetricsOf(TPS, ['dps', 'tps', 'dtps'], true)).toEqual([DPS, DTPS]);
 		expect(otherMetricsOf(TPS, ['dps', 'tps', 'dtps'], false)).toEqual([DTPS]);
+	});
+
+	it('never lists the Score, and lists DPS as a part of a Score whatever damage metrics show', () => {
+		const { PrecisionMetricDps: DPS, PrecisionMetricTps: TPS, PrecisionMetricScore: SCORE } = PrecisionMetric;
+		expect(otherMetricsOf(TPS, ['dps', 'tps', 'score'], true)).toEqual([DPS]);
+		expect(otherMetricsOf(SCORE, ['dps', 'tps', 'score'], false)).toEqual([DPS, TPS]);
 	});
 });
 

@@ -24,6 +24,11 @@ export const PRECISION_METRICS: Record<StatSweepMetric, PrecisionMetric> = {
 	tmi: PrecisionMetric.PrecisionMetricTmi,
 };
 
-/** The metric's key in `PRECISION_METRICS`, DPS for one it does not name. */
-export const metricKeyOf = (metric: PrecisionMetric): StatSweepMetric =>
-	(Object.keys(PRECISION_METRICS) as StatSweepMetric[]).find(key => PRECISION_METRICS[key] === metric) ?? 'dps';
+/** What a batch ranks on: one metric, or the Score of several. */
+export type RankingMetric = StatSweepMetric | 'score';
+
+export const RANKING_METRICS: Record<RankingMetric, PrecisionMetric> = { ...PRECISION_METRICS, score: PrecisionMetric.PrecisionMetricScore };
+
+/** The metric's key in `RANKING_METRICS`, DPS for one it does not name. */
+export const metricKeyOf = (metric: PrecisionMetric): RankingMetric =>
+	(Object.keys(RANKING_METRICS) as RankingMetric[]).find(key => RANKING_METRICS[key] === metric) ?? 'dps';

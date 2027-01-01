@@ -6562,6 +6562,31 @@
 						"other_margin_of_error": {
 							"type": "string"
 						},
+						"score": {
+							"type": "object",
+							"properties": {
+								"bar": {
+									"type": "string"
+								},
+								"margin_of_error": {
+									"type": "string"
+								},
+								"above_target": {
+									"type": "string"
+								},
+								"metric_margin": {
+									"type": "string"
+								},
+								"metric_above_target": {
+									"type": "string"
+								},
+								"points": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["bar", "margin_of_error", "above_target", "metric_margin", "metric_above_target", "points"]
+						},
 						"tied_group": {
 							"type": "string"
 						},
@@ -6628,6 +6653,7 @@
 						"current_gear",
 						"margin_of_error",
 						"other_margin_of_error",
+						"score",
 						"tied_group",
 						"encounters",
 						"encounters_caption",
@@ -13245,6 +13271,44 @@
 		"sidebar": {
 			"type": "object",
 			"properties": {
+				"score_mix": {
+					"type": "object",
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"tooltip": {
+							"type": "string"
+						},
+						"margin": {
+							"type": "string"
+						},
+						"unscored": {
+							"type": "string"
+						},
+						"bar": {
+							"type": "string"
+						},
+						"note": {
+							"type": "object",
+							"properties": {
+								"off_target": {
+									"type": "string"
+								},
+								"on_target": {
+									"type": "string"
+								},
+								"on": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["off_target", "on_target", "on"]
+						}
+					},
+					"additionalProperties": false,
+					"required": ["label", "tooltip", "margin", "unscored", "bar", "note"]
+				},
 				"precision": {
 					"type": "object",
 					"properties": {
@@ -14026,6 +14090,12 @@
 				"results": {
 					"type": "object",
 					"properties": {
+						"margin_tooltip": {
+							"type": "string"
+						},
+						"spread_tooltip": {
+							"type": "string"
+						},
 						"progress": {
 							"type": "object",
 							"properties": {
@@ -14211,6 +14281,16 @@
 									"additionalProperties": false,
 									"required": ["label", "tooltip"]
 								},
+								"score": {
+									"type": "object",
+									"properties": {
+										"label": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["label"]
+								},
 								"tto": {
 									"type": "object",
 									"properties": {
@@ -14239,7 +14319,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["dps", "hps", "tps", "apm", "dtps", "tmi", "cod", "tto", "oom"]
+							"required": ["dps", "hps", "tps", "apm", "dtps", "tmi", "cod", "score", "tto", "oom"]
 						},
 						"stop": {
 							"type": "string"
@@ -14268,7 +14348,18 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["progress", "reference", "metrics", "stop", "stopping", "last_run", "reference_run", "freshness"]
+					"required": [
+						"margin_tooltip",
+						"spread_tooltip",
+						"progress",
+						"reference",
+						"metrics",
+						"stop",
+						"stopping",
+						"last_run",
+						"reference_run",
+						"freshness"
+					]
 				},
 				"character_stats": {
 					"type": "object",
@@ -14666,7 +14757,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"required": ["encounter", "precision", "warnings", "buttons", "header", "results", "character_stats"]
+			"required": ["encounter", "score_mix", "precision", "warnings", "buttons", "header", "results", "character_stats"]
 		},
 		"saved_data_transfer": {
 			"type": "object",

@@ -682,11 +682,12 @@ describe('DropsResults', () => {
 			},
 		});
 
+		const margin = (id: number) => within(rowOf(id)).getByTestId('result-margin').textContent;
 		// 1.96 * 100 / sqrt(2500) = 3.92 against 1.96 at the 10,000 iterations of the other rows.
-		expect(within(rowOf(FELSTRIKER)).getByTestId('topline-result-stdev').textContent).toBe('(4)');
-		expect(within(rowOf(MARK)).getByTestId('topline-result-stdev').textContent).toBe('(2)');
+		expect(margin(FELSTRIKER)).toBe('3.9');
+		expect(margin(MARK)).toBe('2');
 		// 1.96 * the paired error of 2, where the row's own ± is 1.96.
-		expect(within(rowOf(DRACORIAN)).getByTestId('topline-result-stdev').textContent).toBe('(4)');
+		expect(margin(DRACORIAN)).toBe('3.9');
 	});
 
 	it('lists the metrics the run did not rank on under each row’s value, coloured by what is better in each', () => {
@@ -710,7 +711,7 @@ describe('DropsResults', () => {
 			within(row)
 				.getAllByTestId('bulk-other-metric-diff')
 				.map(diff => [diff.textContent, diff.getAttribute('data-tone')]);
-		expect(within(rowOf(FELSTRIKER)).getByTestId('bulk-other-metrics').textContent).toMatch(/980\.0 ±2-2\.00%.*392\.0 ±2-2\.00%/);
+		expect(within(rowOf(FELSTRIKER)).getByTestId('bulk-other-metrics').textContent).toMatch(/980\.0 2 · σ 100-2\.00%.*392\.0 2 · σ 100-2\.00%/);
 		expect(diffs(rowOf(FELSTRIKER))).toEqual([
 			['-2.00%', 'negative'],
 			['-2.00%', 'positive'],

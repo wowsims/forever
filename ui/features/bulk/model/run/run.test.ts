@@ -52,7 +52,15 @@ import { Gear } from '@sim/proto/gear';
 import { getGearIdentityKey } from '@sim/proto/items';
 import { Stats } from '@sim/proto/stats';
 import { raceToFaction } from '@sim/proto/utils';
-import { bulkState, loadStoredBulkDropsSettings, loadStoredBulkRankingMetrics, patchBulkState, storeBulkRankingMetrics } from '@sim/settings/bulk_settings';
+import {
+	bulkState,
+	loadStoredBulkDropsSettings,
+	loadStoredBulkRankingMetrics,
+	patchBulkState,
+	setScoreWeights,
+	storeBulkRankingMetrics,
+} from '@sim/settings/bulk_settings';
+import { DEFAULT_SCORE_WEIGHTS } from '@sim/settings/score_weights';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { type BulkMode, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT, ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
@@ -1180,6 +1188,44 @@ describe('runBulkBatch', () => {
 		},
 	);
 
+	it.each([
+		['gear', CORE_RESULT, 'gearResults', { topResults: 5 }, 0.3],
+		['drops', DROPS_CORE_RESULT, 'dropsResults', { rankToBaseline: true }, 0],
+	] as const)(
+		'asks %s to rank a tank’s Score on the stored weights and keeps them with the results, with the target the rows all ran to',
+		async (mode, result, field, overrides, targetErrorPct) => {
+			const host = batchHost({ mode });
+			vi.spyOn(host.player, 'getPlayerSpec').mockReturnValue(PlayerSpecs.ProtectionWarrior);
+			Object.assign(host.sim, { getRunPrecision: () => ({ precisionMode: 'target', target: 0.3 }) });
+			patchSlice(host.player.sim.store, 'ui', { showThreatMetrics: true });
+			setDropsSources(host.player, [DRAKKISATH]);
+			setRankingMetric(host.player, mode, PrecisionMetric.PrecisionMetricScore);
+			const weights = { dps: 0, tps: 3, dtps: 0, tmi: 1 };
+			setScoreWeights(host.player, weights);
+			vi.mocked(runCoreBulkSim).mockResolvedValue(result as never);
+
+			await runBulkBatch(host);
+
+			expect(calls()[0][3]).toMatchObject({ ...overrides, rankingMetric: PrecisionMetric.PrecisionMetricScore, scoreWeights: weights });
+			expect(bulkState(host.player)[field]![0].results).toMatchObject({
+				metric: PrecisionMetric.PrecisionMetricScore,
+				score: { weights, targetErrorPct },
+			});
+		},
+	);
+
+	it('stores the default weights on the first pick of the Score, and keeps the player’s own on a later one', () => {
+		const host = batchHost({ mode: 'gear' });
+		setRankingMetric(host.player, 'gear', PrecisionMetric.PrecisionMetricTps);
+		expect(bulkState(host.player).scoreWeights).toBeNull();
+		setRankingMetric(host.player, 'gear', PrecisionMetric.PrecisionMetricScore);
+		expect(loadStoredBulkRankingMetrics(host.player)!.scoreWeights).toEqual(DEFAULT_SCORE_WEIGHTS);
+
+		setScoreWeights(host.player, { dps: 0, tps: 1, dtps: 1, tmi: 0 });
+		setRankingMetric(host.player, 'drops', PrecisionMetric.PrecisionMetricScore);
+		expect(bulkState(host.player).scoreWeights).toEqual({ dps: 0, tps: 1, dtps: 1, tmi: 0 });
+	});
+
 	it('stores the Gear and the Builds metric apart, and loads both back on the next page load', () => {
 		const host = batchHost({ mode: 'gear' });
 		setRankingMetric(host.player, 'gear', PrecisionMetric.PrecisionMetricTps);
@@ -1197,7 +1243,8 @@ describe('runBulkBatch', () => {
 	it('shows DPS for a stored metric number no metric has, and leaves the stored blob as it was', () => {
 		const host = batchHost({ mode: 'gear' });
 		const stored = BulkRankingMetrics.create({ gear: 99 as PrecisionMetric, builds: 99 as PrecisionMetric });
-		storeBulkRankingMetrics(host.player, stored);
+		patchBulkState(host.player, { gearMetric: stored.gear, buildsMetric: stored.builds });
+		storeBulkRankingMetrics(host.player);
 
 		initBulk(host);
 

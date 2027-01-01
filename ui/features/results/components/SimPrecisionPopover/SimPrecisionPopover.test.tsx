@@ -1,6 +1,7 @@
+import { loadStoredBulkRankingMetrics } from '@sim/settings/bulk_settings';
 import { Sim } from '@sim/sim';
 import { renderWithHost } from '@testing/react';
-import { makePrecisionSim } from '@testing/sim/precision_sim';
+import { makePrecisionPlayer, makePrecisionSim } from '@testing/sim/precision_sim';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -9,10 +10,11 @@ import { SimPrecisionPopover } from './SimPrecisionPopover';
 const tracked = vi.hoisted(() => vi.fn());
 vi.mock('../../../../tracking/utils', () => ({ trackEvent: tracked }));
 
-const mount = (settings: Parameters<typeof makePrecisionSim>[0]) => {
+const mount = (settings: Parameters<typeof makePrecisionSim>[0], tank = false) => {
 	const sim = makePrecisionSim(settings);
-	renderWithHost(<SimPrecisionPopover />, { sim });
-	return sim;
+	const player = makePrecisionPlayer(sim, tank);
+	renderWithHost(<SimPrecisionPopover />, { sim, player });
+	return Object.assign(sim, { player });
 };
 
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
@@ -66,5 +68,25 @@ describe('SimPrecisionPopover', () => {
 
 		expect(sim.getPrecisionMode()).toBe('iterations');
 		expect(field('common.precision.iterations')).toBeTruthy();
+	});
+
+	it('offers a tank a Score, stores it with its default mix, and says what the target follows', () => {
+		const { player } = mount({ precisionMode: 'target' }, true);
+		const note = () => screen.getByTestId('single-score-setting').textContent;
+		expect(screen.queryByTestId('score-weights-field')).toBeNull();
+		expect(note()).toContain('sidebar.score_mix.note.off_target');
+
+		fireEvent.click(screen.getByRole('checkbox'));
+		expect(note()).toContain('sidebar.score_mix.note.on_target');
+		enter('sidebar.results.metrics.tmi.label', '30');
+
+		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({ singleScore: true, scoreWeights: { dps: 10, tps: 75, dtps: 10, tmi: 30 } });
+		expect(tracked).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'single_score', value: 'true' }));
+	});
+
+	it('offers no Score to a spec that does not tank', () => {
+		mount({ precisionMode: 'target' });
+
+		expect(screen.queryByTestId('single-score-setting')).toBeNull();
 	});
 });

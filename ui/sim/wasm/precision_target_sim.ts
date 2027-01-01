@@ -10,6 +10,7 @@ import {
 } from '@generated/proto/api';
 
 import { simMaxIterations } from '../settings/precision';
+import { SCORE_METRICS } from '../settings/score_weights';
 import { SimSignals } from '../sim_signal_manager';
 import { halfWidthOf, meanOf, stdevOf, type Sums } from '../utils/sums';
 import { WorkerPool, WorkerProgressCallback } from '../workers/worker_pool';
@@ -32,14 +33,17 @@ const metricField = (metric: PrecisionMetric) => {
 	return 'dps';
 };
 
-// What the single sim's rule reads of a block: the named metric's average and aggregator data.
+// What the single sim's rule reads of a block: the average and aggregator data of the named metric, or of each one a Score
+// can weigh.
 const roundBlockOf = (metric: PrecisionMetric, lane: number, result: RaidSimResult): RoundBlock => {
-	const field = metricField(metric);
-	const read = result.raidMetrics!.parties[0].players[0][field];
-	return RoundBlock.create({
-		lane,
-		player: UnitMetrics.create({ [field]: read && DistributionMetrics.create({ avg: read.avg, aggregatorData: read.aggregatorData }) }),
+	const player = result.raidMetrics!.parties[0].players[0];
+	const metrics = metric === PrecisionMetric.PrecisionMetricScore ? SCORE_METRICS.map(scored => scored.metric) : [metric];
+	const read = metrics.flatMap(each => {
+		const field = metricField(each);
+		const values = player[field];
+		return values ? [[field, DistributionMetrics.create({ avg: values.avg, aggregatorData: values.aggregatorData })]] : [];
 	});
+	return RoundBlock.create({ lane, player: UnitMetrics.create(Object.fromEntries(read)) });
 };
 
 // The 95 % ± of the mean in percent of the mean, as ErrorPct in sim/core/rounds/precision_target.go.
