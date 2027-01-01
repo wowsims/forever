@@ -316,7 +316,7 @@ func newImbuedSim(t *testing.T, player *proto.Player, consumableID, enchantID, p
 	player.Consumables = &proto.ConsumesSpec{MhImbueId: consumableID}
 	player.Rotation = &proto.APLRotation{}
 
-	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}}, Duration: 600})
+	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}, Buffs: &proto.PartyBuffs{}}}}, &proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60}, {Name: "other", Level: 60}}, Duration: 600})
 	return sim, sim.Raid.Parties[0].Players[0].(*testCaster)
 }
 
@@ -474,10 +474,16 @@ const (
 	quickeningProc int32 = 1309765
 )
 
-// How often the wearer has cast the spell Imbue Striking's proc fires.
-func strikingCasts(t *testing.T, caster *testCaster) int32 {
+// How often the wearer has cast the spell Imbue Striking's proc fires at the enemy.
+func strikingCasts(t *testing.T, caster *testCaster, enemy *core.Unit) int32 {
 	t.Helper()
-	return mustGetSpell(t, caster, firedSpell(strikingProc).ID).SpellMetrics[caster.CurrentTarget.UnitIndex].Casts
+	return mustGetSpell(t, caster, firedSpell(strikingProc).ID).SpellMetrics[enemy.UnitIndex].Casts
+}
+
+// The wearer starts an Arcane Missiles channel on the enemy.
+func channelArcaneMissiles(sim *core.Simulation, caster *testCaster, enemy *core.Unit) {
+	const arcaneMissiles int32 = 25345
+	caster.OnApplyEffects(sim, enemy, &core.Spell{ActionID: core.ActionID{SpellID: arcaneMissiles}, Unit: &caster.Unit})
 }
 
 // Each spell hit outside the trigger's lockout rolls its chance to cast the missile, a landing with no
@@ -486,13 +492,15 @@ func TestStrikingCastsItsMissileOnSpellHits(t *testing.T) {
 	editRow(t, strikingProc, func(s *spelldata.Spell) { s.ICDMs = 5000 })
 	trigger := spelldata.MustFind(strikingProc)
 	sim, mage := newImbuedSim(t, testMage(), 991521, 8708, strikingProc)
+	enemy := mage.CurrentTarget
+	channelArcaneMissiles(sim, mage, enemy)
 
 	for range 50 {
 		for _, mask := range []core.ProcMask{core.ProcMaskMeleeMHAuto, core.ProcMaskMeleeOHAuto, core.ProcMaskRangedAuto} {
 			dealHit(t, sim, mage, mask)
 		}
 	}
-	if got := strikingCasts(t, mage); got != 0 {
+	if got := strikingCasts(t, mage, enemy); got != 0 {
 		t.Fatalf("swings and shots cast the missile %d times, want none", got)
 	}
 
@@ -500,20 +508,62 @@ func TestStrikingCastsItsMissileOnSpellHits(t *testing.T) {
 	for i := range 100 {
 		stepPast(t, sim, sim.CurrentTime+trigger.ICD())
 		dealHitFor(t, sim, mage, core.ProcMaskSpellDamage, float64(i%2*100))
-		if strikingCasts(t, mage) == procs {
+		if strikingCasts(t, mage, enemy) == procs {
 			continue
 		}
-		procs = strikingCasts(t, mage)
+		procs = strikingCasts(t, mage, enemy)
 		for range 20 {
 			dealHit(t, sim, mage, core.ProcMaskSpellDamage)
 		}
-		if got := strikingCasts(t, mage); got != procs {
+		if got := strikingCasts(t, mage, enemy); got != procs {
 			t.Fatalf("hits inside the %v lockout cast the missile %d more times, want none", trigger.ICD(), got-procs)
 		}
 	}
 	if chance := trigger.StatedChance(); !plausibleProcs(procs, 100, chance) {
 		t.Errorf("%d procs over 100 spell hits, want about %v at %v", procs, 100*chance, chance)
 	}
+}
+
+// Every hit below lands on the first enemy. The missile flies at the enemy of the last Arcane Missiles
+// channel, and a proc with no such enemy left casts nothing and still starts the ICD.
+func TestStrikingFliesAtTheLastChannelsEnemy(t *testing.T) {
+	everyHit(t, strikingProc)
+	editRow(t, strikingProc, func(s *spelldata.Spell) { s.ICDMs = 5000 })
+	icd := spelldata.MustFind(strikingProc).ICD()
+	sim, mage := newImbuedSim(t, testMage(), 991525, 8708, strikingProc)
+	struck, other := sim.Encounter.ActiveTargetUnits[0], sim.Encounter.ActiveTargetUnits[1]
+
+	var onStruck, onOther int32
+	hit := func(when string, wantStruck, wantOther int32) {
+		t.Helper()
+		dealHit(t, sim, mage, core.ProcMaskSpellDamage)
+		gotStruck, gotOther := strikingCasts(t, mage, struck)-onStruck, strikingCasts(t, mage, other)-onOther
+		if gotStruck != wantStruck || gotOther != wantOther {
+			t.Errorf("%s: %d missiles at the enemy hit and %d at the other, want %d and %d", when, gotStruck, gotOther, wantStruck, wantOther)
+		}
+		onStruck, onOther = onStruck+gotStruck, onOther+gotOther
+	}
+
+	hit("before any channel", 0, 0)
+	channelArcaneMissiles(sim, mage, other)
+	hit("inside the ICD of the proc that had no enemy", 0, 0)
+	stepPast(t, sim, sim.CurrentTime+icd)
+	hit("after a channel on the other enemy", 0, 1)
+	stepPast(t, sim, sim.CurrentTime+icd)
+	channelArcaneMissiles(sim, mage, struck)
+	hit("after a channel on the enemy hit", 1, 0)
+	stepPast(t, sim, sim.CurrentTime+icd)
+	channelArcaneMissiles(sim, mage, other)
+	sim.Encounter.ActiveTargets[1].Die(sim, 0)
+	hit("once the channel's enemy died", 0, 0)
+	stepPast(t, sim, sim.CurrentTime+icd)
+	sim.Encounter.AllTargets[1].Enable(sim)
+	hit("once another enemy took its place", 0, 0)
+	channelArcaneMissiles(sim, mage, struck)
+	sim.Cleanup()
+	sim.Reset()
+	onStruck, onOther = strikingCasts(t, mage, struck), strikingCasts(t, mage, other)
+	hit("before any channel of the next iteration", 0, 0)
 }
 
 // A spell comes from no weapon hand, so its hits roll while the imbued weapon is worn and stop once the
@@ -526,6 +576,8 @@ func TestStrikingFollowsTheImbuedWeapon(t *testing.T) {
 	NewSpellDataTemporaryEnchant(imbueID, SchoolPiercing{}, strikingProc)
 	sim, character := newImbueSwapSim(t, &proto.ConsumesSpec{MhWeaponImbueId: imbueID}, true)
 	mage := sim.Raid.Parties[0].Players[0].(*testCaster)
+	enemy := mage.CurrentTarget
+	channelArcaneMissiles(sim, mage, enemy)
 
 	for _, tc := range []struct {
 		set  proto.APLActionItemSwap_SwapSet
@@ -533,9 +585,9 @@ func TestStrikingFollowsTheImbuedWeapon(t *testing.T) {
 	}{{proto.APLActionItemSwap_Main, 1}, {proto.APLActionItemSwap_Swap1, 0}, {proto.APLActionItemSwap_Main, 1}} {
 		character.ItemSwap.SwapItems(sim, tc.set, false)
 		stepPast(t, sim, sim.CurrentTime+spelldata.MustFind(strikingProc).ICD())
-		before := strikingCasts(t, mage)
+		before := strikingCasts(t, mage, enemy)
 		dealHit(t, sim, mage, core.ProcMaskSpellDamage)
-		if got := strikingCasts(t, mage) - before; got != tc.want {
+		if got := strikingCasts(t, mage, enemy) - before; got != tc.want {
 			t.Errorf("a spell hit in the %v set cast the missile %d times, want %d", tc.set, got, tc.want)
 		}
 	}
