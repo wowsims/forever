@@ -157,6 +157,9 @@ func BulkRankingDecide(request *proto.BulkRankingDecideRequest) (result *proto.B
 	}
 
 	decision := ranking.Decide(request.Round, live, values)
+	if ranking.err != nil {
+		return fail(ranking.err)
+	}
 	session.round++
 	decideResult := &proto.BulkRankingDecideResult{
 		Leave:               decision.Leave,

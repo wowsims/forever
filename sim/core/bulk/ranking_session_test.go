@@ -126,9 +126,12 @@ func sessionTestRequest() *proto.BulkSimRequest {
 // The session fed over the wire round by round decides as the rule held in memory, round for round, at the same ±, and
 // returns the same result, with a count and with a Target ±.
 func TestBulkRankingSessionMatchesTheRuleInMemory(t *testing.T) {
-	for metric, target := range map[proto.PrecisionMetric]float64{proto.PrecisionMetric_PrecisionMetricDps: 0, proto.PrecisionMetric_PrecisionMetricTps: 0.2} {
+	for metric, target := range map[proto.PrecisionMetric]float64{
+		proto.PrecisionMetric_PrecisionMetricDps: 0, proto.PrecisionMetric_PrecisionMetricTps: 0.2, proto.PrecisionMetric_PrecisionMetricScore: 0.3,
+	} {
 		request := sessionTestRequest()
 		request.RankingMetric = metric
+		request.ScoreWeights = &proto.ScoreWeights{Dps: 1, Tps: 7, Tmi: 1}
 		if target > 0 {
 			request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: target}
 		}

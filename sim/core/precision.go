@@ -13,8 +13,14 @@ func IsPrecisionRun(options *proto.SimOptions) bool {
 	return options.GetPrecision() != nil
 }
 
-// Why a precision cannot run: a target of 0 or below, or one that is not a number. Nil for one that can.
+// Why a precision cannot run: a target of 0 or below, one that is not a number, or a Score with no usable weights. Nil for
+// one that can.
 func ValidateSimPrecision(precision *proto.SimPrecision) *proto.ErrorOutcome {
+	if precision.GetMetric() == proto.PrecisionMetric_PrecisionMetricScore {
+		if err := rounds.ValidateScoreWeights(precision.ScoreWeights); err != "" {
+			return &proto.ErrorOutcome{Message: UserError + err}
+		}
+	}
 	return validateTarget(precision.GetTargetErrorPct(), "run", "SimPrecision.target_error_pct")
 }
 

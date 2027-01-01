@@ -33,10 +33,11 @@ const (
 )
 
 type rankingLane struct {
-	blocks [][]float64     // Per-iteration values of the ranked metric by block, kept while the lane runs or is shown.
-	sums   rounds.Sums     // Over every value, in iteration order.
-	others *[5]otherMetric // By rounds.MetricIndex, the ranked metric's empty. Kept as long as blocks.
-	state  rankingLaneState
+	blocks   [][]float64           // Per-iteration values of the ranked metric by block, kept while the lane runs or is shown.
+	weighted []rounds.MetricValues // What a Score's blocks are made from: the weighted metrics' values by block. Kept as long as blocks.
+	sums     rounds.Sums           // Over every value, in iteration order.
+	others   *[5]otherMetric       // By rounds.MetricIndex, the ranked metric's empty. Kept as long as blocks.
+	state    rankingLaneState
 }
 
 // A metric the run does not rank on, which only the result reads. Its values are summed as they come and never kept.
@@ -60,6 +61,8 @@ type bulkRanking struct {
 	topResults                     int
 	toBaseline                     bool                  // BulkSimRequest.rank_to_baseline, which newRequestRanking sets (decideToBaseline). Needs topResults at the candidate count, as bulkSimTopResults gives it, so round one shows every candidate.
 	metric                         proto.PrecisionMetric // BulkSimRequest.ranking_metric, which newRequestRanking sets. Decide ranks on it, and lowerFirst gives its order.
+	scoreShares                    *[5]float64           // With PrecisionMetricScore, rounds.ScoreShares of the request's weights (rankByScore), else nil.
+	valuesPerIteration             int64                 // What a lane keeps of an iteration: the ranked metric's value, and a Score's weighted metrics' too.
 	threshold                      float64               // h(C), in paired standard errors.
 	maxIterations                  int32                 // Per lane.
 	finish                         rankingFinish
@@ -74,12 +77,13 @@ type bulkRanking struct {
 	tieDrops                       int32
 	duplicateDrops                 int32
 	ceilingDrops                   int32
-	settledAt                      int32              // The count at the first round from the result floor where the shown order was settled.
-	pairs                          []rankingPair      // The shown rows' adjacent pairs as the last round left them.
-	narrowSnapshot                 narrowStepSnapshot // At the round the narrow step ended, when there was one.
-	errorPct                       float64            // With a Target ±, the widest ± among finishingLanes at the last round, or 0 with a count.
-	settledPairs, totalPairs       int32              // The order's counts at the last round (countPairs).
-	narrowEndedAt                  time.Time          // When the narrow step ended, for the result's step durations; no decision reads it.
+	settledAt                      int32               // The count at the first round from the result floor where the shown order was settled.
+	pairs                          []rankingPair       // The shown rows' adjacent pairs as the last round left them.
+	narrowSnapshot                 narrowStepSnapshot  // At the round the narrow step ended, when there was one.
+	errorPct                       float64             // With a Target ±, the widest ± among finishingLanes at the last round, or 0 with a count.
+	settledPairs, totalPairs       int32               // The order's counts at the last round (countPairs).
+	narrowEndedAt                  time.Time           // When the narrow step ended, for the result's step durations; no decision reads it.
+	err                            *proto.ErrorOutcome // Why the ranking cannot go on. The round that sets it ends the run.
 }
 
 type narrowStepSnapshot struct {
@@ -124,12 +128,13 @@ func bulkRankingFinish(options *proto.SimOptions, maxIterations int32) rankingFi
 
 func newBulkRanking(candidateCount int32, topResults int, options *proto.SimOptions) *bulkRanking {
 	ranking := &bulkRanking{
-		candidateCount: candidateCount,
-		topResults:     topResults,
-		threshold:      bulkRankingThreshold(candidateCount),
-		maxIterations:  bulkRankingMaxIterations(candidateCount, topResults),
-		lanes:          make([]rankingLane, candidateCount+1),
-		step:           proto.BulkRankingStep_BulkRankingStepNarrow,
+		candidateCount:     candidateCount,
+		topResults:         topResults,
+		valuesPerIteration: 1,
+		threshold:          bulkRankingThreshold(candidateCount),
+		maxIterations:      bulkRankingMaxIterations(candidateCount, topResults, 1),
+		lanes:              make([]rankingLane, candidateCount+1),
+		step:               proto.BulkRankingStep_BulkRankingStepNarrow,
 	}
 	ranking.finish = bulkRankingFinish(options, ranking.maxIterations)
 	if int(candidateCount) <= topResults {
@@ -147,9 +152,9 @@ func bulkRankingThreshold(candidateCount int32) float64 {
 
 // The cap per lane: BulkRankingMaxIterations, lowered in whole blocks so the K lanes that can run to it hold at most
 // BulkRankingMaxValues values, and never under the result floor.
-func bulkRankingMaxIterations(candidateCount int32, topResults int) int32 {
+func bulkRankingMaxIterations(candidateCount int32, topResults int, valuesPerIteration int64) int32 {
 	k := int64(min(int(candidateCount), topResults+max(topResults, 5))) + 1
-	capped := min(int64(BulkRankingMaxIterations), BulkRankingMaxValues/k)
+	capped := min(int64(BulkRankingMaxIterations), BulkRankingMaxValues/(k*valuesPerIteration))
 	return int32(max(capped/BulkRankingBlockIterations*BulkRankingBlockIterations, BulkRankingResultFloorIterations))
 }
 
@@ -185,8 +190,17 @@ func (ranking *bulkRanking) lead(d rounds.Sums) float64 {
 
 func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks []rounds.MetricValues) rounds.Decision {
 	for i, lane := range live {
-		ranking.fold(lane, blocks[i][rounds.MetricIndex(ranking.metric)])
+		if ranking.scoreShares != nil {
+			ranking.foldWeighted(lane, blocks[i])
+		} else {
+			ranking.fold(lane, blocks[i][rounds.MetricIndex(ranking.metric)])
+		}
 		ranking.foldOthers(lane, blocks[i], blocks[0]) // The baseline runs until the run ends, so it is live[0].
+	}
+	if ranking.scoreShares != nil {
+		if ranking.err = ranking.rescore(live); ranking.err != nil {
+			return rounds.Decision{Leave: live, End: true}
+		}
 	}
 	ranking.iterations = ranking.lanes[0].sums.N
 	n := ranking.iterations
@@ -216,7 +230,11 @@ func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks []rounds.Metric
 		ranking.errorPct = ranking.observedErrorPct()
 	}
 	if ranking.toBaseline {
-		return ranking.decideToBaseline(live, n)
+		decision := ranking.decideToBaseline(live, n)
+		if decision.End && ranking.scoreShares != nil {
+			ranking.err = ranking.rescore(ranking.keptLanes())
+		}
+		return decision
 	}
 	var pairs []rankingPair
 	settled := ranking.narrowDone
@@ -324,7 +342,7 @@ func (ranking *bulkRanking) fold(lane int32, values []float64) {
 		l.sums.Add(value)
 	}
 	ranking.spent += int64(len(values))
-	ranking.storedValues += int64(len(values))
+	ranking.storedValues += int64(len(values)) * ranking.valuesPerIteration
 	ranking.peakStoredValues = max(ranking.peakStoredValues, ranking.storedValues)
 }
 
@@ -334,7 +352,7 @@ func (ranking *bulkRanking) foldOthers(lane int32, values, baseline rounds.Metri
 		l.others = &[5]otherMetric{}
 	}
 	for index := range values {
-		if index == rounds.MetricIndex(ranking.metric) {
+		if ranking.scoreShares == nil && index == rounds.MetricIndex(ranking.metric) {
 			continue
 		}
 		other := &l.others[index]
@@ -347,8 +365,8 @@ func (ranking *bulkRanking) foldOthers(lane int32, values, baseline rounds.Metri
 
 func (ranking *bulkRanking) drop(lane int32) {
 	l := &ranking.lanes[lane]
-	ranking.storedValues -= int64(l.sums.N)
-	l.blocks, l.others = nil, nil
+	ranking.storedValues -= int64(l.sums.N) * ranking.valuesPerIteration
+	l.blocks, l.weighted, l.others = nil, nil, nil
 	l.state = rankingLaneDropped
 }
 
@@ -456,8 +474,11 @@ func (ranking *bulkRanking) tieMarginPct() float64 {
 }
 
 // The tie margin of two lanes in the ranked metric's unit: tieMarginPct of the lower mean, and whether that mean is
-// above 0, without which there is none.
+// above 0, without which there is none. A Score's is the same percent of rounds.ScoreBaseline for every pair.
 func (ranking *bulkRanking) tieMargin(a, b int32) (float64, bool) {
+	if ranking.scoreShares != nil {
+		return ranking.tieMarginPct() * rounds.ScoreBaseline / 100, true
+	}
 	lower := min(ranking.mean(a), ranking.mean(b))
 	if lower > 0 {
 		return ranking.tieMarginPct() * lower / 100, true
@@ -541,11 +562,11 @@ func (ranking *bulkRanking) setOrderCounts(settled, total int32) {
 	}
 }
 
-// The widest 95 % ± among the lanes that finish together (finishingLanes), in percent of each one's mean.
+// The widest 95 % ± among the lanes that finish together (finishingLanes), each as laneErrorPct gives it.
 func (ranking *bulkRanking) observedErrorPct() float64 {
 	widest := 0.0
 	for _, lane := range ranking.finishingLanes() {
-		widest = max(widest, rounds.ErrorPct(ranking.lanes[lane].sums))
+		widest = max(widest, ranking.laneErrorPct(lane))
 	}
 	return widest
 }
@@ -631,7 +652,7 @@ func (ranking *bulkRanking) finishAt(pairs []rankingPair, after int64) int64 {
 	target := max(int64(BulkRankingResultFloorIterations), int64(ranking.finish.iterations), after)
 	if ranking.finish.targetErrorPct > 0 {
 		for _, lane := range ranking.finishingLanes() {
-			target = max(target, rounds.ProjectedIterations(ranking.lanes[lane].sums, ranking.finish.targetErrorPct, ranking.maxIterations))
+			target = max(target, rounds.IterationsToTarget(ranking.iterations, ranking.laneErrorPct(lane), ranking.finish.targetErrorPct, ranking.maxIterations))
 		}
 	}
 	for _, pair := range pairs {

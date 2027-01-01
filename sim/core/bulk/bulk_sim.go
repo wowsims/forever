@@ -107,11 +107,14 @@ func bulkSimLaneRequest(request *proto.BulkSimRequest, gear *proto.EquipmentSpec
 	return simRequest
 }
 
-// The ranking of a request's candidates, under its SimOptions, rank_to_baseline and ranking_metric.
+// The ranking of a request's candidates, under its SimOptions, rank_to_baseline, ranking_metric and score_weights.
 func newRequestRanking(request *proto.BulkSimRequest, candidateCount int, topResults int) *bulkRanking {
 	ranking := newBulkRanking(int32(candidateCount), topResults, request.BaseRequest.SimOptions)
 	ranking.toBaseline = request.RankToBaseline
 	ranking.metric = request.RankingMetric
+	if ranking.metric == proto.PrecisionMetric_PrecisionMetricScore {
+		ranking.rankByScore(request.ScoreWeights, request.BaseRequest.SimOptions)
+	}
 	return ranking
 }
 
@@ -179,6 +182,9 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 	}
 	if signals.Abort.IsTriggered() {
 		return &proto.BulkSimResult{Error: bulkSimAbortedError()}
+	}
+	if ranking.err != nil {
+		return &proto.BulkSimResult{Error: ranking.err}
 	}
 
 	return ranking.result(baselineGear, candidates, seed, workers, startedAt)
@@ -282,6 +288,11 @@ func validateBulkSimRequest(request *proto.BulkSimRequest) string {
 	}
 	if err := validateBulkSimFinish(request.BaseRequest.SimOptions); err != "" {
 		return err
+	}
+	if request.RankingMetric == proto.PrecisionMetric_PrecisionMetricScore {
+		if err := rounds.ValidateScoreWeights(request.ScoreWeights); err != "" {
+			return core.UserError + err
+		}
 	}
 	player, err := getBulkSimPlayer(request.BaseRequest.Raid)
 	if err != "" {

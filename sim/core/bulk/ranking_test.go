@@ -126,7 +126,7 @@ func TestBulkRankingCapHoldsTheShownRowsUnderTheValueLimitInWholeBlocks(t *testi
 		shown      int
 		want       int32
 	}{{1000, 5, 40000}, {1000, 1000, 15900}, {5000, 5000, 3100}, {100000, 100000, 1000}, {0, 0, 40000}} {
-		if got := bulkRankingMaxIterations(tc.candidates, tc.shown); got != tc.want {
+		if got := bulkRankingMaxIterations(tc.candidates, tc.shown, 1); got != tc.want {
 			t.Errorf("cap for %d candidates showing %d = %d, want %d", tc.candidates, tc.shown, got, tc.want)
 		}
 	}

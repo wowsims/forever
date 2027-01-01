@@ -219,3 +219,33 @@ func TestPrecisionTargetForecastsFromTheSumsOfTheBlocks(t *testing.T) {
 		}
 	}
 }
+
+// On a Score the ± is each weighted metric's own in percent times its share, so the run goes on past the count where a
+// metric alone would stop, and a metric without a weight holds nothing up.
+func TestPrecisionTargetOnAScoreSumsTheWeightedErrors(t *testing.T) {
+	block := func(avg, sd float64) *proto.DistributionMetrics {
+		return &proto.DistributionMetrics{Avg: avg, AggregatorData: &proto.AggregatorData{N: 100, SumSq: 100 * (sd*sd + avg*avg)}}
+	}
+	result := &proto.RaidSimResult{RaidMetrics: &proto.RaidMetrics{Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{{
+		Dps: block(500, 500), Hps: block(10, 90), Threat: block(1700, 68), Dtps: block(540, 54), Tmi: block(22, 6.6),
+	}}}}}}
+	// Spreads of 4%, 10% and 30% at shares of 80%, 15% and 5% add up to 6.2%. That is within 0.5% before the floor of
+	// 1,000 iterations, and within 0.2% at 3,692.
+	for _, tc := range []struct {
+		target float64
+		want   int32
+	}{{0.5, 10}, {0.2, 37}} {
+		rule := NewPrecisionTarget(&proto.SimPrecision{TargetErrorPct: tc.target, Metric: proto.PrecisionMetric_PrecisionMetricScore,
+			ScoreWeights: &proto.ScoreWeights{Tps: 80, Dtps: 15, Tmi: 5}}, 1<<30)
+		round := int32(0)
+		for ; round < 100; round++ {
+			if rule.Decide(round, []int32{0}, []PrecisionTargetBlock{rule.Extract(0, result)}).End {
+				break
+			}
+		}
+		want := 1.96 * 6.2 / math.Sqrt(float64(tc.want)*100)
+		if round+1 != tc.want || math.Abs(rule.ErrorPct-want) > 1e-9 {
+			t.Errorf("target %v%%: the run ends after %d rounds at ±%v%%, want %d at ±%v%%", tc.target, round+1, rule.ErrorPct, tc.want, want)
+		}
+	}
+}
