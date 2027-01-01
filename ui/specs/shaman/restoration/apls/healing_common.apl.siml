@@ -1,0 +1,19 @@
+siml 1
+spec restoration_shaman
+
+// Mana pacing: the shaman casts a heal only when the mana left after paying for it stays above a line that falls
+// from full mana at the pull to empty at the end of the fight, so its mana is about half full on average and runs
+// out as the fight ends. Below the line it waits and regenerates. The line sits $pace_slack under the share of the
+// fight still to go, so the first casts need no wait and the last mana is used.
+var ${pace slack} = 10%
+def paced(x) =
+    current_mana - spell(x).current_cost >= max_mana * (remaining_time_percent - $pace_slack)
+
+group "Upkeep":
+  cast water_shield if aura(water_shield).is_inactive(include_reaction_time=true)
+  cast item.major_mana_potion if current_mana <= max_mana - 2250
+  cast item.demonic_rune if current_mana <= max_mana - 1500
+  cast mana_tide_totem if current_mana_percent <= 75%
+  cast riptide on random_friendly_target
+      if paced(riptide)
+      and random_friendly_target.aura(riptide).is_inactive(include_reaction_time=true)

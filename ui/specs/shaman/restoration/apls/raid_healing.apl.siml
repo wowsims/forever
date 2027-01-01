@@ -1,0 +1,8 @@
+siml 1
+spec restoration_shaman
+use "healing_common.apl.siml"
+
+priority:
+  group "Upkeep"
+  cast chain_heal on random_friendly_target if paced(chain_heal)
+  wait 500ms
