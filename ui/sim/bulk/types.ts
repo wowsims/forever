@@ -20,6 +20,8 @@ export interface TopGearResult {
 	gear: Gear;
 	dpsMetrics: DistributionMetrics;
 	pairedErrorToBaseline?: number;
+	/** On a Score, the ± in percent its Target ± asks of the row, wider by the noise of its deaths. */
+	scoreTargetErrorPct?: number;
 	/** The mean paired difference to the baseline in the ranked metric over the iterations `pairedErrorToBaseline` pairs. */
 	pairedDiffToBaseline?: number;
 	tieGroup?: number;

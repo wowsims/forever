@@ -1,0 +1,31 @@
+@layer components {
+	.ui-slider {
+		@apply w-full;
+
+		&[data-disabled] {
+			@apply pointer-events-none opacity-50;
+		}
+	}
+
+	/* Taller than the track, so a press near the line counts. The side padding keeps the thumb inside at either end. */
+	.ui-slider-control {
+		@apply flex h-4 w-full cursor-pointer touch-none items-center px-2 select-none;
+	}
+
+	.ui-slider-track {
+		@apply relative h-px w-full bg-gray-400;
+
+		/* The line runs the full width under the thumb's padding. */
+		&::before {
+			@apply absolute -inset-x-2 inset-y-0 bg-gray-400 content-[''];
+		}
+	}
+
+	.ui-slider-thumb {
+		@apply size-2 rounded-full bg-primary;
+
+		&:has(:focus-visible) {
+			@apply focus-ring;
+		}
+	}
+}

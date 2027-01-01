@@ -21,13 +21,13 @@ const cells = (container: HTMLElement, selector: string) => [...container.queryS
 
 describe('ResultMetricList row layout', () => {
 	it('formats each unit the way the metric asks for', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS} layout="row" />);
+		const { container } = render(<ResultMetricList metrics={METRICS} layout="row" showSpread />);
 
 		expect(cells(container, '[data-testid="topline-result-avg"]')).toEqual(['1,234.5', '2.5%', '30s', '5s']);
 	});
 
 	it('shows the margin and the σ only for a metric that has them, at the unit precision', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS} layout="row" />);
+		const { container } = render(<ResultMetricList metrics={METRICS} layout="row" showSpread />);
 
 		expect(cells(container, '[data-testid="topline-result-error"]')).toEqual(['0.24 · σ 12', '0.01 · σ 0.25']);
 	});
@@ -35,7 +35,7 @@ describe('ResultMetricList row layout', () => {
 
 describe('ResultMetricList list layout', () => {
 	it('renders one metric div per metric, with the label inside the value', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS} layout="list" />);
+		const { container } = render(<ResultMetricList metrics={METRICS} layout="list" showSpread />);
 
 		const rows = [...container.querySelectorAll('[data-testid="results-metric"]')];
 		expect(rows).toHaveLength(4);
@@ -43,20 +43,26 @@ describe('ResultMetricList list layout', () => {
 	});
 
 	it('rounds the σ to whole numbers unless the metric is a percentage', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS} layout="list" />);
+		const { container } = render(<ResultMetricList metrics={METRICS} layout="list" showSpread />);
 
 		expect(cells(container, '[data-testid="topline-result-error"]')).toEqual(['(0.24 · σ 12)', '(0.01 · σ 0.25)']);
 	});
 
+	it('leaves the σ out without power tools and keeps the margin', () => {
+		const { container } = render(<ResultMetricList metrics={METRICS} layout="list" showSpread={false} />);
+
+		expect(cells(container, '[data-testid="topline-result-error"]')).toEqual(['(0.24)', '(0.01)']);
+	});
+
 	it('says what the ± and the σ mean, each in a tooltip of its own', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS.slice(0, 1)} layout="list" />);
+		const { container } = render(<ResultMetricList metrics={METRICS.slice(0, 1)} layout="list" showSpread />);
 
 		const tooltip = (id: string) => container.querySelector(`[data-testid="${id}"]`)!.getAttribute('data-tooltip-content');
 		expect([tooltip('result-margin'), tooltip('result-spread')]).toEqual(['sidebar.results.margin_tooltip', 'sidebar.results.spread_tooltip']);
 	});
 
 	it('leaves out-of-mana without a tooltip anchor', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS} layout="list" />);
+		const { container } = render(<ResultMetricList metrics={METRICS} layout="list" showSpread />);
 
 		const anchored = [...container.querySelectorAll('[data-testid="topline-result-avg"][data-tooltip-id]')];
 		expect(anchored.map(avg => avg.closest('[data-metric]')!.getAttribute('data-metric'))).toEqual(['dps', 'tmi', 'tto']);

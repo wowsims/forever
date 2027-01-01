@@ -73,14 +73,19 @@ describe('SimPrecisionPopover', () => {
 	it('offers a tank a Score, stores it with its default mix, and says what the target follows', () => {
 		const { player } = mount({ precisionMode: 'target' }, true);
 		const note = () => screen.getByTestId('single-score-setting').textContent;
-		expect(screen.queryByTestId('score-weights-field')).toBeNull();
+		expect(screen.queryByTestId('score-mix-field')).toBeNull();
 		expect(note()).toContain('sidebar.score_mix.note.off_target');
 
 		fireEvent.click(screen.getByRole('checkbox'));
 		expect(note()).toContain('sidebar.score_mix.note.on_target');
-		enter('sidebar.results.metrics.tmi.label', '30');
+		fireEvent.click(screen.getByText('sidebar.score_mix.custom'));
+		enter('sidebar.results.metrics.cod.label', '30');
 
-		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({ singleScore: true, scoreWeights: { dps: 10, tps: 75, dtps: 10, tmi: 30 } });
+		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({
+			singleScore: true,
+			scoreCustom: true,
+			scoreWeights: { dps: 10, tps: 70, dtps: 10, tmi: 5, chanceOfDeath: 30 },
+		});
 		expect(tracked).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'single_score', value: 'true' }));
 	});
 

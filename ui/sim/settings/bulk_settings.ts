@@ -1,7 +1,7 @@
 // The bulk tab's store slice and its persisted settings blob, so the UI neither writes the
 // store directly nor owns a localStorage key.
 import type { SettingsGroup } from '@features/settings/model/settings_groups';
-import { BulkSettings as BulkSettingsProto, PrecisionMetric, type ScoreWeights } from '@generated/proto/api';
+import { BulkSettings as BulkSettingsProto, PrecisionMetric } from '@generated/proto/api';
 import { Faction, ItemSlot } from '@generated/proto/common';
 import {
 	type BulkBuildBundle,
@@ -23,6 +23,7 @@ import { BULK_DROPS_ITEM_ORDERS, BULK_DROPS_ORDERS, BULK_DROPS_VIEWS, BULK_MODES
 import { specStorageKey } from '../state/storage_keys';
 import { BULK_SIM_DEFAULT_TOP_RESULTS } from '../wasm/bulk_sim/constants_auto_gen';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT } from '../wasm/rounds_constants_auto_gen';
+import type { ScoreMix } from './score_weights';
 
 const BULK_SETTINGS_STORAGE_KEY = 'bulk-settings.v2';
 const LEGACY_BULK_SETTINGS_STORAGE_KEY = 'bulk-settings.v1';
@@ -70,6 +71,8 @@ const initialBulkSlice = (): BulkSlice => ({
 	gearMetric: PrecisionMetric.PrecisionMetricDps,
 	buildsMetric: PrecisionMetric.PrecisionMetricDps,
 	scoreWeights: null,
+	scoreSlider: null,
+	scoreCustom: false,
 	singleScore: false,
 	combinations: 0,
 	combinationsError: null,
@@ -208,17 +211,24 @@ export const storeBulkTopResults = (player: Player<any>, value: BulkTopResults) 
 export const loadStoredBulkRankingMetrics = (player: Player<any>): BulkRankingMetrics | null =>
 	loadStoredProto(player, BULK_RANKING_METRICS_STORAGE_KEY, BulkRankingMetrics, true);
 
-/** Stores Gear's and Builds' metrics, the Score's weights and its single sim switch as the slice holds them. */
+/** Stores Gear's and Builds' metrics, the Score's mix and its single sim switch as the slice holds them. */
 export const storeBulkRankingMetrics = (player: Player<any>) => {
-	const { gearMetric, buildsMetric, scoreWeights, singleScore } = bulkState(player);
-	const value = BulkRankingMetrics.create({ gear: gearMetric, builds: buildsMetric, scoreWeights: scoreWeights ?? undefined, singleScore });
+	const { gearMetric, buildsMetric, scoreWeights, scoreSlider, scoreCustom, singleScore } = bulkState(player);
+	const value = BulkRankingMetrics.create({
+		gear: gearMetric,
+		builds: buildsMetric,
+		scoreWeights: scoreWeights ?? undefined,
+		scoreSlider: scoreSlider ?? undefined,
+		scoreCustom,
+		singleScore,
+	});
 	storeProto(player, BULK_RANKING_METRICS_STORAGE_KEY, BulkRankingMetrics, value);
 };
 
 // A bump where Drops ranks on the Score: the weights are part of its request, so they move which items the cache holds.
-export const setScoreWeights = (player: Player<any>, scoreWeights: ScoreWeights) => {
+export const setScoreMix = (player: Player<any>, mix: Partial<ScoreMix>) => {
 	const drops = bulkState(player).dropsMetric === PrecisionMetric.PrecisionMetricScore;
-	patchBulkState(player, { scoreWeights }, drops ? ['settings'] : []);
+	patchBulkState(player, mix, drops ? ['settings'] : []);
 	storeBulkRankingMetrics(player);
 };
 

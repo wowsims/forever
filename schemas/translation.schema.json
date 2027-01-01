@@ -6584,6 +6584,22 @@
 							"additionalProperties": false,
 							"required": ["margin_of_error", "above_target", "metric_margin", "metric_above_target", "points"]
 						},
+						"nobody_died": {
+							"type": "object",
+							"properties": {
+								"title": {
+									"type": "string"
+								},
+								"body": {
+									"type": "string"
+								},
+								"body_score": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["title", "body", "body_score"]
+						},
 						"tied_group": {
 							"type": "string"
 						},
@@ -6651,6 +6667,7 @@
 						"margin_of_error",
 						"other_margin_of_error",
 						"score",
+						"nobody_died",
 						"tied_group",
 						"encounters",
 						"encounters_caption",
@@ -13275,6 +13292,47 @@
 							"type": "string"
 						},
 						"tooltip": {
+							"type": "object",
+							"properties": {
+								"simple": {
+									"type": "string"
+								},
+								"custom": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["simple", "custom"]
+						},
+						"worth": {
+							"type": "object",
+							"properties": {
+								"both": {
+									"type": "string"
+								},
+								"deaths_only": {
+									"type": "string"
+								},
+								"damage_only": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["both", "deaths_only", "damage_only"]
+						},
+						"single_tooltip": {
+							"type": "string"
+						},
+						"custom": {
+							"type": "string"
+						},
+						"survival": {
+							"type": "string"
+						},
+						"damage": {
+							"type": "string"
+						},
+						"slider_label": {
 							"type": "string"
 						},
 						"margin": {
@@ -13301,7 +13359,7 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["label", "tooltip", "margin", "unscored", "note"]
+					"required": ["label", "tooltip", "worth", "single_tooltip", "custom", "survival", "damage", "slider_label", "margin", "unscored", "note"]
 				},
 				"precision": {
 					"type": "object",

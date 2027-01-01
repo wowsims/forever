@@ -3,12 +3,25 @@ import type { TopGearResult } from '@sim/bulk/types';
 
 import { baselineSignificance, hasPairedDiffToBaseline, pairedMargin95, rowConf95, simsAsBaseline } from './tie_chains';
 
-/** A gain in percent of the baseline's value, signed as the gain, 0 over a baseline of 0. */
-export const gainPct = (gain: number, baseline: number): number => (baseline ? (gain / Math.abs(baseline)) * 100 : 0);
+const isDeath = (metric: PrecisionMetric | undefined): boolean => metric === PrecisionMetric.PrecisionMetricChanceOfDeath;
 
-/** DTPS and TMI rank the lowest mean first, as lowerFirst in sim/core/bulk/ranking.go. */
-export const lowerIsBetter = (metric: PrecisionMetric): boolean =>
-	metric === PrecisionMetric.PrecisionMetricDtps || metric === PrecisionMetric.PrecisionMetricTmi;
+/** Whether the metric's changes are in percentage points: TMI and the chance of death are in percent themselves. As ScoreInPoints in sim/core/rounds/score.go. */
+export const isInPoints = (metric: PrecisionMetric): boolean => metric === PrecisionMetric.PrecisionMetricTmi || isDeath(metric);
+
+/** A gain in percent of the baseline's value, signed as the gain, 0 over a baseline of 0. A gain in points stays as it is. */
+export const gainPct = (gain: number, baseline: number, metric: PrecisionMetric): number => {
+	if (isInPoints(metric)) return gain;
+	return baseline ? (gain / baseline) * 100 : 0;
+};
+
+const LOWER_FIRST: readonly PrecisionMetric[] = [
+	PrecisionMetric.PrecisionMetricDtps,
+	PrecisionMetric.PrecisionMetricTmi,
+	PrecisionMetric.PrecisionMetricChanceOfDeath,
+];
+
+/** DTPS, TMI and the chance of death rank the lowest mean first, as lowerFirst in sim/core/bulk/ranking.go. */
+export const lowerIsBetter = (metric: PrecisionMetric): boolean => LOWER_FIRST.includes(metric);
 
 /**
  * How far a difference to the baseline puts a row ahead of it in the metric's order, as lead in sim/core/bulk/ranking.go:
@@ -35,7 +48,7 @@ export interface BulkRowMetrics {
 	avg: number;
 	/** The 95% margin of `avg`. Zero leaves it out. */
 	plusMinus: number;
-	/** The standard deviation of the row's single fights. Zero leaves it out, as a Score's does. */
+	/** The standard deviation of the row's single fights. Zero leaves it out, as for a Score and the chance of death. */
 	spread: number;
 	/** The row's value over the baseline's. */
 	diff: number;
@@ -62,7 +75,7 @@ export const bulkRowMetrics = (
 		const diff = baselineGap(row, baseline);
 		return { avg: baseline.dpsMetrics.avg + diff, plusMinus: pairedMargin95(row), spread: 0, diff, significance };
 	}
-	const spread = row.dpsMetrics.stdev;
+	const spread = isDeath(metric) ? 0 : row.dpsMetrics.stdev;
 	const own = { avg: row.dpsMetrics.avg, plusMinus: rowConf95(row, iterations) };
 	if (!drops) return { ...own, spread, diff: row.dpsMetrics.avg - baseline.dpsMetrics.avg, significance };
 	const diff = baselineGap(row, baseline);
@@ -85,7 +98,7 @@ export interface BulkOtherRowMetrics extends BulkRowMetrics {
 
 /**
  * `bulkRowMetrics` in each of `metrics`, none of them the ranked one. It leaves out a metric the row or the baseline does
- * not hold, and one the baseline reads 0 in, such as the DTPS of a tank nothing hits.
+ * not hold, and one the baseline reads 0 in, such as the DTPS of a tank nothing hits. A chance of death of 0 stays.
  */
 export const otherRowMetrics = (
 	row: TopGearResult,
@@ -96,6 +109,6 @@ export const otherRowMetrics = (
 	metrics.flatMap(metric => {
 		const own = rowInMetric(row, metric);
 		const baseline = rowInMetric(originalGearResults, metric);
-		if (!own || !baseline?.dpsMetrics.avg) return [];
-		return [{ metric, baselineAvg: baseline.dpsMetrics.avg, ...bulkRowMetrics(own, { originalGearResults: baseline, iterations }, options) }];
+		if (!own || !baseline || (!baseline.dpsMetrics.avg && !isDeath(metric))) return [];
+		return [{ metric, baselineAvg: baseline.dpsMetrics.avg, ...bulkRowMetrics(own, { originalGearResults: baseline, iterations, metric }, options) }];
 	});

@@ -11,6 +11,8 @@ export const useSingleScore = (): { offered: boolean; weights: ScoreWeights | un
 	useUiStore('showThreatMetrics');
 	useUiStore('showPowerTools');
 	useStore(host.sim.store, state => state.bulk[host.player.storeKey]?.scoreWeights);
+	useStore(host.sim.store, state => state.bulk[host.player.storeKey]?.scoreSlider);
+	useStore(host.sim.store, state => state.bulk[host.player.storeKey]?.scoreCustom);
 	useStore(host.sim.store, state => state.bulk[host.player.storeKey]?.singleScore);
 	return { offered: offersSingleScore(host), weights: singleScoreWeights(host) };
 };

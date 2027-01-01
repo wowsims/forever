@@ -46,11 +46,11 @@ const meta = {
 				aboveTarget: true,
 			}),
 			metric({
-				metric: PrecisionMetric.PrecisionMetricTmi,
-				baselineAvg: 22,
-				diff: 1.3,
-				plusMinus: 0.045,
-				spread: 3.24,
+				metric: PrecisionMetric.PrecisionMetricChanceOfDeath,
+				baselineAvg: 42.3,
+				diff: 6,
+				plusMinus: 0.97,
+				spread: 0,
 				share: 0.05,
 				points: -3,
 				aboveTarget: true,
@@ -70,7 +70,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** More threat outweighs more damage taken. DTPS and TMI are looser than the run's target on their own, which the Score meets. */
+/** More threat outweighs more damage taken. DTPS and P(Death) are looser than the run's target on their own, which the Score meets. */
 export const Default: Story = {};
 
 /** The current gear's row. */
@@ -79,11 +79,11 @@ export const CurrentGear: Story = { args: { isBase: true } };
 /** Outdated results. */
 export const NoColor: Story = { args: { noColor: true } };
 
-/** TMI counts for nothing in the mix, so it has no points. */
+/** P(Death) counts for nothing in the mix, so it has no points. */
 export const Unweighted: Story = {
 	args: {
 		metrics: meta.args.metrics.map(entry =>
-			entry.metric === PrecisionMetric.PrecisionMetricTmi ? { ...entry, share: 0, points: 0, aboveTarget: false } : entry,
+			entry.metric === PrecisionMetric.PrecisionMetricChanceOfDeath ? { ...entry, share: 0, points: 0, aboveTarget: false } : entry,
 		),
 	},
 };

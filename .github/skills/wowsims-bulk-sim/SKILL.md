@@ -82,10 +82,12 @@ paths and TypeScript adds no floats.
       colour of its own, as colours that change place between rows confused players.
     - Every average reads "±margin · σ spread" (`ResultMetricError`), here and in the results sidebar. The ± is the 95%
       margin of the average, the σ the standard deviation of the single fights. Each has a tooltip that says so. A Score
-      has no σ.
+      and the chance of death have no σ. The σ shows with power tools alone, which the containers decide.
     - `BulkDpsCell` shows the ranked metric's value, margin and difference of a Gear, Builds or Drops result row,
       with the metric's label as its unit.
     - `BulkOtherMetrics` lists a Gear or Drops row's other metrics under it (§Seed and results display).
+    - `BulkNobodyDiedNote` stands over a run in which nobody died and whose order rests on the chance of death: one ranked
+      on it, or on a Score with no DTPS and no TMI in its mix.
     - A Drops result row is Gear's (`BulkResultRowView`). `BulkResultSlots` draws the slot cells of both.
     - `BulkRankingList` is the ranking of every mode. It draws Gear's and Builds' in `BulkResults`, and Drops' Items
       view by gain.
@@ -272,30 +274,40 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   `SimOptions.iterations` nor the base request's precision, as each block runs its own count. The ranking's finish
   reads them (`bulkRankingFinish`, below).
 - The ranked metric is the request's `ranking_metric` (`BulkSimRequest` field 10, a `PrecisionMetric`, 0 for DPS).
-    - `bulkRanking.Extract` reads every metric: the raid's DPS, and the first player's HPS, TPS, DTPS and TMI. `Decide`
-      ranks on the request's one.
-    - DTPS and TMI rank the lowest mean first (`lowerFirst`). The threshold drop, the tie drop and the forecast
-      (`leaveAt`) read d through `lead`, which negates a paired difference for those two.
+    - `bulkRanking.Extract` reads every metric (`rounds.RankedMetrics`): the raid's DPS, and the first player's HPS, TPS,
+      DTPS, TMI and chance of death. `Decide` ranks on the request's one.
+    - DTPS, TMI and the chance of death rank the lowest mean first (`lowerFirst`). The threshold drop, the tie drop and
+      the forecast (`leaveAt`) read d through `lead`, which negates a paired difference for those.
+    - The chance of death is in percent, 100 for an iteration the player died in and 0 for any other
+      (`UnitMetrics.died`). So its differences are percentage points. A Target ± of 0.1% asks it for ±1 point
+      (`rounds.DeathTargetPoints`), as ±0.1 point would take close to a million iterations.
     - A tie margin takes the numerically lower of the two means whatever the order (`tieMargin`).
     - `TestBulkSimRanksByTheRequestsMetric` (`sim/core/bulk/bulk_sim_test.go`) runs an HPS ranking and reads the first
       player's healing in every row.
 - With `PrecisionMetricScore` the run ranks on a Score, a tank's metrics as one number (`score.go`). The request's
-  `score_weights` say how much DPS, TPS, DTPS and TMI each count, as a share of their sum (`rounds.ScoreShares`).
+  `score_weights` say how much DPS, TPS, DTPS, TMI and the chance of death each count, as a share of their sum
+  (`rounds.ScoreShares`).
     - The baseline scores 1,000 (`rounds.ScoreBaseline`). A metric that changes by 1% against the baseline's mean moves
-      the Score by 10 points times its share, down for a rise in DTPS or TMI. The highest Score ranks first.
+      the Score by 10 points times its share, down for a rise in DTPS. TMI and the chance of death are
+      in percent themselves, so one percentage point of them counts as 1% (`rounds.ScoreInPoints`), down for a rise. The
+      highest Score ranks first.
     - The baseline's means move every round, so `rescore` writes every live lane's Scores again. A lane keeps its
       weighted metrics' values for that. They count towards `BulkRankingMaxValues`, which lowers the cap of a run that
       shows many rows.
     - With `rank_to_baseline` the last round scores every kept lane again. So each row's Score is the sum of the changes
       its own `other_metrics` show, whatever count it ended at.
+    - The noise of the deaths counts as a tenth of itself, as ±0.1% of them alone would end at the cap every time. So a
+      lane's ± and its tie margins may be wider than the Target ± by its `deathSlack`: 10 times where deaths are all there
+      is, and not at all where nobody dies. The row carries the ± it was asked for in `score_target_error_pct`. At 60%
+      deaths and 40% DPS on a fight that kills four in ten, that is about 9,000 iterations a set for ±0.85%.
     - Its tie margin and its ± are in percent of 1,000. With a Target ±, a row's ± is the wider of two: its own Score's,
       and its paired difference to the baseline's (`laneErrorPct`). On a tank the second is about √2 times the first,
       because two gear sets share little noise.
     - If a weighted metric's baseline mean is 0 or less, it has no percent change. The run then ends with an error that
-      names it. TMI can read so under enough healing.
-    - All five metrics go out as `other_metrics`. The page sends a block as for a DPS ranking, and the session makes the
+      names it. TMI and the chance of death need none, so they may be 0.
+    - All six metrics go out as `other_metrics`. The page sends a block as for a DPS ranking, and the session makes the
       Scores.
-- The other four metrics never decide anything. Each lane folds them as they come (`foldOthers`): one sum of the values
+- The other five metrics never decide anything. Each lane folds them as they come (`foldOthers`): one sum of the values
   and one of the differences to the baseline's block of the same round. Their values are not kept, so the cap and
   `BulkRankingMaxValues` count the ranked metric alone. Each row and the baseline carry them as `other_metrics`, at the ±
   the row's iterations give.
@@ -495,11 +507,12 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       Drops shows a paired row's ± from its paired error (below).
 - A Gear or Drops row lists the metrics the run did not rank on under its value, a line each (`BulkOtherMetrics`).
     - `otherMetricsOf` picks them: the metrics "Rank by" offers but the run's, and DPS only while the damage metrics are
-      shown. So a display setting changes the lines of finished results without a rerun. Builds rows list none
-      (`useOtherMetrics`).
+      shown. TMI goes with the chance of death, as no run ranks on it. So a display setting changes the lines of finished
+      results without a rerun. Builds rows list none (`useOtherMetrics`).
     - `otherRowMetrics` (`row_metrics.ts`) reads each through `bulkRowMetrics` with the metric's own paired difference and
-      error, so its colour and its ± follow the ranked value's rules. A metric the current gear reads 0 in has no line.
-    - The run does not wait for their ±, and TMI's stays wide.
+      error, so its colour and its ± follow the ranked value's rules. A metric the current gear reads 0 in has no line,
+      except the chance of death.
+    - The run does not wait for their ±, and the ± of TMI and of the chance of death stays wide.
 - A result row draws only the slots whose item differs from the current gear, in slot order, each with its slot's name
   under it.
     - A slot whose pair's two items only changed places (rings, trinkets) counts as unchanged, as in the Compare dialog
@@ -575,17 +588,19 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   is offered. With DPS alone there is no picker, and the run ranks on DPS.
     - `offeredRankingMetrics` (`ui/features/bulk/model/run/metric.ts`) reads the flags `healing`, `threat`,
       `healingSpec` and `tankSpec`. DPS is always offered, and TPS while the threat metrics are shown.
-    - DTPS and TMI are offered to a tank spec while the threat metrics are shown. HPS is offered to a healing spec
-      while the healing metrics are shown.
+    - DTPS and the chance of death (`cod`, "P(Death)") are offered to a tank spec while the threat metrics are shown. TMI
+      is not, and a stored TMI ranks as DPS. HPS is offered to a healing spec while the healing metrics are shown.
     - `shownRankingMetric` gives the stored metric while it is offered, else DPS. The stored metric stays stored.
       `rankingMetricOf(host, mode)` is the metric a run ranks on, and `useRankingMetric` the hook the picker reads.
     - Each mode stores its own metric, in the slice field `BULK_MODE_FIELDS[mode].metric` (`gearMetric`,
       `dropsMetric`, `buildsMetric`). `setRankingMetric(player, mode, metric)` writes it.
     - The Score is offered to a tank spec while the threat metrics are shown, in Gear and Drops. Builds offers none: each
       of its requests has its own baseline, so their Scores do not compare.
-    - Under the picker, `ScoreWeightsField` holds the Score mix. All modes and the single sim share the weights
-      (`BulkSlice.scoreWeights`). The single sim has its own switch, `BulkSlice.singleScore`. They are null until the player first picks the Score, which stores
-      `DEFAULT_SCORE_WEIGHTS`.
+    - Under the picker, `ScoreMixField` holds the Score mix, which all modes and the single sim share. It is one slider
+      from Survival to Damage, which weighs the chance of death against DPS alone (`BulkSlice.scoreSlider`). With power
+      tools the player can pick Custom, a number for each of the five metrics (`scoreWeights`, picked in `scoreCustom`).
+      `activeScoreWeights` gives the ones that count: without power tools always the slider's. The single sim has its own
+      switch, `BulkSlice.singleScore`.
     - No text calls the numbers weights, because players read that as EP weights. The names are "Score" and "Score mix".
     - `BulkResults.score` holds the weights a run ranked with, and the Target ± its rows all ran to. Drops stores a target
       of 0, as its clear rows stop early. On a Gear row a metric looser than that target has an amber ±, and a Score
@@ -846,7 +861,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - A paired row, and one that sims as the current gear, shows the current gear's value plus its `baselineGap`,
   ± `ROUND_Z95` × its paired error (`pairedMargin95`). The current gear's row and any other row show their own mean
   and ± (`bulkRowMetrics` with `drops`).
-- A row's gain is `metricLead` of its `baselineGap`, so a fall in DTPS or TMI is a gain. The items, an item's rows and
+- A row's gain is `metricLead` of its `baselineGap`, so a fall in DTPS or in the chance of death is a gain. The items, an item's rows and
   the Items view's rows go by gain, largest first (`byGain`). The CSV keeps that order under either Order by. The CSV's
   `diff` and `diff_pct` take `baselineGap` too, and its value and margin are the row's as `bulkRowMetrics` gives them.
 - An upgrade is a row with a gain above 0 that `isTiedWithBaseline` tells apart from the current gear
@@ -1166,8 +1181,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       false).
     - The best row shows no delta but keeps its items and Equip. Only the current gear's row reads "Current gear" over
       its value and hides both. Every other row shows its loss against the reference with the usual delta and
-      significance colours. For DTPS and TMI a rise takes the loss colour (`lowerIsBetter`).
-    - Every delta's percentage is of the reference's value. This holds in the rows, the encounter list, the CSV's
+      significance colours. For DTPS and the chance of death a rise takes the loss colour (`lowerIsBetter`).
+    - A delta of TMI or of the chance of death is in percentage points, "-1.20 pp" (`formatBulkDelta`, `gainPct`).
+    - Every other delta's percentage is of the reference's value. This holds in the rows, the encounter list, the CSV's
       `diff_pct` and Compare (`formatDeltaText` in `ui/sim/utils/format.ts`, shared with the results sidebar). 1000 →
       800 and 1000 → 1200 both read 20%. Over a reference of 0 a row and a Compare cell show the plain difference with
       no percentage, the cell tints neutral (`MatrixCell.gainPct` is null) and `diff_pct` is empty. A Drops card reads
@@ -1225,8 +1241,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   has a column per encounter by fight length.
     - Each cell is the set's difference in the ranked metric from the current gear, in % of the current gear's value.
       It is tinted on a diverging scale (`gainTint`, five steps either way, each a fifth of the column's largest gain
-      or loss). The tint goes through `metricLead`, so a fall in DTPS or TMI tints as a gain.
-    - The encounter's best is outlined, the minimum for DTPS and TMI and the maximum otherwise. A dashed gap marks where
+      or loss). The tint goes through `metricLead`, so a fall in DTPS or in the chance of death tints
+      as a gain.
+    - The encounter's best is outlined, the minimum for a metric that ranks the lowest first and the maximum otherwise. A dashed gap marks where
       the encounter did not rank the set. The tooltip gives the rank, the value with the metric's label, the
       fight-to-fight spread and the gain.
     - With the Current bundle unticked there is no current gear's row. Each column measures against its own best set. So

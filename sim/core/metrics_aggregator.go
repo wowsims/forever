@@ -100,6 +100,7 @@ type UnitMetrics struct {
 	// Aggregate values. These are updated after each iteration.
 	numItersDead int32
 	deathSeeds   []int64
+	died         []bool // By iteration, with SimOptions.save_all_values.
 	oomTimeSum   float64
 	actions      map[ActionID]*ActionMetrics
 	resources    []*ResourceMetrics
@@ -672,6 +673,9 @@ func (unitMetrics *UnitMetrics) doneIteration(unit *Unit, sim *Simulation) {
 
 		unitMetrics.deathSeeds = append(unitMetrics.deathSeeds, sim.currentSeed)
 	}
+	if sim.Options.SaveAllValues {
+		unitMetrics.died = append(unitMetrics.died, unitMetrics.Died)
+	}
 }
 
 func (unitMetrics *UnitMetrics) calculateTMI(unit *Unit, sim *Simulation) float64 {
@@ -756,6 +760,7 @@ func (unitMetrics *UnitMetrics) ToProto() *proto.UnitMetrics {
 		Tto:           unitMetrics.tto.ToProto(),
 		SecondsOomAvg: unitMetrics.oomTimeSum / n,
 		ChanceOfDeath: float64(unitMetrics.numItersDead) / n,
+		Died:          unitMetrics.died,
 	}
 
 	if len(unitMetrics.deathSeeds) > 0 {

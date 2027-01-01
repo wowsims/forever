@@ -164,7 +164,7 @@ func runBulkRanking(request *proto.BulkSimRequest, candidates []BulkSimCandidate
 			TotalPairs:          ranking.totalPairs,
 		}
 	}
-	err := core.RunLanes(core.RunLanesOptions[rounds.MetricValues]{
+	err := core.RunLanes(core.RunLanesOptions[rounds.RankedValues]{
 		LaneCount:     int32(len(candidates) + 1),
 		LaneRequest:   laneRequest,
 		MaxIterations: ranking.maxIterations,
@@ -242,6 +242,9 @@ func bulkRankingResult(ranking *bulkRanking, baselineGear *proto.EquipmentSpec, 
 			PairedDiffToBaseline:  toBaseline.Mean(),
 			TieGroup:              tieGroup,
 			OtherMetrics:          ranking.otherMetricResults(lane),
+		}
+		if ranking.scoreShares != nil {
+			row.ScoreTargetErrorPct = ranking.finish.targetErrorPct * ranking.slack(lane, 0)
 		}
 		result.TopResults = append(result.TopResults, row)
 	}

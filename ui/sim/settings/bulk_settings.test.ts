@@ -40,17 +40,20 @@ describe('loadStoredBulkTopResults', () => {
 const setRaw = (player: Player<any>, key: string, value: string) => player.sim.env.storage.setItem(specStorageKey(PlayerSpecs.DpsWarrior, key), value);
 
 describe('loadStoredBulkRankingMetrics', () => {
-	it('round-trips the Gear and Builds metrics, the Score’s weights and its single sim switch, and loads nothing stored or a blob that does not parse as null', () => {
+	it('round-trips the Gear and Builds metrics, the Score’s mix and its single sim switch, and loads nothing stored or a blob that does not parse as null', () => {
 		const player = playerOn();
 		Object.assign(player.sim, { store: createSimStore() });
 		seedBulkSettings(player);
 		expect(loadStoredBulkRankingMetrics(player)).toBeNull();
 
 		const scoreWeights = ScoreWeights.create({ tps: 3, tmi: 1 });
+		const scoreSlider = ScoreWeights.create({ dps: 30, chanceOfDeath: 70 });
 		patchBulkState(player, {
 			gearMetric: PrecisionMetric.PrecisionMetricTps,
 			buildsMetric: PrecisionMetric.PrecisionMetricTmi,
 			scoreWeights,
+			scoreSlider,
+			scoreCustom: true,
 			singleScore: true,
 		});
 		storeBulkRankingMetrics(player);
@@ -59,6 +62,8 @@ describe('loadStoredBulkRankingMetrics', () => {
 				gear: PrecisionMetric.PrecisionMetricTps,
 				builds: PrecisionMetric.PrecisionMetricTmi,
 				scoreWeights,
+				scoreSlider,
+				scoreCustom: true,
 				singleScore: true,
 			}),
 		);

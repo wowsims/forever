@@ -70,7 +70,7 @@ describe('bulkRowMetrics', () => {
 });
 
 describe('otherRowMetrics', () => {
-	const { PrecisionMetricTps: TPS, PrecisionMetricDtps: DTPS, PrecisionMetricTmi: TMI } = PrecisionMetric;
+	const { PrecisionMetricTps: TPS, PrecisionMetricDtps: DTPS, PrecisionMetricTmi: TMI, PrecisionMetricChanceOfDeath: DEATH } = PrecisionMetric;
 	const baseline = { ...BASELINE, otherMetrics: [other(TPS, 1000), other(DTPS, 400), other(TMI, 0)] };
 	const results = { ...RESULTS, originalGearResults: baseline };
 
@@ -90,14 +90,23 @@ describe('otherRowMetrics', () => {
 		expect(otherRowMetrics(row, results, [TPS, DTPS, TMI]).map(({ metric }) => metric)).toEqual([DTPS]);
 		expect(otherRowMetrics(paired(760), results, [TPS, DTPS, TMI])).toEqual([]);
 	});
+
+	it('keeps a chance of death of 0 in the baseline, and gives it no σ', () => {
+		const row = paired(760, { otherMetrics: [other(DEATH, 2, 2, 1)] });
+		const safe = { ...results, originalGearResults: { ...BASELINE, otherMetrics: [other(DEATH, 0)] } };
+
+		expect(otherRowMetrics(row, safe, [DEATH])).toMatchObject([{ metric: DEATH, baselineAvg: 0, avg: 2, diff: 2, spread: 0 }]);
+	});
 });
 
 describe('gainPct', () => {
+	const { PrecisionMetricTps: TPS, PrecisionMetricTmi: TMI, PrecisionMetricChanceOfDeath: DEATH } = PrecisionMetric;
+
 	it('reads a gain in percent of the baseline, and as 0% over a baseline of 0', () => {
-		expect([gainPct(15, 750), gainPct(15, 0), gainPct(0, 0)]).toEqual([2, 0, 0]);
+		expect([gainPct(15, 750, TPS), gainPct(15, 0, TPS), gainPct(0, 0, TPS)]).toEqual([2, 0, 0]);
 	});
 
-	it('keeps the gain’s sign over a negative baseline, as TMI can read', () => {
-		expect([gainPct(-5, -50), gainPct(5, -50)]).toEqual([-10, 10]);
+	it('keeps a change of TMI and of the chance of death in points, over a negative baseline and one of 0 too', () => {
+		expect([gainPct(-5, -50, TMI), gainPct(-12, 42, DEATH), gainPct(3, 0, DEATH)]).toEqual([-5, -12, 3]);
 	});
 });

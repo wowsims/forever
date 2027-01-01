@@ -1,5 +1,4 @@
 import { ScorePoints } from '@features/components/ScorePoints';
-import { ScoreWeightsField } from '@features/components/ScoreWeightsField';
 import type { ScoreWeights } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { SimResult } from '@sim/proto/sim_result';
@@ -8,23 +7,24 @@ import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
 import { Popover } from '@ui-kit/Popover';
 import { Tooltip } from '@ui-kit/Tooltip';
-import { Fragment, useId } from 'react';
+import { Fragment, type ReactNode, useId } from 'react';
 
 import { referenceScore } from '../../model/reference_score';
-import { resultMetricLabel } from '../../model/sim_results';
+import { resultMetricLabel, scoreMetricLabel } from '../../model/sim_results';
 import { ResultMetricValue } from '../ResultMetricValue';
 
 export interface ReferenceScoreProps {
 	current: SimResult;
 	reference: SimResult;
 	weights: ScoreWeights;
-	onWeightsChange: (weights: ScoreWeights) => void;
+	/** What the cog opens: the field that sets the mix. */
+	mix: ReactNode;
 }
 
 const t = (key: string, options: Record<string, string> = {}) => i18n.t(`sidebar.score_mix.${key}`, options);
 
 /** The run's Score against the reference, what each metric adds to it or takes away, and a cog that opens the Score mix. */
-export const ReferenceScore = ({ current, reference, weights, onWeightsChange }: ReferenceScoreProps) => {
+export const ReferenceScore = ({ current, reference, weights, mix }: ReferenceScoreProps) => {
 	const tooltipId = useId();
 	const scored = referenceScore(current, reference, weights);
 	return (
@@ -41,7 +41,7 @@ export const ReferenceScore = ({ current, reference, weights, onWeightsChange }:
 					</span>
 				) : (
 					<span className="text-xs font-normal text-danger" data-testid="reference-score-unscored">
-						{t('unscored', { metric: resultMetricLabel(scored.unscored) })}
+						{t('unscored', { metric: scoreMetricLabel(scored.unscored) })}
 					</span>
 				)}
 				<Popover
@@ -53,14 +53,14 @@ export const ReferenceScore = ({ current, reference, weights, onWeightsChange }:
 					triggerTestId="reference-score-settings"
 					triggerProps={{ 'aria-label': t('label') }}
 					trigger={<Icon name="gear" />}>
-					<ScoreWeightsField idPrefix="sidebar-score-weight" value={weights} onChange={onWeightsChange} />
+					{mix}
 				</Popover>
 			</div>
 			{'points' in scored && (
 				<div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 text-xs tabular-nums">
 					{scored.points.map(({ key, points }) => (
 						<Fragment key={key}>
-							<span className="text-gray-400">{resultMetricLabel(key)}</span>
+							<span className="text-gray-400">{scoreMetricLabel(key)}</span>
 							<ScorePoints points={points} scale={Math.max(...scored.points.map(entry => Math.abs(entry.points)))} />
 						</Fragment>
 					))}

@@ -743,26 +743,41 @@ describe('BulkSettings Rank by', () => {
 		expect(picker()).toBeNull();
 	});
 
-	it.each(MODES)('in %s, offers a tank DPS, TPS, DTPS and TMI with threat metrics shown, and the Score outside Builds', mode => {
+	it.each(MODES)('in %s, offers a tank DPS, TPS, DTPS and P(Death) with threat metrics shown, and the Score outside Builds', mode => {
 		const { player } = mount({ mode, playerSpec: PlayerSpecs.ProtectionWarrior });
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
 
-		const single = [metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.tmi.label];
+		const single = [metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.cod.label];
 		expect(labels()).toEqual(mode === 'builds' ? single : [...single, metrics.score.label]);
 	});
 
-	it('shows the Score mix while the Score is picked, and stores an edit of it', async () => {
-		const { player } = mount({ mode: 'gear', playerSpec: PlayerSpecs.ProtectionWarrior });
+	it('sets the Score mix on one slider, and with power tools by a number per metric too, each kept as the other is picked', async () => {
+		const { player } = mount({ mode: 'gear', powerTools: false, playerSpec: PlayerSpecs.ProtectionWarrior });
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
-		expect(screen.queryByTestId('score-weights-field')).toBeNull();
+		const field = () => screen.getByTestId('score-mix-field');
+		const sliderText = () => within(field()).getByRole('slider').getAttribute('aria-valuetext');
+		expect(screen.queryByTestId('score-mix-field')).toBeNull();
 
 		await userEvent.click(options()[4]);
-		const tmi = within(screen.getByTestId('score-weights-field')).getByLabelText(metrics.tmi.label);
-		await userEvent.clear(tmi);
-		await userEvent.type(tmi, '30');
+		expect(within(field()).queryByRole('switch')).toBeNull();
+		expect(sliderText()).toBe('Survival 60%, Damage 40%');
+		fireEvent.keyDown(within(field()).getByRole('slider'), { key: 'ArrowLeft' });
+		expect(sliderText()).toBe('Survival 65%, Damage 35%');
+
+		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
+		await userEvent.click(within(field()).getByRole('switch', { name: 'Custom' }));
+		const deaths = within(field()).getByLabelText(metrics.cod.label);
+		await userEvent.clear(deaths);
+		await userEvent.type(deaths, '30');
 		await userEvent.tab();
 
-		expect(loadStoredBulkRankingMetrics(player)!.scoreWeights).toEqual({ dps: 10, tps: 75, dtps: 10, tmi: 30 });
+		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({
+			scoreCustom: true,
+			scoreWeights: { dps: 10, tps: 70, dtps: 10, tmi: 5, chanceOfDeath: 30 },
+			scoreSlider: { dps: 35, chanceOfDeath: 65 },
+		});
+		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: false }));
+		expect(sliderText()).toBe('Survival 65%, Damage 35%');
 	});
 
 	it.each([
@@ -775,8 +790,11 @@ describe('BulkSettings Rank by', () => {
 
 		await userEvent.click(options()[3]);
 
-		expect(pressed()).toBe(metrics.tmi.label);
-		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({ [mode]: PrecisionMetric.PrecisionMetricTmi, [other]: PrecisionMetric.PrecisionMetricDps });
+		expect(pressed()).toBe(metrics.cod.label);
+		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({
+			[mode]: PrecisionMetric.PrecisionMetricChanceOfDeath,
+			[other]: PrecisionMetric.PrecisionMetricDps,
+		});
 		expect(bulkState(player).v.settings).toBe(version);
 
 		act(() => patchBulkState(player, { mode: other }));
@@ -787,7 +805,7 @@ describe('BulkSettings Rank by', () => {
 		const { player } = mount({ mode: 'builds', powerTools: false, playerSpec: PlayerSpecs.ProtectionWarrior });
 		act(() => {
 			patchSlice(player.sim.store, 'ui', { showThreatMetrics: true });
-			patchBulkState(player, { gearMetric: PrecisionMetric.PrecisionMetricDtps, buildsMetric: PrecisionMetric.PrecisionMetricTmi });
+			patchBulkState(player, { gearMetric: PrecisionMetric.PrecisionMetricDtps, buildsMetric: PrecisionMetric.PrecisionMetricChanceOfDeath });
 		});
 
 		expect(pressed()).toBe(metrics.dtps.label);

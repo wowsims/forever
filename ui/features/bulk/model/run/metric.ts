@@ -2,9 +2,9 @@ import { resultMetricLabel } from '@features/results/model/sim_results';
 import { PrecisionMetric } from '@generated/proto/api';
 import type { BulkSimOverrides } from '@sim/bulk/types';
 import type { Player } from '@sim/player/player';
-import { bulkState, patchBulkState, setScoreWeights, storeBulkRankingMetrics } from '@sim/settings/bulk_settings';
+import { bulkState, patchBulkState, storeBulkRankingMetrics } from '@sim/settings/bulk_settings';
 import { metricKeyOf, RANKING_METRICS, type RankingMetric } from '@sim/settings/display_metrics';
-import { DEFAULT_SCORE_WEIGHTS } from '@sim/settings/score_weights';
+import { activeScoreWeights } from '@sim/settings/score_weights';
 import type { IndividualSimHost } from '@sim/sim_host';
 import type { BulkMode } from '@sim/state/sim_store';
 
@@ -20,11 +20,12 @@ interface RankingMetricFlags {
 	mode: BulkMode;
 }
 
-const PICKER_ORDER: readonly RankingMetric[] = ['dps', 'hps', 'tps', 'dtps', 'tmi', 'score'];
+const PICKER_ORDER: readonly RankingMetric[] = ['dps', 'hps', 'tps', 'dtps', 'cod', 'score'];
 
 /**
  * The metrics a batch may rank on, in the picker's order: DPS always, HPS for a healing spec with the healing metrics
- * shown, TPS with the threat metrics shown, and DTPS, TMI and the Score for a tank spec with the threat metrics shown.
+ * shown, TPS with the threat metrics shown, and DTPS, the chance of death and the Score for a tank spec with the threat
+ * metrics shown.
  * Builds offers no Score: each of its requests has its own baseline, and a Score is against its request's baseline.
  */
 export const offeredRankingMetrics = ({ healing, threat, healingSpec, tankSpec, mode }: RankingMetricFlags): RankingMetric[] =>
@@ -43,10 +44,11 @@ export const shownRankingMetric = (stored: PrecisionMetric, offered: readonly Ra
 
 /**
  * The offered metrics but the one the run ranked on and the Score. DPS is one only while the damage metrics are shown, or
- * as a part of the Score the run ranked on.
+ * as a part of the Score the run ranked on. TMI, which no run ranks on, goes with the chance of death.
  */
 export const otherMetricsOf = (ranked: PrecisionMetric, offered: readonly RankingMetric[], damage: boolean): PrecisionMetric[] =>
 	offered
+		.flatMap((metric): RankingMetric[] => (metric === 'cod' ? ['tmi', 'cod'] : [metric]))
 		.filter(metric => metric !== 'score' && (metric !== 'dps' || damage || ranked === PrecisionMetric.PrecisionMetricScore))
 		.map(metric => RANKING_METRICS[metric])
 		.filter(metric => metric !== ranked);
@@ -68,7 +70,7 @@ export const rankingMetricOf = ({ sim, player }: IndividualSimHost<any>, mode: B
 export const rankingOverrides = (host: IndividualSimHost<any>, mode: BulkMode): Pick<BulkSimOverrides, 'rankingMetric' | 'scoreWeights'> => {
 	const rankingMetric = rankingMetricOf(host, mode);
 	if (rankingMetric !== PrecisionMetric.PrecisionMetricScore) return { rankingMetric };
-	return { rankingMetric, scoreWeights: bulkState(host.player).scoreWeights ?? DEFAULT_SCORE_WEIGHTS };
+	return { rankingMetric, scoreWeights: activeScoreWeights(bulkState(host.player), host.sim.getShowPowerTools()) };
 };
 
 export const metricLabel = (metric: PrecisionMetric): string => resultMetricLabel(metricKeyOf(metric));
@@ -76,7 +78,6 @@ export const metricLabel = (metric: PrecisionMetric): string => resultMetricLabe
 // Drops stores its metric with its other settings, and its setter bumps `settings`. Gear's and Builds' bump nothing: a
 // metric changes neither the combination count nor the stored BulkSettings.
 export const setRankingMetric = (player: Player<any>, mode: BulkMode, metric: PrecisionMetric) => {
-	if (metric === PrecisionMetric.PrecisionMetricScore && !bulkState(player).scoreWeights) setScoreWeights(player, DEFAULT_SCORE_WEIGHTS);
 	if (mode === 'drops') return setDropsMetric(player, metric);
 	patchBulkState(player, mode === 'builds' ? { buildsMetric: metric } : { gearMetric: metric });
 	storeBulkRankingMetrics(player);

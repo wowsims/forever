@@ -24,10 +24,14 @@ export const PRECISION_METRICS: Record<StatSweepMetric, PrecisionMetric> = {
 	tmi: PrecisionMetric.PrecisionMetricTmi,
 };
 
-/** What a batch ranks on: one metric, or the Score of several. */
-export type RankingMetric = StatSweepMetric | 'score';
+/** A metric a batch's rows show: one of a player's, `cod` for the chance of death, or the Score of several. */
+export type RankingMetric = StatSweepMetric | 'cod' | 'score';
 
-export const RANKING_METRICS: Record<RankingMetric, PrecisionMetric> = { ...PRECISION_METRICS, score: PrecisionMetric.PrecisionMetricScore };
+export const RANKING_METRICS: Record<RankingMetric, PrecisionMetric> = {
+	...PRECISION_METRICS,
+	cod: PrecisionMetric.PrecisionMetricChanceOfDeath,
+	score: PrecisionMetric.PrecisionMetricScore,
+};
 
 /** The metric's key in `RANKING_METRICS`, DPS for one it does not name. */
 export const metricKeyOf = (metric: PrecisionMetric): RankingMetric =>

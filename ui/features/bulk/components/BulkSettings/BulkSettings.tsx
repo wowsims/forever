@@ -1,5 +1,5 @@
 import { PrecisionCog } from '@features/components/PrecisionCog';
-import { ScoreWeightsField } from '@features/components/ScoreWeightsField';
+import { ScoreMixField } from '@features/components/ScoreMixField';
 import { EnchantPresets } from '@features/enchant-presets/components/EnchantPresets';
 import { SimEncounterPicker } from '@features/encounter/components/SimEncounterPicker';
 import { PrecisionMetric } from '@generated/proto/api';
@@ -9,9 +9,7 @@ import { BulkSimItemSlot, getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { usePlayer, useSimHost } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useSimReady } from '@sim/hooks/useSimReady';
-import { setScoreWeights } from '@sim/settings/bulk_settings';
 import { RANKING_METRICS } from '@sim/settings/display_metrics';
-import { DEFAULT_SCORE_WEIGHTS } from '@sim/settings/score_weights';
 import { formatToNumber } from '@sim/utils/format';
 import { Accordion, AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
@@ -308,7 +306,6 @@ const useRunCard = () => {
 	const isRunning = useBulkState(slice => slice.isRunning);
 	const { powerTools } = useBulkMode();
 	const { runMode, offered, shown } = useRankingMetric();
-	const scoreWeights = useBulkState(slice => slice.scoreWeights);
 	const rankingMetric =
 		offered.length > 1 ? (
 			<>
@@ -322,14 +319,7 @@ const useRunCard = () => {
 						setRankingMetric(host.player, runMode, RANKING_METRICS[metric]);
 					}}
 				/>
-				{shown === 'score' && (
-					<ScoreWeightsField
-						idPrefix="bulk-score-weight"
-						value={scoreWeights ?? DEFAULT_SCORE_WEIGHTS}
-						disabled={isRunning}
-						onChange={weights => setScoreWeights(host.player, weights)}
-					/>
-				)}
+				{shown === 'score' && <ScoreMixField idPrefix="bulk-score" disabled={isRunning} />}
 			</>
 		) : null;
 	return { ready, isRunning, powerTools, limits: bulkRunLimits(host.sim.isNative, powerTools), rankingMetric, onRun: () => void runBulkBatch(host) };

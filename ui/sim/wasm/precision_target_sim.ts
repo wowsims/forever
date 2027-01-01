@@ -34,7 +34,7 @@ const metricField = (metric: PrecisionMetric) => {
 };
 
 // What the single sim's rule reads of a block: the average and aggregator data of the named metric, or of each one a Score
-// can weigh.
+// can weigh. The chance of death has no aggregator data, and the rule takes its count from DPS.
 const roundBlockOf = (metric: PrecisionMetric, lane: number, result: RaidSimResult): RoundBlock => {
 	const player = result.raidMetrics!.parties[0].players[0];
 	const metrics = metric === PrecisionMetric.PrecisionMetricScore ? SCORE_METRICS.map(scored => scored.metric) : [metric];
@@ -43,7 +43,8 @@ const roundBlockOf = (metric: PrecisionMetric, lane: number, result: RaidSimResu
 		const values = player[field];
 		return values ? [[field, DistributionMetrics.create({ avg: values.avg, aggregatorData: values.aggregatorData })]] : [];
 	});
-	return RoundBlock.create({ lane, player: UnitMetrics.create(Object.fromEntries(read)) });
+	const chanceOfDeath = metrics.includes(PrecisionMetric.PrecisionMetricChanceOfDeath) ? player.chanceOfDeath : 0;
+	return RoundBlock.create({ lane, player: UnitMetrics.create({ ...Object.fromEntries(read), chanceOfDeath }) });
 };
 
 // The 95 % ± of the mean in percent of the mean, as ErrorPct in sim/core/rounds/precision_target.go.

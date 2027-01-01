@@ -41,7 +41,7 @@ func sessionTestValues() rankingValues {
 func sessionBlock(ranked proto.PrecisionMetric, lane int32, values []float64) *proto.BulkRankingBlock {
 	block := &proto.BulkRankingBlock{Lane: lane}
 	for index, metric := range metricBlock(ranked, values) {
-		if index == rounds.MetricIndex(ranked) {
+		if index == rounds.RankedIndex(ranked) {
 			block.Values = metric
 			continue
 		}
@@ -131,7 +131,7 @@ func TestBulkRankingSessionMatchesTheRuleInMemory(t *testing.T) {
 	} {
 		request := sessionTestRequest()
 		request.RankingMetric = metric
-		request.ScoreWeights = &proto.ScoreWeights{Dps: 1, Tps: 7, Tmi: 1}
+		request.ScoreWeights = &proto.ScoreWeights{Dps: 1, Tps: 7, ChanceOfDeath: 1}
 		if target > 0 {
 			request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: target}
 		}

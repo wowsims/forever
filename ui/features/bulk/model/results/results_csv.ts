@@ -15,7 +15,7 @@ import { settingsLabel } from '../builds/settings_entries';
 import { talentsLabel } from '../builds/talents';
 import { changedEnchantLabels } from './compare';
 import { formatBulkItemLabel } from './format';
-import { bulkRowMetrics, byGain, gainPct, otherRowMetrics } from './row_metrics';
+import { bulkRowMetrics, byGain, gainPct, isInPoints, otherRowMetrics } from './row_metrics';
 
 export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-upgrades-results.csv';
 
@@ -79,8 +79,9 @@ export const bulkResultsCsv = (
 			const ranked = !drops || result !== base;
 			if (ranked) rank += 1;
 			const { avg, plusMinus, diff } = bulkRowMetrics(result, entry.results, { drops });
-			// In percent of the reference's value, and empty where that value is 0, as the result rows show it.
-			const diffPct = base.dpsMetrics.avg ? gainPct(diff, base.dpsMetrics.avg) : '';
+			// In percent of the reference's value, and empty where that value is 0, as the result rows show it. That of TMI
+			// and the chance of death is in points.
+			const diffPct = base.dpsMetrics.avg || isInPoints(metric) ? gainPct(diff, base.dpsMetrics.avg, metric) : '';
 			return [
 				encounter,
 				entry.duration,
@@ -93,7 +94,7 @@ export const bulkResultsCsv = (
 				diffPct,
 				...otherMetrics.flatMap((metric): CsvValue[] => {
 					const [other] = otherRowMetrics(result, entry.results, [metric], { drops });
-					return other ? [other.avg, other.plusMinus, other.diff, gainPct(other.diff, other.baselineAvg)] : ['', '', '', ''];
+					return other ? [other.avg, other.plusMinus, other.diff, gainPct(other.diff, other.baselineAvg, metric)] : ['', '', '', ''];
 				}),
 				csvText(talentsLabel(result.talents)),
 				result.talents.talentsString,

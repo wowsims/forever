@@ -28,6 +28,7 @@ import {
 	DRAKKISATH,
 	dropsDbFixture,
 	dropsItemsFixture,
+	dropsMetrics,
 	dropsNamesFixture,
 	dropsOtherMetric,
 	dropsResultsFixture,
@@ -87,7 +88,7 @@ interface MountOptions {
 	combined?: BulkSlice['dropsCombined'];
 	runMetric?: PrecisionMetric;
 	threat?: boolean;
-	/** A Protection warrior, offered DTPS and TMI while threat metrics show. */
+	/** A Protection warrior, offered DTPS and P(Death) while threat metrics show. */
 	tank?: boolean;
 }
 
@@ -348,7 +349,7 @@ describe('DropsResults', () => {
 
 	it('says the results are outdated once the shown metric differs from the run’s, and not for a stored pick the display settings hide', async () => {
 		mount({ tank: true });
-		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricTmi));
+		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricChanceOfDeath));
 		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
 
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
@@ -711,7 +712,8 @@ describe('DropsResults', () => {
 			within(row)
 				.getAllByTestId('bulk-other-metric-diff')
 				.map(diff => [diff.textContent, diff.getAttribute('data-tone')]);
-		expect(within(rowOf(FELSTRIKER)).getByTestId('bulk-other-metrics').textContent).toMatch(/980\.0 2 · σ 100-2\.00%.*392\.0 2 · σ 100-2\.00%/);
+		const metricsText = () => within(rowOf(FELSTRIKER)).getByTestId('bulk-other-metrics').textContent;
+		expect(metricsText()).toMatch(/980\.0 2-2\.00%.*392\.0 2-2\.00%/);
 		expect(diffs(rowOf(FELSTRIKER))).toEqual([
 			['-2.00%', 'negative'],
 			['-2.00%', 'positive'],
@@ -721,9 +723,41 @@ describe('DropsResults', () => {
 			['', null],
 		]);
 
+		// The σ of every value is a power tool.
+		expect(screen.queryByTestId('result-spread')).toBeNull();
+		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
+		expect(metricsText()).toMatch(/980\.0 2 · σ 100-2\.00%.*392\.0 2 · σ 100-2\.00%/);
+		expect(rowOf(FELSTRIKER).querySelector('[data-testid="topline-result-error"]')!.textContent).toContain('σ 100');
+
 		// Damage alone shows no other metric.
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: false }));
 		expect(screen.queryByTestId('bulk-other-metrics')).toBeNull();
+	});
+
+	it('shows a run on the chance of death in points, and says so where nobody died', () => {
+		const deaths = (own: number, diff: number) => (chains: BulkRankedResult[][]) => {
+			for (const row of chains.flat()) {
+				const current = !row.pairedErrorToBaseline;
+				Object.assign(row, { dpsMetrics: dropsMetrics(current ? own : own + diff), ...(current ? {} : { pairedDiffToBaseline: diff }) });
+			}
+			return chains;
+		};
+		const options = { view: 'items', threat: true, tank: true, runMetric: PrecisionMetric.PrecisionMetricChanceOfDeath } as const;
+
+		const { unmount } = mount({ ...options, chains: deaths(42, -12) });
+		act(() => {
+			patchSlice(player.sim.store, 'ui', { showPowerTools: true });
+			patchBulkState(player, { dropsMetric: PrecisionMetric.PrecisionMetricChanceOfDeath });
+		});
+		const row = rowOf(FELSTRIKER);
+		expect(within(row).getByTestId('results-reference-diff').textContent).toBe('-12.00 pp');
+		expect(within(row).getByTestId('results-reference-diff').getAttribute('data-sign')).toBe('positive');
+		expect(within(row).queryByTestId('result-spread')).toBeNull();
+		expect(screen.queryByTestId('bulk-nobody-died')).toBeNull();
+		unmount();
+
+		mount({ ...options, chains: deaths(0, 0) });
+		expect(screen.getByTestId('bulk-nobody-died')).toBeTruthy();
 	});
 
 	it('hides the clear downgrades while the box is ticked, and stores the tick', async () => {

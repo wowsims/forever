@@ -2,6 +2,7 @@ package bulk
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
@@ -23,7 +24,7 @@ func (ranking *bulkRanking) rankByScore(weights *proto.ScoreWeights, options *pr
 }
 
 // Keeps a block's weighted metrics and folds an empty block in the Score's place, which rescore fills.
-func (ranking *bulkRanking) foldWeighted(lane int32, values rounds.MetricValues) {
+func (ranking *bulkRanking) foldWeighted(lane int32, values rounds.RankedValues) {
 	iterations := len(values[0])
 	for index, share := range ranking.scoreShares {
 		if share == 0 {
@@ -35,15 +36,21 @@ func (ranking *bulkRanking) foldWeighted(lane int32, values rounds.MetricValues)
 }
 
 // Writes the lanes' Scores from their weighted metrics, every iteration again: a Score is against the baseline's means,
-// which move with every round. So a row's Score is the weighted sum of the changes its other metrics show. A weighted
-// metric whose mean is 0 or less has no percent change, and the run ends with an error.
+// which move with every round. So a row's Score is the weighted sum of the changes its other metrics show, in percent or
+// in percentage points (rounds.ScoreInPoints). Any other weighted metric whose mean is 0 or less has no percent change,
+// and the run ends with an error.
 func (ranking *bulkRanking) rescore(lanes []int32) *proto.ErrorOutcome {
-	start, points := float64(rounds.ScoreBaseline), [5]float64{} // points: the Score one unit of a metric is worth.
+	start, points := float64(rounds.ScoreBaseline), [6]float64{} // points: the Score one unit of a metric is worth.
 	for index, share := range ranking.scoreShares {
 		if share == 0 {
 			continue
 		}
 		mean := ranking.lanes[0].others[index].sums.Mean()
+		if rounds.ScoreInPoints(index) {
+			points[index] = rounds.ScoreBaseline * share / 100
+			start -= float64(points[index] * mean)
+			continue
+		}
 		if mean <= 0 {
 			return &proto.ErrorOutcome{Message: core.UserError + fmt.Sprintf("%s averages 0 or less with your current gear, so it has no percent change. Set it to 0 in the Score mix.", scoreMetricNames[index])}
 		}
@@ -53,26 +60,58 @@ func (ranking *bulkRanking) rescore(lanes []int32) *proto.ErrorOutcome {
 	for _, lane := range lanes {
 		l := &ranking.lanes[lane]
 		l.sums = rounds.Sums{}
+		var others rounds.Sums // The Scores without their deaths.
 		for i, metrics := range l.weighted {
 			scores := l.blocks[i]
 			for j := range scores {
 				scores[j] = start
 			}
-			for index, point := range points {
+			for index, point := range points[:rounds.DeathIndex] {
 				for j, value := range metrics[index] {
 					scores[j] += float64(point * value)
 				}
 			}
 			for _, score := range scores {
+				others.Add(score)
+			}
+			for j, value := range metrics[rounds.DeathIndex] {
+				scores[j] += float64(points[rounds.DeathIndex] * value)
+			}
+			for _, score := range scores {
 				l.sums.Add(score)
 			}
 		}
+		deathPoint := points[rounds.DeathIndex]
+		l.slack = deathSlack(float64(deathPoint*deathPoint*l.others[rounds.DeathIndex].sums.Variance()), others.Variance())
 	}
 	return nil
 }
 
-// By rounds.MetricIndex.
-var scoreMetricNames = [5]string{"DPS", "HPS", "TPS", "DTPS", "TMI"}
+// How many times the Target ± a Score may be off by, from the variance its deaths bring and that of the rest. The noise of
+// the deaths counts as 1 / rounds.DeathTargetPoints of itself, taken as independent of the rest's: it is that many times
+// where the deaths are all there is, and 1 where nobody dies.
+func deathSlack(deaths, rest float64) float64 {
+	if deaths <= 0 {
+		return 1
+	}
+	rest = max(0, rest)
+	return math.Sqrt((rest + deaths) / (rest + deaths/(rounds.DeathTargetPoints*rounds.DeathTargetPoints)))
+}
+
+// How many times the Target ± the difference of two lanes may be off by: the noisier lane's on a Score, and on the chance
+// of death the percentage points a percent of the target asks for.
+func (ranking *bulkRanking) slack(a, b int32) float64 {
+	switch ranking.metric {
+	case proto.PrecisionMetric_PrecisionMetricScore:
+		return max(ranking.lanes[a].slack, ranking.lanes[b].slack)
+	case proto.PrecisionMetric_PrecisionMetricChanceOfDeath:
+		return rounds.DeathTargetPoints
+	}
+	return 1
+}
+
+// By rounds.RankedIndex, those rounds.ScoreInPoints names left out.
+var scoreMetricNames = [...]string{"DPS", "HPS", "TPS", "DTPS"}
 
 // The baseline and the candidates whose values the ranking still holds.
 func (ranking *bulkRanking) keptLanes() []int32 {
@@ -85,10 +124,14 @@ func (ranking *bulkRanking) keptLanes() []int32 {
 	return lanes
 }
 
-// A lane's 95 % ± in percent of its mean. A Score's is in percent of rounds.ScoreBaseline and the wider of two: the ± of
-// its own metrics, and the ± of its paired difference to the baseline, which is the one its row shows.
+// A lane's 95 % ± in percent of its mean, over its slack, so it holds against the Target ± as it is. A Score's is in percent
+// of rounds.ScoreBaseline and the wider of two: the ± of its own metrics, and the ± of its paired difference to the
+// baseline, which is the one its row shows.
 func (ranking *bulkRanking) laneErrorPct(lane int32) float64 {
 	sums := ranking.lanes[lane].sums
+	if ranking.metric == proto.PrecisionMetric_PrecisionMetricChanceOfDeath {
+		return sums.HalfWidth(rounds.Z95) / ranking.slack(lane, lane)
+	}
 	if ranking.scoreShares == nil {
 		return rounds.ErrorPct(sums)
 	}
@@ -96,5 +139,5 @@ func (ranking *bulkRanking) laneErrorPct(lane int32) float64 {
 	if lane != 0 {
 		standardError = max(standardError, pairedError(ranking.paired(lane, 0)))
 	}
-	return rounds.Z95 * standardError / rounds.ScoreBaseline * 100
+	return rounds.Z95 * standardError / rounds.ScoreBaseline * 100 / ranking.slack(lane, 0)
 }

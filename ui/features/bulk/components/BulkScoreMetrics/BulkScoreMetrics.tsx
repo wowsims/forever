@@ -45,7 +45,7 @@ export const BulkScoreMetrics = ({ metrics, isBase = false, noColor = false }: B
 									warn={aboveTarget}
 								/>
 							</span>
-							<span className="text-right text-gray-400">{!isBase && formatBulkPct(gainPct(diff, baselineAvg))}</span>
+							<span className="text-right text-gray-400">{!isBase && formatBulkPct(gainPct(diff, baselineAvg, metric), metric)}</span>
 							{isBase || share === 0 ? (
 								<span />
 							) : (

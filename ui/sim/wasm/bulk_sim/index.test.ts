@@ -44,10 +44,13 @@ const bulkRequest = (candidates: number, seed = SEED) =>
 // The first player's metric `k` reads `k` · 100,000 above the raid's DPS, so each metric's values are its own.
 const playerValuesOf = (raidValues: number[], k: number) => ({ allValues: raidValues.map(value => value + k * 100_000) });
 
-// The metrics in PrecisionMetric order: the raid's DPS, then the first player's others.
+// The player dies in every third iteration, counted from the block's lane.
+const diedOf = (raidValues: number[]) => raidValues.map((_, i) => (i + Math.floor(raidValues[0] / 1000)) % 3 === 0);
+
+// The metrics in the session's order: the raid's DPS, then the first player's others, the chance of death last.
 const metricsOf = (lane: number, round: number) => {
 	const raid = valuesOf(lane, round, 100);
-	return [raid, ...[2, 3, 4, 5].map(k => playerValuesOf(raid, k).allValues)];
+	return [raid, ...[2, 3, 4, 5].map(k => playerValuesOf(raid, k).allValues), diedOf(raid).map(died => (died ? 100 : 0))];
 };
 
 // A block's values name its lane and round.
@@ -68,6 +71,7 @@ const blockResult = (request: RaidSimRequest) => {
 							threat: playerValuesOf(values, 3),
 							dtps: playerValuesOf(values, 4),
 							tmi: playerValuesOf(values, 5),
+							died: diedOf(values),
 						},
 					],
 				},
@@ -291,13 +295,14 @@ describe('runConcurrentBulkSim', () => {
 		expect(events.filter(event => event.kind === 'block').length).toBeLessThanOrEqual(3 * (lastRound + 1) + 12);
 	});
 
-	// As Extract in sim/core/bulk/ranking.go: the raid's DPS for DPS, else the first player's metric.
+	// As Extract in sim/core/bulk/ranking.go: the raid's DPS for DPS, else the first player's metric, 100 for a death.
 	it.each([
 		PrecisionMetric.PrecisionMetricDps,
 		PrecisionMetric.PrecisionMetricHps,
 		PrecisionMetric.PrecisionMetricTps,
 		PrecisionMetric.PrecisionMetricDtps,
 		PrecisionMetric.PrecisionMetricTmi,
+		PrecisionMetric.PrecisionMetricChanceOfDeath,
 	])('sends the session the values of the metric the request ranks on (%i), and the others’ behind each other in metric order', async rankingMetric => {
 		const { workerPool, decideCalls } = makePool(2, threeRounds);
 		await runConcurrentBulkSim({ ...bulkRequest(3), rankingMetric }, workerPool, () => {}, newSignals());
@@ -305,8 +310,9 @@ describe('runConcurrentBulkSim', () => {
 		const [{ request }] = decideCalls;
 		for (const block of request.blocks) {
 			const metrics = metricsOf(block.lane, request.round);
-			expect(block.values).toEqual(metrics[rankingMetric]);
-			expect([...new Float64Array(block.otherValues.buffer)]).toEqual(metrics.filter((_, metric) => metric !== rankingMetric).flat());
+			const ranked = rankingMetric === PrecisionMetric.PrecisionMetricChanceOfDeath ? 5 : rankingMetric;
+			expect(block.values).toEqual(metrics[ranked]);
+			expect([...new Float64Array(block.otherValues.buffer)]).toEqual(metrics.filter((_, index) => index !== ranked).flat());
 		}
 	});
 

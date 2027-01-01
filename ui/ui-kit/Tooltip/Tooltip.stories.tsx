@@ -8,7 +8,7 @@ import { LocaleHtml as LocaleHtmlContent } from './LocaleHtml';
 import { Tooltip, type TooltipPlace } from './Tooltip';
 import { tooltipAnchorProps } from './utils';
 
-const PLACES: Array<TooltipPlace> = ['top', 'right', 'bottom', 'bottom-end', 'left'];
+const PLACES: Array<TooltipPlace> = ['top', 'top-start', 'right', 'bottom', 'bottom-end', 'left'];
 const PADDINGS = [true, false];
 
 const ANCHOR = 'border border-primary px-4 py-2 text-white';

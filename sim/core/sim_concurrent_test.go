@@ -62,14 +62,16 @@ func TestCombinerKeepsOneBlockWhole(t *testing.T) {
 }
 
 // Each block weighs into the means by its share of every block's iterations, not of those added before it, and the
-// death seeds come out sorted.
+// death seeds come out sorted. Who died in which iteration stays in block order.
 func TestCombinerWeighsByTheFinalTotal(t *testing.T) {
 	blocks := combinerBlocks(t, false)
 	var total int32
 	var seeds []int64
+	var died []bool
 	for _, block := range blocks {
 		total += block.IterationsDone
 		seeds = append(seeds, block.RaidMetrics.Parties[0].Players[0].DeathSeeds...)
+		died = append(died, block.RaidMetrics.Parties[0].Players[0].Died...)
 	}
 	got := core.CombineConcurrentSimResults(blocks, false)
 	for name, value := range map[string]func(*proto.RaidSimResult) float64{
@@ -91,5 +93,8 @@ func TestCombinerWeighsByTheFinalTotal(t *testing.T) {
 	player := got.RaidMetrics.Parties[0].Players[0]
 	if len(seeds) == 0 || !slices.Equal(player.DeathSeeds, seeds) || player.ChanceOfDeath == 0 {
 		t.Errorf("death seeds %v at a chance of death of %v, want every block's %v sorted", player.DeathSeeds, player.ChanceOfDeath, seeds)
+	}
+	if len(died) != int(total) || !slices.Equal(player.Died, died) || !slices.Contains(died, true) {
+		t.Errorf("the deaths by iteration are %v, want every block's in order, %v", player.Died, died)
 	}
 }

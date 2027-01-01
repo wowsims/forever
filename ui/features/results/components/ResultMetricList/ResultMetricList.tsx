@@ -14,9 +14,11 @@ export interface ResultMetricListProps {
 	layout: ResultMetricLayout;
 	referenceDiffs?: ReferenceDiffs;
 	size?: 'md' | 'sm';
+	/** Shows each metric's σ after its margin. */
+	showSpread: boolean;
 }
 
-export const ResultMetricList = ({ metrics, layout, referenceDiffs, size = 'md' }: ResultMetricListProps) => {
+export const ResultMetricList = ({ metrics, layout, referenceDiffs, size = 'md', showSpread }: ResultMetricListProps) => {
 	const tooltipId = useId();
 	const diffTooltipId = useId();
 	const errorTooltipId = useId();
@@ -29,7 +31,7 @@ export const ResultMetricList = ({ metrics, layout, referenceDiffs, size = 'md' 
 				// Each metric's left divider sits one pixel outside the row at the start of a line, where the row clips it.
 				<div className="flex flex-wrap gap-y-2 overflow-hidden">
 					{metrics.map(column => {
-						const error = metricError(column, layout);
+						const error = metricError(column, layout, showSpread);
 						return (
 							<div
 								key={column.metric}
@@ -58,7 +60,7 @@ export const ResultMetricList = ({ metrics, layout, referenceDiffs, size = 'md' 
 				</div>
 			) : (
 				metrics.map(column => {
-					const error = metricError(column, layout);
+					const error = metricError(column, layout, showSpread);
 					return (
 						<div
 							key={column.metric}

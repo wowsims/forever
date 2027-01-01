@@ -35,7 +35,9 @@ const blockResult = (request: RaidSimRequest) => {
 		raidMetrics: {
 			dps: metric(seed),
 			hps: metric(seed),
-			parties: [{ players: [{ name: 'player', actions: [{}], dps: metric(seed), hps: metric(seed + 1), threat: metric(seed + 2) }] }],
+			parties: [
+				{ players: [{ name: 'player', actions: [{}], dps: metric(seed), hps: metric(seed + 1), threat: metric(seed + 2), chanceOfDeath: 0.25 }] },
+			],
 		},
 	});
 };
@@ -214,7 +216,7 @@ describe('runPrecisionTargetSim', () => {
 		held[0].end();
 		await run;
 		const { player } = pool.roundDecide.mock.calls[0][0].blocks[0];
-		expect([player!.dps?.avg, player!.threat?.avg, player!.hps]).toEqual([1000, 1002, undefined]);
+		expect([player!.dps?.avg, player!.threat?.avg, player!.chanceOfDeath, player!.hps]).toEqual([1000, 1002, 0.25, undefined]);
 	});
 
 	it('stops and combines only the decided rounds, and ends its progress on their count', async () => {

@@ -1,3 +1,4 @@
+import type { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { Box } from '@ui-kit/Box';
 import { Button } from '@ui-kit/Button';
@@ -23,6 +24,8 @@ export interface DropsSourceCardViewProps extends Pick<DropsCardView, 'label' | 
 	>;
 	/** The source's upgrades simmed together as one set, or absent when the run simmed none for it. */
 	combined?: DropsCardView['combined'];
+	/** The one the run ranked on. */
+	metric: PrecisionMetric;
 	filtering: boolean;
 	onFilter: () => void;
 }
@@ -34,7 +37,7 @@ const t = (key: string, options: { count?: number; name?: string; items?: string
 // The card filters through a button laid under its content, so each icon's [+] equip button can sit on top of it. The [+]
 // always shows, as a touch screen has no hover. Under the pointer or the keyboard focus it widens to a bar that reads "Equip".
 // The combined gain and its (i) do not wrap apart. The "N of M upgrades worn together" note sits right, under the upgrades count.
-export const DropsSourceCardView = ({ rank, label, strip, best, upgrades, total, combined, filtering, onFilter }: DropsSourceCardViewProps) => {
+export const DropsSourceCardView = ({ rank, label, strip, best, upgrades, total, combined, metric, filtering, onFilter }: DropsSourceCardViewProps) => {
 	const tooltipId = useId();
 	const combinedTooltipId = useId();
 	return (
@@ -100,7 +103,7 @@ export const DropsSourceCardView = ({ rank, label, strip, best, upgrades, total,
 							)}
 						</DropsItemIcon>
 						<span className={clsx('whitespace-nowrap tabular-nums', entry.upgrade ? 'text-success' : 'text-gray-400')}>
-							{entry.gainPct === null ? i18n.t('bulk_tab.drops.worn') : formatBulkPct(entry.gainPct)}
+							{entry.gainPct === null ? i18n.t('bulk_tab.drops.worn') : formatBulkPct(entry.gainPct, metric)}
 						</span>
 					</span>
 				))}
@@ -108,7 +111,7 @@ export const DropsSourceCardView = ({ rank, label, strip, best, upgrades, total,
 			<span className="mt-auto flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
 				{best ? (
 					<span>
-						{t('best')} <DropsGainText pct={best.pct} value={best.value} />
+						{t('best')} <DropsGainText pct={best.pct} metric={metric} value={best.value} />
 					</span>
 				) : (
 					<span className="text-gray-400">{t('no_upgrade')}</span>
@@ -124,6 +127,7 @@ export const DropsSourceCardView = ({ rank, label, strip, best, upgrades, total,
 						<span className="whitespace-nowrap">
 							<DropsGainText
 								pct={combined.pct}
+								metric={metric}
 								marginPct={combined.marginPct}
 								value={combined.value}
 								tone={combined.proven ? 'positive' : 'muted'}

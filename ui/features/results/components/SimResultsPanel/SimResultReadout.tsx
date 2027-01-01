@@ -59,7 +59,7 @@ export const SimResultReadoutView = ({ metric, freshness, precision, run }: SimR
 				</span>
 				<span className="flex items-center gap-1 text-xs font-normal text-muted">
 					<Icon name="plus-minus" size="xs" />
-					{metricError(metric, 'list')?.margin ?? '0'}
+					{metricError(metric, 'list', false)?.margin ?? '0'}
 					{freshness && (
 						<span
 							className={clsx('ml-1 size-2 shrink-0 rounded-full bg-current', FRESHNESS_TEXT[freshness])}

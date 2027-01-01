@@ -12,9 +12,9 @@ describe('offeredRankingMetrics', () => {
 		['healing metrics shown on a healer', { ...NONE, healing: true, healingSpec: true }, ['dps', 'hps']],
 		['threat metrics shown on a DPS spec', { ...NONE, threat: true }, ['dps', 'tps']],
 		['threat metrics shown on a healer', { ...NONE, threat: true, healingSpec: true }, ['dps', 'tps']],
-		['threat metrics shown on a tank', { ...NONE, threat: true, tankSpec: true }, ['dps', 'tps', 'dtps', 'tmi', 'score']],
-		['threat metrics shown on a tank in Builds', { ...NONE, threat: true, tankSpec: true, mode: 'builds' as const }, ['dps', 'tps', 'dtps', 'tmi']],
-		['healing and threat metrics shown on a tank', { ...NONE, healing: true, threat: true, tankSpec: true }, ['dps', 'tps', 'dtps', 'tmi', 'score']],
+		['threat metrics shown on a tank', { ...NONE, threat: true, tankSpec: true }, ['dps', 'tps', 'dtps', 'cod', 'score']],
+		['threat metrics shown on a tank in Builds', { ...NONE, threat: true, tankSpec: true, mode: 'builds' as const }, ['dps', 'tps', 'dtps', 'cod']],
+		['healing and threat metrics shown on a tank', { ...NONE, healing: true, threat: true, tankSpec: true }, ['dps', 'tps', 'dtps', 'cod', 'score']],
 		['no threat metrics shown on a tank', { ...NONE, tankSpec: true }, ['dps']],
 	])('offers its metrics with %s', (_case, flags, offered) => {
 		expect(offeredRankingMetrics(flags)).toEqual(offered);
@@ -33,6 +33,20 @@ describe('otherMetricsOf', () => {
 		const { PrecisionMetricDps: DPS, PrecisionMetricTps: TPS, PrecisionMetricScore: SCORE } = PrecisionMetric;
 		expect(otherMetricsOf(TPS, ['dps', 'tps', 'score'], true)).toEqual([DPS]);
 		expect(otherMetricsOf(SCORE, ['dps', 'tps', 'score'], false)).toEqual([DPS, TPS]);
+	});
+});
+
+describe('a metric no run ranks on', () => {
+	const { PrecisionMetricDps: DPS, PrecisionMetricTmi: TMI, PrecisionMetricChanceOfDeath: DEATH, PrecisionMetricScore: SCORE } = PrecisionMetric;
+
+	it('lists TMI before the chance of death', () => {
+		expect(otherMetricsOf(DPS, ['dps', 'cod', 'score'], true)).toEqual([TMI, DEATH]);
+		expect(otherMetricsOf(DEATH, ['dps', 'cod', 'score'], true)).toEqual([DPS, TMI]);
+		expect(otherMetricsOf(SCORE, ['dps', 'cod', 'score'], true)).toEqual([DPS, TMI, DEATH]);
+	});
+
+	it('reads a stored TMI as DPS', () => {
+		expect(shownRankingMetric(TMI, ['dps', 'cod'])).toBe('dps');
 	});
 });
 

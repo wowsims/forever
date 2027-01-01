@@ -34,9 +34,10 @@ const (
 
 type rankingLane struct {
 	blocks   [][]float64           // Per-iteration values of the ranked metric by block, kept while the lane runs or is shown.
-	weighted []rounds.MetricValues // What a Score's blocks are made from: the weighted metrics' values by block. Kept as long as blocks.
+	weighted []rounds.RankedValues // What a Score's blocks are made from: the weighted metrics' values by block. Kept as long as blocks.
 	sums     rounds.Sums           // Over every value, in iteration order.
-	others   *[5]otherMetric       // By rounds.MetricIndex, the ranked metric's empty. Kept as long as blocks.
+	slack    float64               // On a Score, how many times the Target ± the lane may be off by for its deaths (deathSlack).
+	others   *[6]otherMetric       // By rounds.RankedIndex, the ranked metric's empty. Kept as long as blocks.
 	state    rankingLaneState
 }
 
@@ -61,7 +62,7 @@ type bulkRanking struct {
 	topResults                     int
 	toBaseline                     bool                  // BulkSimRequest.rank_to_baseline, which newRequestRanking sets (decideToBaseline). Needs topResults at the candidate count, as bulkSimTopResults gives it, so round one shows every candidate.
 	metric                         proto.PrecisionMetric // BulkSimRequest.ranking_metric, which newRequestRanking sets. Decide ranks on it, and lowerFirst gives its order.
-	scoreShares                    *[5]float64           // With PrecisionMetricScore, rounds.ScoreShares of the request's weights (rankByScore), else nil.
+	scoreShares                    *[6]float64           // With PrecisionMetricScore, rounds.ScoreShares of the request's weights (rankByScore), else nil.
 	valuesPerIteration             int64                 // What a lane keeps of an iteration: the ranked metric's value, and a Score's weighted metrics' too.
 	threshold                      float64               // h(C), in paired standard errors.
 	maxIterations                  int32                 // Per lane.
@@ -167,17 +168,21 @@ func bulkRankingCeiling(candidateCount int64, topResults int, iterations int64) 
 	return max(least, rounds.CeilDiv(candidateCount*BulkRankingMinCompareIterations, iterations))
 }
 
-// Every metric's per-iteration values: the raid's DPS and the first player's HPS, TPS, DTPS and TMI. The request's
-// Target ± applies to the ranked one's whatever metric its precision names.
-func (ranking *bulkRanking) Extract(_ int32, result *proto.RaidSimResult) rounds.MetricValues {
-	values := rounds.MetricValuesOf(result)
+// Every metric's per-iteration values: the raid's DPS and the first player's others. The request's Target ± applies to the
+// ranked one's whatever metric its precision names.
+func (ranking *bulkRanking) Extract(_ int32, result *proto.RaidSimResult) rounds.RankedValues {
+	values := rounds.RankedValuesOf(result)
 	values[0] = result.RaidMetrics.Dps.AllValues
 	return values
 }
 
-// DTPS and TMI rank the lowest mean first, every other metric the highest.
+// DTPS, TMI and the chance of death rank the lowest mean first, every other metric the highest.
 func (ranking *bulkRanking) lowerFirst() bool {
-	return ranking.metric == proto.PrecisionMetric_PrecisionMetricDtps || ranking.metric == proto.PrecisionMetric_PrecisionMetricTmi
+	switch ranking.metric {
+	case proto.PrecisionMetric_PrecisionMetricDtps, proto.PrecisionMetric_PrecisionMetricTmi, proto.PrecisionMetric_PrecisionMetricChanceOfDeath:
+		return true
+	}
+	return false
 }
 
 // How far a paired difference a - b puts a ahead of b in the ranked order.
@@ -188,12 +193,12 @@ func (ranking *bulkRanking) lead(d rounds.Sums) float64 {
 	return d.Mean()
 }
 
-func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks []rounds.MetricValues) rounds.Decision {
+func (ranking *bulkRanking) Decide(_ int32, live []int32, blocks []rounds.RankedValues) rounds.Decision {
 	for i, lane := range live {
 		if ranking.scoreShares != nil {
 			ranking.foldWeighted(lane, blocks[i])
 		} else {
-			ranking.fold(lane, blocks[i][rounds.MetricIndex(ranking.metric)])
+			ranking.fold(lane, blocks[i][rounds.RankedIndex(ranking.metric)])
 		}
 		ranking.foldOthers(lane, blocks[i], blocks[0]) // The baseline runs until the run ends, so it is live[0].
 	}
@@ -346,13 +351,13 @@ func (ranking *bulkRanking) fold(lane int32, values []float64) {
 	ranking.peakStoredValues = max(ranking.peakStoredValues, ranking.storedValues)
 }
 
-func (ranking *bulkRanking) foldOthers(lane int32, values, baseline rounds.MetricValues) {
+func (ranking *bulkRanking) foldOthers(lane int32, values, baseline rounds.RankedValues) {
 	l := &ranking.lanes[lane]
 	if l.others == nil {
-		l.others = &[5]otherMetric{}
+		l.others = &[6]otherMetric{}
 	}
 	for index := range values {
-		if ranking.scoreShares == nil && index == rounds.MetricIndex(ranking.metric) {
+		if ranking.scoreShares == nil && index == rounds.RankedIndex(ranking.metric) {
 			continue
 		}
 		other := &l.others[index]
@@ -474,10 +479,14 @@ func (ranking *bulkRanking) tieMarginPct() float64 {
 }
 
 // The tie margin of two lanes in the ranked metric's unit: tieMarginPct of the lower mean, and whether that mean is
-// above 0, without which there is none. A Score's is the same percent of rounds.ScoreBaseline for every pair.
+// above 0, without which there is none. A Score's is the same percent of rounds.ScoreBaseline for every pair, and the
+// chance of death's in percentage points. slack widens the last two.
 func (ranking *bulkRanking) tieMargin(a, b int32) (float64, bool) {
 	if ranking.scoreShares != nil {
-		return ranking.tieMarginPct() * rounds.ScoreBaseline / 100, true
+		return ranking.tieMarginPct() * ranking.slack(a, b) * rounds.ScoreBaseline / 100, true
+	}
+	if ranking.metric == proto.PrecisionMetric_PrecisionMetricChanceOfDeath {
+		return ranking.tieMarginPct() * ranking.slack(a, b), true
 	}
 	lower := min(ranking.mean(a), ranking.mean(b))
 	if lower > 0 {

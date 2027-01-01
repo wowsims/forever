@@ -141,10 +141,10 @@ describe('SimResultSummary', () => {
 		const score = () => container.querySelector('[data-testid="reference-score"]');
 		expect(score()).toBeNull();
 
-		const scoreWeights = { dps: 1, tps: 1, dtps: 0, tmi: 0 };
-		act(() => store.setState({ bulk: { 1: { scoreWeights, singleScore: false } as never } }));
+		const mix = { scoreCustom: true, scoreWeights: { dps: 1, tps: 1, dtps: 0, tmi: 0, chanceOfDeath: 0 }, scoreSlider: null };
+		act(() => store.setState({ bulk: { 1: { ...mix, singleScore: false } as never } }));
 		expect(score()).toBeNull();
-		act(() => store.setState({ bulk: { 1: { scoreWeights, singleScore: true } as never } }));
+		act(() => store.setState({ bulk: { 1: { ...mix, singleScore: true } as never } }));
 
 		// DPS is up 10% at half the mix.
 		expect(score()!.querySelector('[data-testid="topline-result-avg"]')!.textContent).toBe('1050.00 sidebar.results.metrics.score.label');

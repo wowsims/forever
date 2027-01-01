@@ -1710,7 +1710,7 @@
 			},
 			"ranking_metric": {
 				"label": "Rank by",
-				"tooltip": "Dictates which metric the results are sorted by. (DTPS and TMI rank the lowest first)"
+				"tooltip": "What your results are sorted by. For DTPS and P(Death), lower is better."
 			},
 			"groups": {
 				"enchants": "Enchants",
@@ -1852,6 +1852,11 @@
 				"metric_margin": "95% confidence interval of the mean {{metric}}.",
 				"metric_above_target": "95% confidence interval of the mean {{metric}}. On its own it is wider than the run's target, which the Score follows.",
 				"points": "{{metric}} counts for {{share}} of the Score and moves it by {{points}} points."
+			},
+			"nobody_died": {
+				"title": "Nobody died",
+				"body": "You never die in this fight, so P(Death) can't rank these sets. Try DTPS instead.",
+				"body_score": "You never die in this fight, so Survival changes nothing. Rank by DTPS to see which set takes less damage."
 			},
 			"tied_group": "Statistically tied — the order within this group can change between runs",
 			"encounters": "Encounters",
@@ -3876,8 +3881,21 @@
 		},
 		"score_mix": {
 			"label": "Score mix",
-			"tooltip": "How much each metric counts in the Score. Your current gear scores 1,000, and a metric that changes by 1% moves the Score by 10 points times its share. More damage taken lowers it.",
-			"margin": "How far off the Score can be at 95%, at most, over both runs. The reference scores 1,000.",
+			"tooltip": {
+				"simple": "<p><b>Survival</b> looks at P(Death): how often you die.</p><p><b>Damage</b> looks at your DPS.</p>",
+				"custom": "How much each metric counts. 1 point of TMI or P(Death) is worth 1% of the others."
+			},
+			"worth": {
+				"both": "At this setting, one death less in 100 fights is worth {{dps}}% DPS.",
+				"deaths_only": "At this setting, only deaths count.",
+				"damage_only": "At this setting, only DPS counts."
+			},
+			"single_tooltip": "Your run against the reference, as one number. The reference is 1,000.",
+			"custom": "Custom",
+			"survival": "Survival",
+			"damage": "Damage",
+			"slider_label": "Survival or damage",
+			"margin": "How far off the Score can be. The reference is 1,000.",
 			"unscored": "{{metric}} averages 0 or less in the reference, so it has no percent change. Set it to 0 in the Score mix.",
 			"note": {
 				"off_target": "The target follows TPS.",
@@ -4177,7 +4195,7 @@
 					}
 				},
 				"cod": {
-					"label": "Chance of Death",
+					"label": "P(Death)",
 					"tooltip": {
 						"title": "Chance of Death",
 						"description": "The percentage of iterations in which the player died, based on incoming damage from the enemies and incoming healing (see the Incoming HPS and Healing Cadence options).",

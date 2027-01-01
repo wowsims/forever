@@ -42,7 +42,7 @@ export const BulkOtherMetrics = ({ metrics, isBase = false, noColor = false }: B
 							data-tone={tone ?? undefined}
 							data-testid="bulk-other-metric-diff"
 							{...tooltipAnchorProps(isBase ? undefined : tooltipId, formatSignificance(significance))}>
-							{!isBase && formatBulkPct(gainPct(diff, baselineAvg))}
+							{!isBase && formatBulkPct(gainPct(diff, baselineAvg, metric), metric)}
 						</span>
 					</Fragment>
 				);

@@ -7,7 +7,7 @@ const meta = {
 	title: 'Features/Results/ResultMetricList/ResultMetricList',
 	component: ResultMetricList,
 	tags: ['autodocs'],
-	args: { metrics: [], layout: 'row' },
+	args: { metrics: [], layout: 'row', showSpread: true },
 	argTypes: { metrics: { control: false }, referenceDiffs: { control: false } },
 	loaders: [loadTopline],
 	render: (args, { loaded }) => <ResultMetricList {...args} metrics={(loaded as ToplineFixture).metrics} />,

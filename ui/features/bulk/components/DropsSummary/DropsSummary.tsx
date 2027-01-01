@@ -1,3 +1,4 @@
+import type { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { Box } from '@ui-kit/Box';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
@@ -5,10 +6,11 @@ import { type ReactNode, useId } from 'react';
 
 import type { DropsSummary } from '../../model/drops/results';
 import { formatBulkDps, formatBulkPct } from '../../model/results/format';
+import { metricLabel } from '../../model/run/metric';
 import { BulkDpsCell } from '../BulkDpsCell';
 
-/** With no card to farm first, the tile shows a dash beside a best drop. `unit` labels the current gear's value. */
-export type DropsSummaryViewProps = DropsSummary & { unit: string };
+/** With no card to farm first, the tile shows a dash beside a best drop. `metric` is the one the run ranked on. */
+export type DropsSummaryViewProps = DropsSummary & { metric: PrecisionMetric; showSpread: boolean };
 
 const t = (key: string, options: { count?: number; total?: number } = {}) => i18n.t(`bulk_tab.drops.results.${key}`, options);
 
@@ -27,12 +29,12 @@ const Tile = ({ title, testId, children }: TileProps) => (
 
 const None = () => <span className="text-gray-400">{t('no_upgrade')}</span>;
 
-export const DropsSummaryView = ({ current, bestDrop, farmFirst, unit }: DropsSummaryViewProps) => {
+export const DropsSummaryView = ({ current, bestDrop, farmFirst, metric, showSpread }: DropsSummaryViewProps) => {
 	const tooltipId = useId();
 	return (
 		<div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
 			<Tile title={i18n.t('bulk_tab.results.current_gear')} testId="drops-summary-current">
-				<BulkDpsCell avg={current.avg} unit={unit} plusMinus={current.plusMinus} spread={current.spread} diff={null} />
+				<BulkDpsCell avg={current.avg} unit={metricLabel(metric)} plusMinus={current.plusMinus} spread={showSpread ? current.spread : 0} diff={null} />
 			</Tile>
 			<Tile title={t('best_drop')} testId="drops-summary-best-drop">
 				{bestDrop ? (
@@ -41,7 +43,7 @@ export const DropsSummaryView = ({ current, bestDrop, farmFirst, unit }: DropsSu
 							{bestDrop.name}
 						</span>
 						<span className="text-sm">
-							<span className="text-success">{formatBulkPct(bestDrop.pct)}</span> {formatBulkDps(bestDrop.value)}
+							<span className="text-success">{formatBulkPct(bestDrop.pct, metric)}</span> {formatBulkDps(bestDrop.value)}
 						</span>
 					</>
 				) : (

@@ -1,9 +1,9 @@
 import { PrecisionOptions } from '@features/components/PrecisionOptions';
-import { ScoreWeightsField } from '@features/components/ScoreWeightsField';
+import { ScoreMixField } from '@features/components/ScoreMixField';
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { useSimStore } from '@sim/hooks/useSimStore';
-import { setScoreWeights, setSingleScore } from '@sim/settings/bulk_settings';
+import { setSingleScore } from '@sim/settings/bulk_settings';
 import type { PrecisionSettings } from '@sim/settings/precision';
 import { Sim } from '@sim/sim';
 import { formatToCompactNumber } from '@sim/utils/format';
@@ -31,8 +31,9 @@ const SingleScoreSetting = ({ target }: { target: boolean }) => {
 		<div className="flex flex-col gap-2 border-t border-border-muted pt-2" data-testid="single-score-setting">
 			<BooleanPicker
 				id="sim-score"
+				size="xs"
 				label={resultMetricLabel('score')}
-				labelTooltip={i18n.t('sidebar.score_mix.tooltip')}
+				labelTooltip={i18n.t('sidebar.score_mix.single_tooltip')}
 				layout="inline"
 				value={!!weights}
 				onChange={on => {
@@ -40,7 +41,7 @@ const SingleScoreSetting = ({ target }: { target: boolean }) => {
 					setSingleScore(player, on);
 				}}
 			/>
-			{weights && <ScoreWeightsField idPrefix="sim-score-weight" value={weights} onChange={next => setScoreWeights(player, next)} />}
+			{weights && <ScoreMixField idPrefix="sim-score" />}
 			{note && <span className="text-xs text-gray-400">{i18n.t(`sidebar.score_mix.note.${note}`)}</span>}
 		</div>
 	);

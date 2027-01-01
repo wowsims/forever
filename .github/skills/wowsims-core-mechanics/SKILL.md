@@ -326,8 +326,9 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A tank's run follows its Score while the box in the precision cog is ticked (`singleScoreWeights`), with power tools
       on. `SimPrecision` then carries `PrecisionMetricScore` and the weights. What a Score is stands in
       `wowsims-bulk-sim` §The ranking.
-    - On a Score, the rule's ± is each weighted metric's own in percent times its share, summed. That is the widest it can
-      be, as the blocks carry no values to tell how the metrics move together.
+    - On a Score, the rule's ± is each weighted metric's own in percent times its share, summed, with TMI's and the chance
+      of death's in percentage points. That is the widest it can be, as the blocks carry no values to tell how the metrics
+      move together. The chance of death's counts as a tenth of itself (`rounds.DeathTargetPoints`).
     - The browser decides with the same rule through `core.RoundDecide`. It rebuilds the rule from the request and loads
       the state the last decision returned, so the call holds nothing between rounds.
 - **A block's panic reaches the caller.** `rounds.Run` recovers a panic on a block's goroutine. It panics with it, the

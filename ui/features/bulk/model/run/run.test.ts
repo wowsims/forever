@@ -9,6 +9,7 @@ import {
 	PrecisionMetric,
 	ProgressMetrics,
 	RaidSimRequest,
+	ScoreWeights,
 } from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import {
@@ -57,10 +58,10 @@ import {
 	loadStoredBulkDropsSettings,
 	loadStoredBulkRankingMetrics,
 	patchBulkState,
-	setScoreWeights,
+	setScoreMix,
 	storeBulkRankingMetrics,
 } from '@sim/settings/bulk_settings';
-import { DEFAULT_SCORE_WEIGHTS } from '@sim/settings/score_weights';
+import { scoreSliderWeights } from '@sim/settings/score_weights';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { type BulkMode, patchKeyed, patchSlice, PLAYER_FIELDS, seedKeyed, type SimStore, zeroVersions } from '@sim/state/sim_store';
 import { ROUND_DEFAULT_TARGET_ERROR_PCT, ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
@@ -1200,8 +1201,8 @@ describe('runBulkBatch', () => {
 			patchSlice(host.player.sim.store, 'ui', { showThreatMetrics: true });
 			setDropsSources(host.player, [DRAKKISATH]);
 			setRankingMetric(host.player, mode, PrecisionMetric.PrecisionMetricScore);
-			const weights = { dps: 0, tps: 3, dtps: 0, tmi: 1 };
-			setScoreWeights(host.player, weights);
+			const weights = { dps: 0, tps: 3, dtps: 0, tmi: 1, chanceOfDeath: 0 };
+			setScoreMix(host.player, { scoreWeights: weights, scoreCustom: true });
 			vi.mocked(runCoreBulkSim).mockResolvedValue(result as never);
 
 			await runBulkBatch(host);
@@ -1214,16 +1215,20 @@ describe('runBulkBatch', () => {
 		},
 	);
 
-	it('stores the default weights on the first pick of the Score, and keeps the player’s own on a later one', () => {
-		const host = batchHost({ mode: 'gear' });
-		setRankingMetric(host.player, 'gear', PrecisionMetric.PrecisionMetricTps);
-		expect(bulkState(host.player).scoreWeights).toBeNull();
+	it('asks for the slider’s Score without power tools, whatever custom mix is stored', async () => {
+		const host = batchHost({ mode: 'gear', powerTools: false });
+		vi.spyOn(host.player, 'getPlayerSpec').mockReturnValue(PlayerSpecs.ProtectionWarrior);
+		Object.assign(host.sim, { getRunPrecision: () => ({ precisionMode: 'target', target: 0.1 }) });
+		patchSlice(host.player.sim.store, 'ui', { showThreatMetrics: true });
 		setRankingMetric(host.player, 'gear', PrecisionMetric.PrecisionMetricScore);
-		expect(loadStoredBulkRankingMetrics(host.player)!.scoreWeights).toEqual(DEFAULT_SCORE_WEIGHTS);
+		setScoreMix(host.player, { scoreCustom: true, scoreSlider: scoreSliderWeights(40) });
+		vi.mocked(runCoreBulkSim).mockResolvedValue(CORE_RESULT as never);
 
-		setScoreWeights(host.player, { dps: 0, tps: 1, dtps: 1, tmi: 0 });
-		setRankingMetric(host.player, 'drops', PrecisionMetric.PrecisionMetricScore);
-		expect(bulkState(host.player).scoreWeights).toEqual({ dps: 0, tps: 1, dtps: 1, tmi: 0 });
+		await runBulkBatch(host);
+
+		const weights = ScoreWeights.create({ dps: 60, chanceOfDeath: 40 });
+		expect(calls()[0][3]).toMatchObject({ scoreWeights: weights });
+		expect(bulkState(host.player).gearResults![0].results.score).toEqual({ weights, targetErrorPct: 0.1 });
 	});
 
 	it('stores the Gear and the Builds metric apart, and loads both back on the next page load', () => {

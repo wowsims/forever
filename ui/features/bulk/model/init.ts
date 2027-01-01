@@ -79,6 +79,8 @@ export const initBulk = (host: IndividualSimHost<any>) => {
 			gearMetric: metrics.gear,
 			buildsMetric: metrics.builds,
 			scoreWeights: metrics.scoreWeights ?? null,
+			scoreSlider: metrics.scoreSlider ?? null,
+			scoreCustom: metrics.scoreCustom,
 			singleScore: metrics.singleScore,
 		});
 	seedBulkPickerGroups(player);

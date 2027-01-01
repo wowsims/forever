@@ -123,7 +123,7 @@ describe('the runs', () => {
 
 	it('follows the Score while it is on, for a tank with threat metrics and power tools shown alone', async () => {
 		const runSim = vi.fn((_options: object) => Promise.resolve(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeError })));
-		const scoreWeights = { dps: 0, tps: 1, dtps: 1, tmi: 0 };
+		const scoreWeights = { dps: 0, tps: 1, dtps: 1, tmi: 0, chanceOfDeath: 0 };
 		const on = { singleScore: true, isTankSpec: true, threat: true, powerTools: true };
 		const state = { ...on };
 		const host = Object.assign(Object.create(SimHostObject.prototype), {
@@ -136,7 +136,7 @@ describe('the runs', () => {
 			player: {
 				storeKey: 1,
 				getPlayerSpec: () => ({ isTankSpec: state.isTankSpec }),
-				sim: { store: { getState: () => ({ bulk: { 1: { scoreWeights, singleScore: state.singleScore } } }) } },
+				sim: { store: { getState: () => ({ bulk: { 1: { scoreWeights, scoreCustom: true, singleScore: state.singleScore } } }) } },
 			},
 			resultsPanel: { setPending: () => {}, hideAll: () => {} },
 		}) as SimHostObject<any>;

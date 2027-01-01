@@ -263,8 +263,8 @@ export interface DropsCombinedView {
 
 const dropsCombinedView = (set: BulkDropsCombined, currentAvg: number, nameOf: (id: number) => string, metric: PrecisionMetric): DropsCombinedView => ({
 	value: currentAvg + set.gain,
-	pct: gainPct(set.gain, set.baselineAvg),
-	marginPct: gainPct(set.margin, set.baselineAvg),
+	pct: gainPct(set.gain, set.baselineAvg, metric),
+	marginPct: gainPct(set.margin, set.baselineAvg, metric),
 	proven: isProvenCombined(set, metric),
 	items: set.itemIds.map(nameOf),
 	leftOut: set.leftOutIds.map(nameOf),
@@ -308,10 +308,15 @@ const dropsCardView = (
 		...group,
 		text: dropsSourceText(group.key, names),
 		strip: [
-			...group.items.map(entry => ({ ...named(entry.itemId), gainPct: gainPct(entry.diff, currentAvg), upgrade: entry.upgrade, best: entry.best })),
+			...group.items.map(entry => ({
+				...named(entry.itemId),
+				gainPct: gainPct(entry.diff, currentAvg, metric),
+				upgrade: entry.upgrade,
+				best: entry.best,
+			})),
 			...group.wornIds.map(id => ({ ...named(id), gainPct: null, upgrade: false, best: null })),
 		],
-		best: top ? { value: currentAvg + top.diff, pct: gainPct(top.diff, currentAvg) } : null,
+		best: top ? { value: currentAvg + top.diff, pct: gainPct(top.diff, currentAvg, metric) } : null,
 		combined: set ? dropsCombinedView(set, currentAvg, nameOf, metric) : null,
 	};
 };
@@ -339,7 +344,7 @@ const dropsSummaryView = (
 	const [first] = recommendedOrder(cards, iterations);
 	return {
 		current: { avg: currentAvg, plusMinus, spread },
-		bestDrop: best ? { name: nameOf(best.itemId), value: currentAvg + best.diff, pct: gainPct(best.diff, currentAvg) } : null,
+		bestDrop: best ? { name: nameOf(best.itemId), value: currentAvg + best.diff, pct: gainPct(best.diff, currentAvg, results.metric) } : null,
 		farmFirst: first?.upgrades ? { ...first.label, upgrades: first.upgrades, total: first.total } : null,
 	};
 };

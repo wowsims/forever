@@ -11,6 +11,7 @@ const meta = {
 	tags: ['autodocs'],
 	args: {
 		metrics: [],
+		showSpread: true,
 		onSetReference: fn(),
 		onSwapReference: fn(),
 		onClearReference: fn(),
@@ -44,6 +45,9 @@ export const WithReference: Story = {
 		return <SimResultSummaryView {...args} metrics={metrics} referenceDiffs={referenceDiffs} />;
 	},
 };
+
+/** Without power tools: each metric's ± alone. */
+export const WithoutSpread: Story = { args: { showSpread: false } };
 
 export const TargetRun: Story = {
 	args: { precision: i18n.t('sidebar.precision.result', { iterations: '8,400', error: '0.20' }) },

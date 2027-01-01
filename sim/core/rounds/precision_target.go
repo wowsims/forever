@@ -8,8 +8,9 @@ import (
 
 // The single sim's rule: it stops once the 95 % ± of the role metric's mean is at most the target percent, or at the
 // cap, and never before FloorIterations below the cap. On a Score its ± is the sum of the weighted metrics' own, each in
-// percent of its mean times its share of the weights. That is the widest the Score's can be, as the blocks carry no
-// values to tell how the metrics move together.
+// percent of its mean, or in percentage points (ScoreInPoints), times its share of the weights. That is the widest the
+// Score's can be, as the blocks carry no values to tell how the metrics move together. The chance of death's ± counts as
+// 1 / DeathTargetPoints of itself.
 type PrecisionTarget struct {
 	target        float64
 	metric        proto.PrecisionMetric
@@ -21,7 +22,7 @@ type PrecisionTarget struct {
 }
 
 type trackedMetric struct {
-	index int     // In Metrics.
+	index int     // In RankedMetrics.
 	share float64 // How much of the metric's ± the rule's holds.
 }
 
@@ -40,7 +41,7 @@ func NewPrecisionTarget(precision *proto.SimPrecision, maxIterations int32) *Pre
 			}
 		}
 	} else {
-		rule.tracked = []trackedMetric{{MetricIndex(rule.metric), 1}}
+		rule.tracked = []trackedMetric{{RankedIndex(rule.metric), 1}}
 	}
 	rule.sums = make([]Sums, len(rule.tracked))
 	return rule
@@ -84,7 +85,14 @@ func (s *PrecisionTarget) Decide(round int32, _ []int32, blocks []PrecisionTarge
 	s.ErrorPct = 0
 	for i, metric := range s.tracked {
 		s.sums[i] = s.sums[i].merge(block.Sums[i])
-		s.ErrorPct += float64(metric.share * ErrorPct(s.sums[i]))
+		errorPct := ErrorPct(s.sums[i])
+		if s.metric == proto.PrecisionMetric_PrecisionMetricScore && ScoreInPoints(metric.index) && s.sums[i].N > 0 {
+			errorPct = s.sums[i].HalfWidth(Z95)
+			if metric.index == DeathIndex {
+				errorPct /= DeathTargetPoints
+			}
+		}
+		s.ErrorPct += float64(metric.share * errorPct)
 	}
 
 	done := int64(round+1) * BlockIterations
@@ -141,7 +149,7 @@ func IterationsToTarget(n int32, errorPct, target float64, maxIterations int32) 
 func (s *PrecisionTarget) MetricsOf(player *proto.UnitMetrics) []*proto.DistributionMetrics {
 	metrics := make([]*proto.DistributionMetrics, len(s.tracked))
 	for i, metric := range s.tracked {
-		metrics[i] = Metrics(player)[metric.index]
+		metrics[i] = RankedMetrics(player)[metric.index]
 	}
 	return metrics
 }

@@ -227,23 +227,23 @@ func TestPrecisionTargetOnAScoreSumsTheWeightedErrors(t *testing.T) {
 		return &proto.DistributionMetrics{Avg: avg, AggregatorData: &proto.AggregatorData{N: 100, SumSq: 100 * (sd*sd + avg*avg)}}
 	}
 	result := &proto.RaidSimResult{RaidMetrics: &proto.RaidMetrics{Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{{
-		Dps: block(500, 500), Hps: block(10, 90), Threat: block(1700, 68), Dtps: block(540, 54), Tmi: block(22, 6.6),
+		Dps: block(500, 500), Hps: block(10, 90), Threat: block(1700, 68), Dtps: block(540, 54), Tmi: block(-2, 9), ChanceOfDeath: 0.1,
 	}}}}}}
-	// Spreads of 4%, 10% and 30% at shares of 80%, 15% and 5% add up to 6.2%. That is within 0.5% before the floor of
-	// 1,000 iterations, and within 0.2% at 3,692.
+	// Spreads of 4% and 10%, 9 points of TMI and a tenth of the 30 points a chance of death of 10% has, at shares of 70%,
+	// 15%, 10% and 5% add up to 5.35%. That is within 0.5% before the floor of 1,000 iterations, and within 0.2% at 2,749.
 	for _, tc := range []struct {
 		target float64
 		want   int32
-	}{{0.5, 10}, {0.2, 37}} {
+	}{{0.5, 10}, {0.2, 28}} {
 		rule := NewPrecisionTarget(&proto.SimPrecision{TargetErrorPct: tc.target, Metric: proto.PrecisionMetric_PrecisionMetricScore,
-			ScoreWeights: &proto.ScoreWeights{Tps: 80, Dtps: 15, Tmi: 5}}, 1<<30)
+			ScoreWeights: &proto.ScoreWeights{Tps: 70, Dtps: 15, Tmi: 10, ChanceOfDeath: 5}}, 1<<30)
 		round := int32(0)
 		for ; round < 100; round++ {
 			if rule.Decide(round, []int32{0}, []PrecisionTargetBlock{rule.Extract(0, result)}).End {
 				break
 			}
 		}
-		want := 1.96 * 6.2 / math.Sqrt(float64(tc.want)*100)
+		want := 1.96 * 5.35 / math.Sqrt(float64(tc.want)*100)
 		if round+1 != tc.want || math.Abs(rule.ErrorPct-want) > 1e-9 {
 			t.Errorf("target %v%%: the run ends after %d rounds at ±%v%%, want %d at ±%v%%", tc.target, round+1, rule.ErrorPct, tc.want, want)
 		}

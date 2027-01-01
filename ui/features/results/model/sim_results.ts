@@ -4,6 +4,7 @@ import type { Raid as RaidProto } from '@generated/proto/api';
 import type { Encounter as EncounterProto } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import type { SimResult } from '@sim/proto/sim_result';
+import type { ScoreMetric } from '@sim/settings/score_weights';
 
 export type RunSettings = {
 	raid: RaidProto;
@@ -30,6 +31,8 @@ export interface ResultMetrics {
 }
 
 export const resultMetricLabel = (metric: keyof ResultMetrics): string => i18n.t(`sidebar.results.metrics.${metric}.label`);
+
+export const scoreMetricLabel = (metric: ScoreMetric): string => resultMetricLabel(metric === 'chanceOfDeath' ? 'cod' : metric);
 
 export interface ResultMetricCategories {
 	damage: string;

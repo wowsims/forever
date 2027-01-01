@@ -30,8 +30,8 @@ const formatMargin = (margin: number, layout: ResultMetricLayout): string =>
 	layout === 'list' ? margin.toFixed(2) : formatToNumber(margin, { maximumFractionDigits: 2 });
 
 /** What the metric's "±margin · σ spread" shows, or undefined for a metric with no error. */
-export const metricError = (metric: ResultMetric, layout: ResultMetricLayout): { margin: string; spread?: string } | undefined =>
-	metric.margin ? { margin: formatMargin(metric.margin, layout), spread: metric.stdev ? formatStdev(metric, layout) : undefined } : undefined;
+export const metricError = (metric: ResultMetric, layout: ResultMetricLayout, showSpread: boolean): { margin: string; spread?: string } | undefined =>
+	metric.margin ? { margin: formatMargin(metric.margin, layout), spread: showSpread && metric.stdev ? formatStdev(metric, layout) : undefined } : undefined;
 
 /** TMI and CoD are the two whose one-line tooltip is the long form's title rather than a `tooltip` key of their own. */
 const hasLongFormTooltip = (metric: keyof ResultMetrics): boolean => metric === 'tmi' || metric === 'cod';

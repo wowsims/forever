@@ -156,15 +156,18 @@ enum PrecisionMetric {
 	PrecisionMetricDtps = 3;
 	PrecisionMetricTmi = 4;
 	PrecisionMetricScore = 5; // The metrics ScoreWeights names as one number.
+	PrecisionMetricChanceOfDeath = 6; // In percent.
 }
 
 // How much each metric counts in a Score, as its share of the weights' sum. A Score is 1,000 for what it is measured
-// against, and a weighted metric that changes by 1% moves it by 10 points times its share, down for a rise in DTPS or TMI.
+// against, and a weighted metric that changes by 1% moves it by 10 points times its share, down for a rise in DTPS. TMI and
+// the chance of death are in percent themselves, and one percentage point of either counts as the 1%, down for a rise.
 message ScoreWeights {
 	double dps = 1;
 	double tps = 2;
 	double dtps = 3;
 	double tmi = 4;
+	double chance_of_death = 5;
 }
 
 // A Target ± run: it runs in blocks until the metric's 95% ± is at most target_error_pct of its mean, or to its cap.
@@ -172,7 +175,7 @@ message SimPrecision {
 	double target_error_pct = 1; // In percent of the mean; a run with one of 0 or below, or one that is not a number, ends with an error.
 	PrecisionMetric metric = 2; // The single sim's stop. Batch ranks on BulkSimRequest.ranking_metric whatever it names.
 	int32 max_iteration_multiplier = 3; // Caps the run at this many thousand iterations; 0 leaves the cap to SimOptions.iterations, and that at 0 or below means no cap.
-	ScoreWeights score_weights = 4; // Read with PrecisionMetricScore alone, whose ± is each weighted metric's own in percent times its share, summed: at most this, whatever the metrics have in common.
+	ScoreWeights score_weights = 4; // Read with PrecisionMetricScore alone, whose ± is each weighted metric's own in percent times its share, summed: at most this, whatever the metrics have in common. The chance of death's counts as a tenth of itself (rounds.DeathTargetPoints).
 }
 
 message MetricSums {
@@ -228,7 +231,7 @@ message RoundState {
 	int32 death_iterations = 7; // The iterations of the rounds whose deaths count.
 	repeated StatSweepLaneState sweep_lanes = 8; // The stat sweep rule's, by lane, lane 0 first.
 	repeated StatWeightsTargetMetric dropped_metrics = 9; // The stat weights rule's targeted metrics whose reference weight could not be told from 0, in the order they left the target.
-	repeated MetricSums score_sums = 10; // The single sim's rule's on a Score, in place of metric_sums: its weighted metrics' in DPS, TPS, DTPS, TMI order.
+	repeated MetricSums score_sums = 10; // The single sim's rule's on a Score, in place of metric_sums: its weighted metrics' in DPS, TPS, DTPS, TMI, chance of death order.
 }
 
 message StatWeightsLaneState {
@@ -541,6 +544,7 @@ message UnitMetrics {
 	// Chance (0-1) representing probability of death. Used for tank sims.
 	double chance_of_death = 12;
        repeated int64 death_seeds = 2;
+	repeated bool died = 18; // Whether the unit died, by iteration. Set with SimOptions.save_all_values.
 
 	repeated ActionMetrics actions = 5;
 	repeated AuraMetrics auras = 6;
@@ -665,7 +669,8 @@ message BulkSimRequest {
 	// read then. A candidate leaves once its paired difference to the baseline is clear or measured to the tie margin,
 	// so each row ends at its own count.
 	bool rank_to_baseline = 9;
-	// The metric the candidates rank on. DPS reads the raid's, the others the first player's. DTPS and TMI rank lowest first.
+	// The metric the candidates rank on. DPS reads the raid's, the others the first player's. DTPS, TMI and the chance of
+	// death rank lowest first.
 	PrecisionMetric ranking_metric = 10;
 	ScoreWeights score_weights = 11; // Read with PrecisionMetricScore alone. The Score is against the baseline's means.
 }
@@ -1263,6 +1268,9 @@ message BulkGearResult {
 	// Every metric but the ranked one, so all five with PrecisionMetricScore, each at the ± the row's iterations give it: the
 	// run ranks and stops on the ranked one alone.
 	repeated BulkMetricResult other_metrics = 9;
+	// On a Score with a Target ±, the ± in percent of 1,000 the run asks of this row: the target, wider by the noise of its
+	// deaths (deathSlack in sim/core/bulk).
+	double score_target_error_pct = 10;
 }
 
 message BulkMetricResult {
@@ -1335,8 +1343,8 @@ message BulkRankingBlock {
 	int32 lane = 1;
 	repeated double values = 2; // The ranked metric (BulkSimRequest.ranking_metric) by iteration, DPS with PrecisionMetricScore.
 	ErrorOutcome error = 3;
-	// The other metrics by iteration, one metric after another in PrecisionMetric order, as little-endian doubles. Bytes,
-	// since the page packs four metrics so in less time than one as a repeated double.
+	// The other metrics by iteration, one metric after another in the order of rounds.RankedMetrics, as little-endian
+	// doubles. Bytes, since the page packs them all so in less time than one as a repeated double.
 	bytes other_values = 4;
 }
 message BulkRankingDecideRequest {
