@@ -192,9 +192,9 @@ is registered. Items and enchants work differently:
   row and is read into `core.Item.UnroundedDPS` as it stands. The rule for every proto field is
   `wowsims-core-mechanics` `## Protos`.
 - **An explosive with a cast costs a tank its avoidance, and one with a stun misses a raid boss.** Dodge,
-  parry and block are zero for the whole hardcast (`HardcastAvoidanceAura`). A bomb or grenade with a stun misses a
-  level 63 target in full, damage included (`missesImmune` in `sim/core/spell_result.go`). Dynamite and sapper charges
-  state no stun and hit it.
+  parry and block are zero for the whole hardcast (`avoidsNothing` in `sim/core/unit.go`). A bomb or grenade with a
+  stun misses a level 63 target in full, damage included (`missesImmune` in `sim/core/spell_result.go`). Dynamite and
+  sapper charges state no stun and hit it.
 
 ## Keeping this skill true
 
