@@ -714,7 +714,7 @@ func (result *SpellResult) applyEnemyAttackTableMiss(spell *Spell, attackTable *
 }
 
 func (result *SpellResult) applyEnemyAttackTableBlock(sim *Simulation, spell *Spell, attackTable *AttackTable, roll float64, chance *float64) bool {
-	if !result.Target.PseudoStats.CanBlock || result.Target.PseudoStats.Stunned {
+	if !result.Target.PseudoStats.CanBlock {
 		return false
 	}
 	// A non-physical swing is blocked only by a target that can block spells, and the block takes the
@@ -744,10 +744,6 @@ func (result *SpellResult) applyEnemyAttackTableBlock(sim *Simulation, spell *Sp
 }
 
 func (result *SpellResult) applyEnemyAttackTableDodge(spell *Spell, attackTable *AttackTable, roll float64, chance *float64) bool {
-	if result.Target.PseudoStats.Stunned {
-		return false
-	}
-
 	*chance += max(result.Target.GetTotalDodgeChanceAsDefender(spell, attackTable), 0.0)
 
 	if roll < *chance {
@@ -758,7 +754,7 @@ func (result *SpellResult) applyEnemyAttackTableDodge(spell *Spell, attackTable 
 }
 
 func (result *SpellResult) applyEnemyAttackTableParry(spell *Spell, attackTable *AttackTable, roll float64, chance *float64) bool {
-	if !result.Target.PseudoStats.CanParry || result.Target.PseudoStats.Stunned {
+	if !result.Target.PseudoStats.CanParry {
 		return false
 	}
 

@@ -391,8 +391,9 @@ func (value *APLValueSpellIsHitCapped) GetBool(_ *Simulation) bool {
 }
 
 // Whether the current target can neither dodge the spell nor, while the unit stands in front of it, parry it.
-// Only the melee table has dodge and parry, so anything else is capped, as is a spell flagged No Active
-// Defense, which the target's chances read as zero. The outcome function the spell passes is not read.
+// Only the melee table has dodge and parry, so anything else is capped. The target's chances read as zero, so
+// capped, for a spell flagged No Active Defense and for any spell while the target casts, channels or is stunned. The
+// outcome function the spell passes is not read.
 type APLValueSpellIsExpertiseCapped struct {
 	APLBoolValue
 	spellValue

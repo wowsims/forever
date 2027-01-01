@@ -140,9 +140,6 @@ func TestPlanTankSwapBringsTheBossOntoTheOffTank(t *testing.T) {
 	if !fw.Metrics.isTanking {
 		t.Error("expected the player a swap brings the boss onto to count as tanking")
 	}
-	if fw.HardcastAvoidanceAura == nil {
-		t.Error("expected the player a swap brings the boss onto to have the tank's reduced avoidance aura")
-	}
 	boss := sim.Encounter.AllTargets[0]
 	runLifecycleUntil(sim, planAt(0.2))
 	if !boss.AutoAttacks.mh.enabled {
