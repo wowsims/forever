@@ -1,10 +1,10 @@
-# EV-0358: A unit in the middle of its own cast or channel dodges, parries and blocks nothing
+# EV-0358: A casting or stunned unit dodges, parries and blocks nothing
 
-- Claim: A creature or a player in the middle of its own hardcast or channel dodges, parries and blocks no melee hit,
-  while misses and glancing blows stay, and wanding does not count as a channel
+- Claim: A creature or a player in the middle of its own hardcast or channel, and a stunned creature, dodges, parries and
+  blocks no melee hit, while misses and glancing blows stay, and wanding does not count as a channel
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zones 3000 to 3006), every fight of the reports listed under
   §Reports. Hits on creatures: 387 reports, 294 of dungeons and 93 of raids. Swings at players: 597 reports for
-  hardcasts, 285 for channels and 32 for wanding
+  hardcasts, 285 for channels and 32 for wanding. Hits on stunned creatures: 2,810 reports, too many to list
 - Game build: 1.60.1.70938 to 1.60.1.71619 by report start. The reports are other players', so the hotfix each player ran
   is not recorded
 - Date: 2026-11-14 to 2027-01-01
@@ -55,6 +55,15 @@ Each cell reads observed / expected.
   reads as whole if the creature does nothing until its stated end.
 - The last row holds channels that broke. It also holds auras such as Fixate, which carry the channel attribute while the
   creature goes on swinging.
+
+## Hits on a stunned creature
+
+Take the 4,000 event streams of §Creature swings at a player. Count a player's hits on a creature from 20 ms after the
+player's own stun lands to 20 ms before it ends. Expected is the same player's rate on the same creature outside it.
+
+|    Hits |     Dodged |   Parried |   Blocked |          Missed |
+| ------: | ---------: | --------: | --------: | --------------: |
+| 144,350 | 16 / 4,431 | 4 / 2,505 | 0 / 1,863 | 12,301 / 11,495 |
 
 ## Creature swings at a player
 

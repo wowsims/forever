@@ -880,11 +880,12 @@ func TestEnemyWeaponDamageAttackPowerShare(t *testing.T) {
 	}
 }
 
-// A unit that would otherwise avoid every melee hit avoids none in the middle of its own hardcast or channel, and avoids
-// again once that lands, runs out or is interrupted. An enemy and a player alike (EV-0358).
-func TestACastingUnitAvoidsNothing(t *testing.T) {
+// A unit that would otherwise avoid every melee hit avoids none while stunned or in the middle of its own hardcast or
+// channel, and avoids again once that is over. An enemy and a player alike (EV-0358).
+func TestACastingOrStunnedUnitAvoidsNothing(t *testing.T) {
 	for _, defenderType := range []UnitType{EnemyUnit, PlayerUnit} {
 		var strike, hardcast, channel, shoot *Spell
+		var stun *Aura
 		sim, fw := setupLifecycleSimWith(lifecycleTargets(1), nil, func(char *Character) {
 			attacker, defender := &char.Unit, &char.Env.Encounter.AllTargets[0].Unit
 			if defenderType == PlayerUnit {
@@ -897,6 +898,8 @@ func TestACastingUnitAvoidsNothing(t *testing.T) {
 				ProcMask:    ProcMaskMeleeMHSpecial,
 			})
 			shoot = fakeShoot(char, new([]time.Duration))
+			defender.StunImmune = false
+			stun = defender.RegisterStunAura("Test Stun", ActionID{SpellID: 910404}, 2*time.Second)
 			hardcast = defender.RegisterSpell(SpellConfig{
 				ActionID: ActionID{SpellID: 910401},
 				Cast:     CastConfig{DefaultCast: Cast{CastTime: 2 * time.Second}},
@@ -960,6 +963,10 @@ func TestACastingUnitAvoidsNothing(t *testing.T) {
 		check("in a channel", false)
 		runLifecycleUntil(sim, sim.CurrentTime+3*time.Second)
 		check("after the channel", true)
+		ApplyStun(sim, stun)
+		check("stunned", false)
+		runLifecycleUntil(sim, sim.CurrentTime+3*time.Second)
+		check("after the stun", true)
 		if defenderType == PlayerUnit {
 			shoot.Cast(sim, attacker)
 			if !fw.Wand.wanding() {

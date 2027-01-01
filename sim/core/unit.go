@@ -1217,10 +1217,10 @@ func (unit *Unit) GetBlockFromRating() float64 {
 	return unit.stats[stats.BlockPercent] / 100
 }
 
-// Whether the unit dodges, parries and blocks nothing: in the middle of its own hardcast or channel, wanding aside (EV-0358).
-// A hardcast that lands or is cancelled sets Expires back below 0.
+// Whether the unit dodges, parries and blocks nothing: stunned, or in the middle of its own hardcast or channel, wanding
+// aside (EV-0358). A hardcast that lands or is cancelled sets Expires back below 0.
 func (unit *Unit) avoidsNothing() bool {
-	return unit.Hardcast.Expires > 0 || (unit.IsChanneling() && !unit.Wand.wanding())
+	return unit.PseudoStats.Stunned || unit.Hardcast.Expires > 0 || (unit.IsChanneling() && !unit.Wand.wanding())
 }
 
 func (unit *Unit) GetTotalDodgeChanceAsDefender(spell *Spell, atkTable *AttackTable) float64 {
