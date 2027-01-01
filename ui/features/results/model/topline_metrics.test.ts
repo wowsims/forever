@@ -62,8 +62,8 @@ describe('toplineResultMetrics', () => {
 		expect(keys(simResult([player({ spec: PlayerSpecs.ProtectionWarrior })]))).toEqual(['dps', 'tps', 'apm', 'dtps', 'tmi', 'cod', 'tto', 'hps']);
 	});
 
-	it('suppresses chance of death for a protection paladin', () => {
-		expect(keys(simResult([player({ spec: PlayerSpecs.ProtectionPaladin })]))).toEqual(['dps', 'tps', 'apm', 'dtps', 'tmi']);
+	it('shows a protection paladin the metrics a bear gets, chance of death among them', () => {
+		expect(keys(simResult([player({ spec: PlayerSpecs.ProtectionPaladin })]))).toEqual(['dps', 'tps', 'apm', 'dtps', 'tmi', 'cod']);
 	});
 
 	it('reads actions per minute for the filtered target', () => {

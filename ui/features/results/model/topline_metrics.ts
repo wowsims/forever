@@ -93,11 +93,8 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 
 		resultColumns.push(column('tmi', tmiMetrics.avg, { ...errorOf(tmiMetrics), unit: 'percentage' }));
 
-		// A protection paladin's chance of death is the one number the sheet suppresses.
-		if (spec !== Spec.SpecProtectionPaladin) {
-			// Its stdev is the error of the average already, so it has a margin and no spread.
-			resultColumns.push(column('cod', chanceOfDeath.avg, { margin: ROUND_Z95 * chanceOfDeath.stdev, unit: 'percentage' }));
-		}
+		// Its stdev is the error of the average already, so it has a margin and no spread.
+		resultColumns.push(column('cod', chanceOfDeath.avg, { margin: ROUND_Z95 * chanceOfDeath.stdev, unit: 'percentage' }));
 	} else {
 		if (filteredMetric) {
 			const { dps, tps } = filteredMetric;
