@@ -9,6 +9,8 @@ type BuffHooks struct {
 	ApplyBuffs func(char *Character, raid *proto.RaidBuffs, party *proto.PartyBuffs, individual *proto.IndividualBuffs)
 
 	ApplyDebuffs func(target *Unit, debuffs *proto.Debuffs, raid *proto.Raid)
+
+	ApplyInspiration func(char *Character, uptime float64)
 }
 
 var buffHooks *BuffHooks

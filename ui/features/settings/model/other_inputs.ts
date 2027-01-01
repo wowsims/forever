@@ -1,7 +1,7 @@
-import { UnitReference } from '@generated/proto/common';
+import { HealingModel, UnitReference } from '@generated/proto/common';
 import i18n from '@i18n/config';
 import { tankIndexOptions } from '@i18n/localization';
-import { Player } from '@sim/player/player';
+import { Player, TANK_BURST_WINDOW } from '@sim/player/player';
 import { emptyUnitReference } from '@sim/proto/utils';
 import type { InputConfig } from '@sim/spec_config';
 
@@ -9,7 +9,14 @@ const INPUT_DELAY_FIELDS = ['reactionTime', 'reactionTimeMax', 'channelClipDelay
 // The healing-model inputs below are enabled only while the player is one of the
 // raid's tanks, so they have to re-evaluate on a tank-assignment change as well as
 // on their own value.
-const HEALING_MODEL_FIELDS = ['healingModel', 'raid:tanks'] as const;
+const HEALING_MODEL_FIELDS = ['healingModel', 'raid:tanks', 'ui:showThreatMetrics'] as const;
+
+// A tank spec's page always shows the tank and healing model inputs. Any other page but a healing spec's shows them
+// while the Sim settings show threat and tank options.
+const showsTankInputs = (player: Player<any>) => {
+	const { isTankSpec, isHealingSpec } = player.getPlayerSpec();
+	return isTankSpec || (!isHealingSpec && player.sim.getShowThreatMetrics());
+};
 
 export const InputDelay = {
 	id: 'input-delay',
@@ -104,6 +111,13 @@ export const TankAssignment = {
 			newTanks.push(player.makeUnitReference());
 		}
 		player.getRaid()!.setTanks(newTanks);
+		// A tank spec keeps its healing model. Any other spec's model heals only while the player tanks: it fills from
+		// the boss, with a tank's burst window, when the player is assigned, and empties when the player stops tanking.
+		if (!player.getPlayerSpec().isTankSpec) {
+			const healingModel = newValue == -1 ? HealingModel.create() : player.getHealingModel();
+			if (newValue != -1) healingModel.burstWindow ||= TANK_BURST_WINDOW;
+			player.setHealingModel(healingModel);
+		}
 	},
 };
 
@@ -113,13 +127,14 @@ export const IncomingHps = {
 	label: i18n.t('settings_tab.other.incoming_hps.label'),
 	labelTooltip: i18n.t('settings_tab.other.incoming_hps.tooltip'),
 	storeField: HEALING_MODEL_FIELDS,
+	showWhen: showsTankInputs,
 	getValue: (player: Player<any>) => player.getHealingModel().hps,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
 		healingModel.hps = newValue;
 		player.setHealingModel(healingModel);
 	},
-	enableWhen: (player: Player<any>) => (player.getRaid()?.getTanks() || []).find(tank => UnitReference.equals(tank, player.makeUnitReference())) != null,
+	enableWhen: (player: Player<any>) => player.isTank(),
 };
 
 export const HealingCadence = {
@@ -129,13 +144,14 @@ export const HealingCadence = {
 	label: i18n.t('settings_tab.other.healing_cadence.label'),
 	labelTooltip: i18n.t('settings_tab.other.healing_cadence.tooltip'),
 	storeField: HEALING_MODEL_FIELDS,
+	showWhen: showsTankInputs,
 	getValue: (player: Player<any>) => player.getHealingModel().cadenceSeconds,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
 		healingModel.cadenceSeconds = newValue;
 		player.setHealingModel(healingModel);
 	},
-	enableWhen: (player: Player<any>) => (player.getRaid()?.getTanks() || []).find(tank => UnitReference.equals(tank, player.makeUnitReference())) != null,
+	enableWhen: (player: Player<any>) => player.isTank(),
 };
 
 export const HealingCadenceVariation = {
@@ -145,13 +161,14 @@ export const HealingCadenceVariation = {
 	label: i18n.t('settings_tab.other.healing_cadence_variation.label'),
 	labelTooltip: i18n.t('settings_tab.other.healing_cadence_variation.tooltip'),
 	storeField: HEALING_MODEL_FIELDS,
+	showWhen: showsTankInputs,
 	getValue: (player: Player<any>) => player.getHealingModel().cadenceVariation,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
 		healingModel.cadenceVariation = newValue;
 		player.setHealingModel(healingModel);
 	},
-	enableWhen: (player: Player<any>) => (player.getRaid()?.getTanks() || []).find(tank => UnitReference.equals(tank, player.makeUnitReference())) != null,
+	enableWhen: (player: Player<any>) => player.isTank(),
 };
 
 export const AbsorbFrac = {
@@ -160,7 +177,8 @@ export const AbsorbFrac = {
 	float: true,
 	label: i18n.t('settings_tab.other.absorb_frac.label'),
 	labelTooltip: i18n.t('settings_tab.other.absorb_frac.tooltip'),
-	storeField: 'healingModel' as const,
+	storeField: ['healingModel', 'ui:showThreatMetrics'] as const,
+	showWhen: showsTankInputs,
 	getValue: (player: Player<any>) => player.getHealingModel().absorbFrac * 100,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
@@ -176,13 +194,14 @@ export const BurstWindow = {
 	label: i18n.t('settings_tab.other.burst_window.label'),
 	labelTooltip: i18n.t('settings_tab.other.burst_window.tooltip'),
 	storeField: HEALING_MODEL_FIELDS,
+	showWhen: showsTankInputs,
 	getValue: (player: Player<any>) => player.getHealingModel().burstWindow,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
 		healingModel.burstWindow = newValue;
 		player.setHealingModel(healingModel);
 	},
-	enableWhen: (player: Player<any>) => (player.getRaid()?.getTanks() || []).find(tank => UnitReference.equals(tank, player.makeUnitReference())) != null,
+	enableWhen: (player: Player<any>) => player.isTank(),
 };
 
 export const InspirationUptime = {
@@ -192,13 +211,14 @@ export const InspirationUptime = {
 	label: i18n.t('settings_tab.other.inspiration_uptime.label'),
 	labelTooltip: i18n.t('settings_tab.other.inspiration_uptime.tooltip'),
 	storeField: HEALING_MODEL_FIELDS,
+	showWhen: showsTankInputs,
 	getValue: (player: Player<any>) => player.getHealingModel().inspirationUptime * 100,
 	setValue: (player: Player<any>, newValue: number) => {
 		const healingModel = player.getHealingModel();
 		healingModel.inspirationUptime = newValue / 100;
 		player.setHealingModel(healingModel);
 	},
-	enableWhen: (player: Player<any>) => (player.getRaid()?.getTanks() || []).find(tank => UnitReference.equals(tank, player.makeUnitReference())) != null,
+	enableWhen: (player: Player<any>) => player.isTank(),
 };
 
 export const HpPercentForDefensives = {
@@ -207,7 +227,8 @@ export const HpPercentForDefensives = {
 	float: true,
 	label: i18n.t('settings_tab.other.hp_percent_for_defensives.label'),
 	labelTooltip: i18n.t('settings_tab.other.hp_percent_for_defensives.tooltip'),
-	storeField: 'rotation' as const,
+	storeField: ['rotation', 'ui:showThreatMetrics'] as const,
+	showWhen: showsTankInputs,
 	getValue: (player: Player<any>) => player.getSimpleCooldowns().hpPercentForDefensives * 100,
 	setValue: (player: Player<any>, newValue: number) => {
 		const cooldowns = player.getSimpleCooldowns();
@@ -223,8 +244,8 @@ export const RetributionAuraSpellPower = {
 	type: 'number' as const,
 	label: i18n.t('settings_tab.other.retribution_aura_spell_power.label'),
 	labelTooltip: i18n.t('settings_tab.other.retribution_aura_spell_power.tooltip'),
-	storeField: 'raid:partyBuffs' as const,
-	showWhen: (player: Player<any>) => player.getPlayerSpec().isTankSpec && !!player.getParty()?.getBuffs().retributionAura,
+	storeField: ['raid:partyBuffs', 'ui:showThreatMetrics'] as const,
+	showWhen: (player: Player<any>) => showsTankInputs(player) && !!player.getParty()?.getBuffs().retributionAura,
 	getValue: (player: Player<any>) => player.getParty()!.getBuffs().retributionAuraSpellPower,
 	setValue: (player: Player<any>, newValue: number) => {
 		const party = player.getParty()!;
@@ -241,8 +262,8 @@ export const ThornsSpellPower = {
 	type: 'number' as const,
 	label: i18n.t('settings_tab.other.thorns_spell_power.label'),
 	labelTooltip: i18n.t('settings_tab.other.thorns_spell_power.tooltip'),
-	storeField: 'buffs' as const,
-	showWhen: (player: Player<any>) => player.getPlayerSpec().isTankSpec && player.getBuffs().thorns,
+	storeField: ['buffs', 'ui:showThreatMetrics'] as const,
+	showWhen: (player: Player<any>) => showsTankInputs(player) && player.getBuffs().thorns,
 	getValue: (player: Player<any>) => player.getBuffs().thornsSpellPower,
 	setValue: (player: Player<any>, newValue: number) => {
 		const buffs = player.getBuffs();
@@ -254,8 +275,12 @@ export const ThornsSpellPower = {
 /** A tank's healing model, and the health it uses defensives at. */
 export const TankHealingInputs = [InspirationUptime, IncomingHps, HealingCadence, HealingCadenceVariation, AbsorbFrac, BurstWindow, HpPercentForDefensives];
 
-/** The inputs that say what the fight does to a tank, which show with the encounter. */
-const ENCOUNTER_INPUTS: ReadonlySet<unknown> = new Set([TankAssignment, ...TankHealingInputs]);
+/**
+ * The inputs that say what the fight does to a tank, which show with the encounter. applyDefaultConfigOptions adds the
+ * ones a page does not list, after its own, to every page but a healing spec's.
+ */
+export const TANK_INPUTS = [TankAssignment, ...TankHealingInputs];
+const ENCOUNTER_INPUTS: ReadonlySet<unknown> = new Set(TANK_INPUTS);
 
 type Input = InputConfig<Player<any>>;
 

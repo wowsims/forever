@@ -18,13 +18,12 @@ func inspirationAura(unit *core.Unit, points int32) *core.Aura {
 
 	armorDep := unit.NewDynamicMultiplyStat(stats.Armor, multiplier)
 
-	return unit.GetOrRegisterAura(spelldata.AuraConfig(inspirationBuff)).AttachStatDependency(armorDep)
+	// A label of its own, so a priest's Inspiration talent, whose proc aura takes the spell's name, keeps its own aura.
+	return unit.GetOrRegisterAura(spelldata.AuraConfig(inspirationBuff, spelldata.Label("Healing Model Inspiration"))).AttachStatDependency(armorDep)
 }
 
-func ApplyInspiration(character *core.Character, uptime float64) {
-	if uptime <= 0 {
-		return
-	}
+// Inspiration from a healing model, at the uptime it states, on whoever the model heals.
+func applyInspiration(character *core.Character, uptime float64) {
 	uptime = min(1, uptime)
 
 	aura := inspirationAura(&character.Unit, inspirationTalent.Len())

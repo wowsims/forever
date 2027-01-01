@@ -12,8 +12,9 @@ import (
 
 func init() {
 	core.RegisterBuffHooks(core.BuffHooks{
-		ApplyBuffs:   applyGeneratedBuffs,
-		ApplyDebuffs: applyDebuffs,
+		ApplyBuffs:       applyGeneratedBuffs,
+		ApplyDebuffs:     applyDebuffs,
+		ApplyInspiration: applyInspiration,
 	})
 }
 
