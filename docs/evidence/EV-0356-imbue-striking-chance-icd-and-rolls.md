@@ -19,27 +19,28 @@ a spell".
 ## Method
 
 - Take the reports with Arcane Missile 1308937 in their ability list, and ask each for that spell's damage events.
-- In dungeons keep the mages with 20 or more of them in a report. In raids keep two sets: the mages with 25 or more in
-  the reports of the last two days with at most 4 mages, and the 45 newest in each raid zone with 60 to 250.
+- In dungeons keep the mages with 20 or more of them in a report.
+- In raids keep two sets of mages. The first has 25 or more in the last two days' reports with at most 4 mages. The
+  second is the 45 newest in each raid zone with 60 to 250.
 - Fetch each mage's damage, misses and casts with `includeResources`. A cast then carries the mage's place and facing,
   and a hit the enemy's place. The facing runs clockwise, so the angle on the map is its negative.
 - Two members can log one raid, so keep a mage's fight once. Drop a fight that overlaps a kept fight of the same mage in
   another report.
-- The logs do not show whether the staff carries the imbue. So count a roll only if the mage's missile lands in the 10
-  minutes before it and again 10 s to 10 minutes after it.
+- The logs do not show whether the staff carries the imbue. So count a roll only between two landings of the mage's
+  missile. One lands in the 10 minutes before it, the other 10 s to 10 minutes after it.
 - The proc logs no cast, only its missile landing. Count a roll only 5.05 s or more after the last missile landed. Give
   it a missile that lands in the 1.7 s after it.
 - Group the rolls less than 1.7 s apart into a burst of at most 2.5 s. Leave out a burst that holds a roll of Arcane
   Missiles, Blizzard, Counterspell or Polymorph.
 - Fit one chance a roll to the bursts. A burst of n rolls procs with a chance of 1 - (1 - p)^n. The intervals are 95%
   likelihood intervals, and the Wilson 95% where the table says so.
-- The channel's enemy is the one the mage's last logged Arcane Missiles missile was cast at or landed on, in the same
-  fight.
-- It is alive if the mage hits it again 2 s or more after the burst.
-- It is in front of the mage if the facing of the mage's nearest cast, up to 1.5 s away, is under 90 degrees off it.
-  Take its place from the mage's nearest hit on it, up to 4 s away.
+- The channel's enemy is the target of the mage's last logged Arcane Missiles missile in the same fight. It is alive if
+  the mage hits it again 2 s or more after the burst.
+- Take the mage's facing from the nearest cast, up to 1.5 s away, and the enemy's place from the mage's nearest hit on
+  it, up to 4 s away. Leave the missile itself out of those hits. The enemy is in front if it is under 90 degrees off the
+  facing.
 
-As a check, give every roll in the same fights a made-up proc at 20% with the ICD and the rule. The count then reads
+As a check, give every roll in these fights a made-up proc at 20%. Apply the ICD and the rule. The count then reads
 20.1% [19.6, 20.6] in raids and 19.3% [18.3, 20.3] in dungeons.
 
 ## Where the missile flies
@@ -47,13 +48,21 @@ As a check, give every roll in the same fights a made-up proc at 20% with the IC
 Of 40,779 missiles, 38,227 (93.7%) land on the enemy of the last logged channel. Another 2,323 (5.7%) land on the enemy
 of a channel whose first missile logs only after the proc, since a channel's start logs nothing.
 
+The other 229 (0.6%):
+
+- 39 were in flight when a new channel began.
+- 28 land on another copy of the same creature.
+- 14 land on the enemy of an earlier channel in the fight.
+- 148 land on an enemy of no logged channel. A channel stopped before its first missile logs nothing, so it would read
+  this way.
+
 | Enemies hit                                          |  Procs / rolls | Chance a roll      |
 | ---------------------------------------------------- | -------------: | ------------------ |
 | The channel's enemy alone, in front                  | 3,602 / 20,644 | 18.8% [18.3, 19.4] |
 | The channel's enemy and others, it in front          |    660 / 6,510 | 18.2% [16.9, 19.6] |
 | Others only, the channel's enemy in front            |    196 / 1,329 | 17.4% [15.3, 19.7] |
 | Others, the channel's enemy behind                   |        6 / 959 | 0.6% [0.3, 1.2]    |
-| Others only, the channel's enemy not hit again       |   239 / 72,955 | 0.3% [0.3, 0.3]    |
+| Others only, the channel's enemy not hit again       |   239 / 72,955 | 0.3% [0.3, 0.4]    |
 | Any, no Arcane Missiles channel yet in the fight     |    20 / 20,666 | 0.1% [0.1, 0.1]    |
 | Any, the channel's enemy alive, its place not logged |    292 / 3,714 | 8.8% [7.9, 9.8]    |
 
@@ -61,15 +70,17 @@ of a channel whose first missile logs only after the proc, since a channel's sta
 | --------------------------------------------------------------- | ------------: | ------------------ |
 | Under 45 degrees                                                |   778 / 7,073 | 18.5% [17.3, 19.7] |
 | 45 to 90 degrees                                                |      78 / 766 | 14.6% [11.7, 17.8] |
-| 90 to 135 degrees                                               |       4 / 561 | 0.7% [0.3, 1.6]    |
+| 90 to 135 degrees                                               |       4 / 561 | 0.7% [0.2, 1.6]    |
 | 135 to 180 degrees                                              |       2 / 398 | 0.5% [0.1, 1.5]    |
 
-- Fights with no Arcane Missiles: 966 such fights, with procs in the mage's fights before and after them, hold 34,996
-  hits that can roll and 16 procs.
+- Fights with no Arcane Missiles: 966 fights hold 34,996 hits that can roll and 16 procs. The mage has procs in fights
+  before and after each.
+- Left out of the table: bursts that hit the channel's enemy, which the mage does not hit again. They read 436 / 3,904
+  alone and 160 / 2,111 with others. An enemy that dies before the missile lands logs no proc.
 - The channel's enemy alone, behind the mage: 9 of 74 rolls proc. A mage has to face the enemy of a single-target cast,
   so these are readings taken while the mage turned.
-- Distance, with the channel's enemy hit and in front: 19.6% under 10 yd, 19.0% from 10, 18.7% from 20, 17.5% from 30
-  and 17.4% from 40. So the missile's range of 30 yd does not stop it.
+- Distance, with the channel's enemy hit and in front: 19.6% under 10 yd, 19.0% from 10 and 18.7% from 20. It is 17.5%
+  from 30 and 17.4% from 40. So the missile's range of 30 yd does not stop it.
 - Cause: not known. In the game files only the class flags link the missile to Arcane Missiles.
 
 ## What rolls
@@ -101,7 +112,7 @@ Each row has the channel's enemy alive and in front. A burst holds one kind of s
 
 These events are alone, with nothing else that can roll in the 1.7 s either side. The intervals are Wilson 95%. A
 Blizzard cast takes a missile that lands in the 2.6 s after it. The start of a channel takes one that lands within
-0.15 s of when its own is due, one missile interval before the first missile lands.
+0.15 s of when its own is due. That is one missile interval before the first missile lands.
 
 | Event                                         |       Procs | Rate               |
 | --------------------------------------------- | ----------: | ------------------ |
@@ -120,6 +131,8 @@ Blizzard cast takes a missile that lands in the 2.6 s after it. The start of a c
 
 - The stated 20%: the count reads 18.7% where the check of the method reads 19.3% to 20.1%. A staff without the imbue
   between two procs would lower the count. So would a missile lost in flight, which logs nothing.
+- Arcane Missiles: the start and each landed missile roll. With no roll in the 4.5 s before them, 36 of 45 Missile
+  Barrage channels in raids proc, 80.0% [66.2, 89.1]. One roll each at 20% gives 72.0%, and the start alone gives 20%.
 - Area spells: each enemy hit rolls. One roll for each enemy gives the same chance as a spell on one enemy.
 - Blizzard: the cast rolls and the pulses do not. Its 38.8% is over one roll's 20%. The logs do not show how many
   enemies the cast rolls on.
@@ -144,6 +157,8 @@ without the imbue is not left out here.
 ## Damage
 
 - Of 40,779 missiles 1,250 miss (3.1%), and 16.8% of the landed ones crit.
+- The crits take the same crit damage bonus as Arcane Missiles. In the 290 logs with enough of both, the median crit is
+  1.95 times a hit, against 1.98 for Arcane Missiles.
 
 ## Builds
 
@@ -151,15 +166,15 @@ The reports of builds 71427 and 71542 were not counted.
 
 | Build | Reports | Channel's enemy in front           | No channel yet, or its enemy not hit again |
 | ----- | ------: | ---------------------------------- | ------------------------------------------ |
-| 70862 |       3 | 5 / 39, 20.0% [7.4, 40.6]          | 0 / 316, 0.1% [0.1, 0.7]                   |
-| 70888 |       1 | 2 / 10, 24.5% [4.5, 60.0]          | 1 / 28, 3.6% [0.3, 14.7]                   |
-| 70938 |      79 | 131 / 757, 20.0% [17.1, 23.2]      | 32 / 10,097, 0.3% [0.3, 0.4]               |
-| 70959 |      57 | 151 / 862, 20.4% [17.6, 23.4]      | 15 / 7,838, 0.2% [0.2, 0.3]                |
-| 71037 |      86 | 215 / 1,349, 19.2% [16.9, 21.5]    | 32 / 12,771, 0.3% [0.2, 0.3]               |
+| 70862 |       3 | 5 / 39, 20.0% [7.4, 40.6]          | 0 / 316, 0.0% [0.0, 0.6]                   |
+| 70888 |       1 | 2 / 10, 24.5% [4.5, 60.0]          | 1 / 28, 3.6% [0.2, 14.7]                   |
+| 70938 |      79 | 131 / 757, 20.0% [17.1, 23.2]      | 32 / 10,097, 0.3% [0.2, 0.4]               |
+| 70959 |      57 | 151 / 862, 20.4% [17.6, 23.4]      | 15 / 7,838, 0.2% [0.1, 0.3]                |
+| 71037 |      86 | 215 / 1,349, 19.2% [16.9, 21.5]    | 32 / 12,771, 0.2% [0.2, 0.3]               |
 | 71091 |      13 | 18 / 125, 16.8% [10.5, 24.7]       | 10 / 1,690, 0.6% [0.3, 1.0]                |
-| 71139 |     146 | 280 / 1,666, 18.9% [17.0, 20.9]    | 44 / 22,368, 0.2% [0.2, 0.2]               |
+| 71139 |     146 | 280 / 1,666, 18.9% [17.0, 20.9]    | 44 / 22,368, 0.2% [0.1, 0.3]               |
 | 71309 |      51 | 128 / 790, 18.3% [15.6, 21.3]      | 19 / 6,968, 0.3% [0.2, 0.4]                |
-| 71346 |      12 | 25 / 171, 16.1% [10.9, 22.4]       | 6 / 1,677, 0.4% [0.2, 0.7]                 |
+| 71346 |      12 | 25 / 171, 16.1% [10.9, 22.4]       | 6 / 1,677, 0.4% [0.1, 0.7]                 |
 | 71619 |     146 | 3,503 / 22,714, 18.6% [18.1, 19.1] | 100 / 29,868, 0.3% [0.3, 0.4]              |
 
 ## Examples

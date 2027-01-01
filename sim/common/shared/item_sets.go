@@ -198,7 +198,7 @@ func aimAtChannelEnemy(character *core.Character, trigger *core.ProcTrigger, mis
 	}))
 	// The ICD runs by now. A condition on the trigger would keep a proc with no enemy from starting it (EV-0356).
 	trigger.Handler = func(sim *core.Simulation, _ *core.Spell, _ *core.SpellResult) {
-		if enemy != nil && enemy.IsEnabled() {
+		if enemy != nil {
 			missile.Cast(sim, enemy)
 		}
 	}

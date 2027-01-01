@@ -559,6 +559,11 @@ func TestStrikingFliesAtTheLastChannelsEnemy(t *testing.T) {
 	stepPast(t, sim, sim.CurrentTime+icd)
 	sim.Encounter.AllTargets[1].Enable(sim)
 	hit("once another enemy took its place", 0, 0)
+	channelArcaneMissiles(sim, mage, struck)
+	sim.Cleanup()
+	sim.Reset()
+	onStruck, onOther = strikingCasts(t, mage, struck), strikingCasts(t, mage, other)
+	hit("before any channel of the next iteration", 0, 0)
 }
 
 // A spell comes from no weapon hand, so its hits roll while the imbued weapon is worn and stop once the
