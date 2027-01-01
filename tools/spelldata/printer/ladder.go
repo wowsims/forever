@@ -1,12 +1,12 @@
 package printer
 
 import (
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
 	"path/filepath"
-	"sort"
 	"sync"
 
 	"github.com/wowsims/forever/sim/core/spelldata"
@@ -76,44 +76,74 @@ func scanLadders() {
 		return
 	}
 
-	files, err := filepath.Glob(filepath.Join(root, "sim", "*", "spell_data_auto_gen.go"))
-	if err != nil {
-		return
-	}
-	sort.Strings(files)
-
-	for _, path := range files {
-		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
-		if err != nil {
-			continue
-		}
-		collectLadders(file)
-	}
-}
-
-func collectLadders(file *ast.File) {
-	pkg := file.Name.Name
-
-	ast.Inspect(file, func(node ast.Node) bool {
-		kv, ok := node.(*ast.KeyValueExpr)
-		if !ok {
-			return true
-		}
-		field, ok := kv.Key.(*ast.Ident)
-		if !ok {
-			return true
-		}
-		family := newLadderFamily(pkg, field.Name, kv.Value)
-		if family == nil {
-			return true
-		}
+	families, _ := readLadders(root)
+	for _, family := range families {
 		familyIndex[family.key()] = family
 		familyFields[family.field] = true
 		for id, call := range family.refs() {
-			ladderIndex[id] = append(ladderIndex[id], ladderRef{pkg: pkg, field: field.Name, call: call})
+			ladderIndex[id] = append(ladderIndex[id], ladderRef{pkg: family.pkg, field: family.field, call: call})
 		}
-		return true
-	})
+	}
+}
+
+func RankedSpellIDs(root string) (map[string][]int32, error) {
+	families, err := readLadders(root)
+	if err != nil {
+		return nil, err
+	}
+	ranks := make(map[string][]int32)
+	for _, family := range families {
+		if family.talent {
+			continue
+		}
+		key := family.key()
+		if family.err != nil {
+			return nil, fmt.Errorf("%s: %w", key, family.err)
+		}
+		if _, exists := ranks[key]; exists {
+			return nil, fmt.Errorf("duplicate spell ladder %s", key)
+		}
+		ranks[key] = family.ids
+	}
+	return ranks, nil
+}
+
+func readLadders(root string) ([]*ladderFamily, error) {
+	files, err := filepath.Glob(filepath.Join(root, "sim", "*", "spell_data_auto_gen.go"))
+	if err != nil {
+		return nil, err
+	}
+	if len(files) == 0 {
+		return nil, fmt.Errorf("no generated class spell data under %s", root)
+	}
+
+	var families []*ladderFamily
+	var errs []error
+	for _, path := range files {
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if err != nil {
+			errs = append(errs, err)
+			continue
+		}
+		for node := range ast.Preorder(file) {
+			kv, ok := node.(*ast.KeyValueExpr)
+			if !ok {
+				continue
+			}
+			field, ok := kv.Key.(*ast.Ident)
+			if !ok {
+				continue
+			}
+			if family := newLadderFamily(file.Name.Name, field.Name, kv.Value); family != nil {
+				families = append(families, family)
+			} else if call, ok := kv.Value.(*ast.CallExpr); ok {
+				if name, _ := pkgSelector(call.Fun, "spelldata"); name == "Ranked" {
+					errs = append(errs, fmt.Errorf("%s: invalid ranks for %s", path, field.Name))
+				}
+			}
+		}
+	}
+	return families, errors.Join(errs...)
 }
 
 // The family a `spelldata.Ranked(ids...)` or `spelldata.Talent(id, ranks)` states, or nil for any other
