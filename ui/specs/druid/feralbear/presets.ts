@@ -9,23 +9,22 @@ import { onyxiaPresetEncounter } from '@sim/raid/onyxia';
 import { umbrinothPresetEncounter } from '@sim/raid/umbrinoth';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
-import { HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
-import { BearEp } from './ep';
-import RoleGearSet from './gear_sets/bear.gear.siml';
-import HybridGearSet from './gear_sets/hybrid.gear.siml';
+import { DefensiveEp, OffensiveEp } from './ep';
+import PreRaidGearSet from './gear_sets/bear.gear.siml';
+import Phase1GearSet from './gear_sets/phase_1.gear.siml';
+
 export const ROTATION_ADAPTIVE = PresetUtils.makePresetAPLRotation('Adaptive Bear', AdaptiveApl);
 
-export const BearTalents = PresetUtils.makePresetTalents('Bear', '-50230332123110125511-055');
-export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', '050012-50230302123110125011-055');
+export const DefensiveTalents = PresetUtils.makePresetTalents('Defensive', '-51230302123112125511-055');
+export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', '050022-50230202123110125011-055');
 
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
 export const UmbrinothEncounter = umbrinothPresetEncounter();
 export const OnyxiaEncounter = onyxiaPresetEncounter();
 
-export const DefaultEp = BearEp;
-export const DefaultEpWeights = PresetUtils.makePresetEpWeights('Bear', DefaultEp);
-export const HybridEpWeights = PresetUtils.makePresetEpWeights('Hybrid', HybridEp);
+export const DefensiveEpWeights = PresetUtils.makePresetEpWeights('Defensive', DefensiveEp);
+export const OffensiveEpWeights = PresetUtils.makePresetEpWeights('Offensive', OffensiveEp);
 
 // Another raid member's bleed keeps Rend and Tear up.
 export const DefaultOptions = DruidOptions.create({
@@ -62,10 +61,8 @@ export const OtherDefaults: Partial<SimUIOtherDefaults> = {
 	healingModel: RAID_TARGET_HEALING_MODEL,
 };
 
-export const BearGear = PresetUtils.makePresetGear('Bear', RoleGearSet);
-export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
-	tooltip: 'Shared Hybrid gear for this role, with Unyielding Maul with Weapon Recovery and Idol of Brutality equipped before the pull.',
-});
+export const PreRaidGear = PresetUtils.makePresetGear('Pre-Raid', PreRaidGearSet);
+export const Phase1Gear = PresetUtils.makePresetGear('Phase 1', Phase1GearSet);
 
 export const DefaultRaidBuffs = RaidBuffs.create({
 	arcaneIntellect: true,
@@ -81,8 +78,8 @@ export const DefaultRaidBuffs = RaidBuffs.create({
 });
 
 export const DefaultBuild = PresetUtils.makePresetBuild('Umbrinoth', {
-	gear: BearGear,
-	talents: BearTalents,
+	gear: PreRaidGear,
+	talents: DefensiveTalents,
 	rotation: ROTATION_ADAPTIVE,
 	encounter: UmbrinothEncounter,
 	settings: { name: 'Umbrinoth', raidBuffs: DefaultRaidBuffs },

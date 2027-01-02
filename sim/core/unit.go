@@ -144,7 +144,7 @@ type Unit struct {
 
 	currentPowerBar PowerBarType
 	healthBar
-	healingModelPlan *HealingModelPlan
+	healingModelBudget func(from, to time.Duration) float64
 	manaBar
 	rageBar
 	energyBar
