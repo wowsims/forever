@@ -6,13 +6,12 @@ import { useUiStore } from '@sim/hooks/useUiStore';
 import { bulkState, setScoreMix } from '@sim/settings/bulk_settings';
 import { activeScoreWeights, SCORE_METRICS, scoreShares, scoreSliderWeights } from '@sim/settings/score_weights';
 import { formatToNumber, formatToPercent } from '@sim/utils/format';
-import { Button } from '@ui-kit/Button';
 import { Field } from '@ui-kit/Field';
-import { Icon } from '@ui-kit/Icon';
 import { Slider } from '@ui-kit/Slider';
 import { Switch } from '@ui-kit/Switch';
 import { NumberField } from '@ui-kit/TextField';
-import { LocaleHtml, Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
+import { LocaleHtml } from '@ui-kit/Tooltip';
+import { TooltipButton } from '@ui-kit/TooltipButton';
 import { useId } from 'react';
 import { useStore } from 'zustand';
 
@@ -98,25 +97,16 @@ const CustomWeights = ({ idPrefix, value, disabled, onChange }: Pick<ScoreMixFie
 /** The Score mix: one slider between survival and damage, or with power tools a number per metric. */
 export const ScoreMixFieldView = ({ idPrefix, value, custom, choice, disabled, onCustomChange, onChange }: ScoreMixFieldViewProps) => {
 	const labelId = useId();
-	const helpId = useId();
 	return (
 		<Field.Root role="group" labelId={labelId} aria-labelledby={labelId} testId="score-mix-field">
-			<div className="flex w-full items-center gap-2">
-				<Field.Label>{t('label')}</Field.Label>
-				{/* As the Drops cards' info mark. */}
-				<Button
-					variant="unstyled"
-					className="text-sm text-gray-400 hover:text-primary focus-visible:focus-ring"
-					aria-label={i18n.t('common.help')}
-					data-testid="score-mix-help"
-					{...tooltipAnchorProps(helpId)}>
-					<Icon name="circle-info" />
-				</Button>
+			<div className="mb-1 flex w-full items-center gap-2">
+				<Field.Label className="mb-0">{t('label')}</Field.Label>
 				{/* Above, so it covers neither the slider nor the fields. */}
-				<Tooltip
-					id={helpId}
+				<TooltipButton
+					label={i18n.t('common.help')}
 					place="top-start"
-					content={
+					testId="score-mix-help"
+					tooltip={
 						custom ? (
 							t('tooltip.custom')
 						) : (

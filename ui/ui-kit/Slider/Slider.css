@@ -21,8 +21,11 @@
 		}
 	}
 
+	/* An odd number of pixels, as the line's 1px, so its edge is sharp. */
 	.ui-slider-thumb {
-		@apply size-2 rounded-full bg-primary;
+		@apply rounded-full bg-primary;
+		width: calc(var(--spacing) * 4 + 1px);
+		height: calc(var(--spacing) * 4 + 1px);
 
 		&:has(:focus-visible) {
 			@apply focus-ring;
