@@ -760,9 +760,9 @@ describe('BulkSettings Rank by', () => {
 
 		await userEvent.click(options()[4]);
 		expect(within(field()).queryByRole('switch')).toBeNull();
-		expect(sliderText()).toBe('Survival 60%, Damage 40%');
+		expect(sliderText()).toBe('Survival 40%, Damage 60%');
 		fireEvent.keyDown(within(field()).getByRole('slider'), { key: 'ArrowLeft' });
-		expect(sliderText()).toBe('Survival 65%, Damage 35%');
+		expect(sliderText()).toBe('Survival 45%, Damage 55%');
 
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
 		await userEvent.click(within(field()).getByRole('switch', { name: 'Custom' }));
@@ -774,10 +774,31 @@ describe('BulkSettings Rank by', () => {
 		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({
 			scoreCustom: true,
 			scoreWeights: { dps: 10, tps: 70, dtps: 10, tmi: 5, cod: 30 },
-			scoreSlider: { dps: 35, cod: 65 },
+			scoreSlider: { dps: 55, cod: 45 },
 		});
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: false }));
-		expect(sliderText()).toBe('Survival 65%, Damage 35%');
+		expect(sliderText()).toBe('Survival 45%, Damage 55%');
+	});
+
+	it('moves the slider’s numbers during a drag, and changes the mix and the count once, on release', async () => {
+		const { player } = mount({ mode: 'drops', playerSpec: PlayerSpecs.ProtectionWarrior });
+		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
+		await userEvent.click(options()[4]);
+		const slider = screen.getByRole('slider');
+		const control = slider.closest('.ui-slider-control')!;
+		vi.spyOn(control, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 14));
+		const version = bulkState(player).v.settings;
+		const mix = () => bulkState(player).scoreSlider;
+
+		fireEvent.pointerDown(control, { button: 0, clientX: 60, pointerId: 1 });
+		fireEvent.pointerMove(document, { buttons: 1, clientX: 70, pointerId: 1 });
+		fireEvent.pointerMove(document, { buttons: 1, clientX: 80, pointerId: 1 });
+		expect(slider.getAttribute('aria-valuetext')).toBe('Survival 20%, Damage 80%');
+		expect([mix(), bulkState(player).v.settings]).toEqual([null, version]);
+
+		fireEvent.pointerUp(document, { clientX: 80, pointerId: 1 });
+		expect(mix()).toEqual({ dps: 80, cod: 20, tps: 0, dtps: 0, tmi: 0 });
+		expect(bulkState(player).v.settings).toBe(version + 1);
 	});
 
 	it.each([

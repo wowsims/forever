@@ -12,7 +12,7 @@ import { Switch } from '@ui-kit/Switch';
 import { NumberField } from '@ui-kit/TextField';
 import { LocaleHtml } from '@ui-kit/Tooltip';
 import { TooltipButton } from '@ui-kit/TooltipButton';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useStore } from 'zustand';
 
 export interface ScoreMixFieldViewProps {
@@ -40,9 +40,13 @@ const worthText = (weights: ScoreWeights): string => {
 	return t('worth.both', { dps: formatToNumber(survival / damage, { maximumFractionDigits: 2 }) });
 };
 
-// The slider's value is the damage share, so the thumb moves towards the side that gains.
+// The slider's value is the damage share, so the thumb moves towards the side that gains. A drag moves the thumb and its
+// numbers alone, and the mix changes on release, as Drops counts again on every change.
 const SurvivalSlider = ({ value, disabled, onChange }: Pick<ScoreMixFieldViewProps, 'value' | 'disabled' | 'onChange'>) => {
-	const survival = scoreShares(value).cod;
+	const [dragged, setDragged] = useState<number | null>(null);
+	const stored = Math.round((1 - scoreShares(value).cod) * 100);
+	const damage = dragged ?? stored;
+	const survival = 1 - damage / 100;
 	const [survivalText, damageText] = [formatShare(survival), formatShare(1 - survival)];
 	return (
 		<div className="w-full">
@@ -55,13 +59,17 @@ const SurvivalSlider = ({ value, disabled, onChange }: Pick<ScoreMixFieldViewPro
 				</span>
 			</div>
 			<Slider
-				value={Math.round((1 - survival) * 100)}
+				value={damage}
 				step={5}
 				disabled={disabled}
 				aria-label={t('slider_label')}
 				valueText={`${t('survival')} ${survivalText}, ${t('damage')} ${damageText}`}
 				testId="score-slider"
-				onChange={damage => onChange(scoreSliderWeights(100 - damage))}
+				onChange={setDragged}
+				onCommit={next => {
+					setDragged(null);
+					if (next !== stored) onChange(scoreSliderWeights(100 - next));
+				}}
 			/>
 		</div>
 	);

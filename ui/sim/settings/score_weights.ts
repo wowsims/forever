@@ -35,7 +35,7 @@ export const DEFAULT_SCORE_WEIGHTS = ScoreWeights.create({ dps: 10, tps: 70, dtp
 /** The slider's mix: `survival` percent on the chance of death and the rest on DPS. */
 export const scoreSliderWeights = (survival: number): ScoreWeights => ScoreWeights.create({ dps: 100 - survival, cod: survival });
 
-export const DEFAULT_SCORE_SLIDER = scoreSliderWeights(60);
+export const DEFAULT_SCORE_SLIDER = scoreSliderWeights(40);
 
 /** A player's Score mix: the slider's weights, the custom ones and which of them the player picked. Null weights are the defaults. */
 export type ScoreMix = Pick<BulkSlice, 'scoreCustom' | 'scoreWeights' | 'scoreSlider'>;
