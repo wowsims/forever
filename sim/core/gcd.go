@@ -46,8 +46,8 @@ func (unit *Unit) hardcastRuns(sim *Simulation) bool {
 // At the end of a hardcast that holds the rotation, the rotation due now picks its next cast before the
 // cast lands, so without its outcome, and queues it for after the cast, dropping any cast queued after
 // the hardcast earlier. The pick goes off in the rotation's pass at the cast end, a major cooldown ahead
-// of it. What the rotation would do after the pick waits for that pass, and so does a walk that comes first, with no
-// cast picked: the caster stands still until the cast has landed. An interactive sim asks for input instead.
+// of it. What the rotation would do after the pick waits for that pass. If a walk comes first, the pick queues
+// nothing and the walk starts in that pass, once the cast has landed. An interactive sim asks for input instead.
 func (unit *Unit) pickAtCastEnd(sim *Simulation) {
 	rot := unit.Rotation
 	if rot == nil || rot.inLoop || unit.rotationAction == nil || sim.Options.Interactive ||

@@ -324,16 +324,12 @@ func (action *APLActionStrictSequence) GetNextAction(sim *Simulation) *APLAction
 		return action.cooldownAheadOfStep(sim)
 	} else if nextAction.waitsForCastEnd(sim) {
 		return nil
-	} else if action.unit.Hardcast.Expires > sim.CurrentTime {
-		// A walk is ready only once the hardcast has ended.
-		return nil
-	} else if action.unit.GCD.TimeToReady(sim) <= MaxSpellQueueWindow {
-		// If the GCD is ready when the next subaction isn't, it means the sequence is bad
-		// so reset and exit the sequence.
+	} else if action.unit.Hardcast.Expires <= sim.CurrentTime && action.unit.GCD.TimeToReady(sim) <= MaxSpellQueueWindow {
+		// If the next step is not ready once the hardcast has ended and the GCD is in the queue window, exit.
 		action.relinquishControl()
 		return action.unit.Rotation.getNextAction(sim)
 	} else {
-		// Return nil to wait for the GCD to become ready.
+		// Wait for the hardcast to end or the GCD to enter the queue window.
 		return nil
 	}
 }

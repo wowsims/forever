@@ -9,7 +9,7 @@ result afterwards. The sim does the same.
 ```mermaid
 flowchart TD
     A[A hardcast that holds the rotation ends] --> B[Pick: the rotation looks before the cast lands]
-    B --> C{A cast is ready?}
+    B --> C{Is the first ready action a cast?}
     C -- yes --> D[Queue it for the cast end; the pick stops]
     C -- no --> E[Nothing queued]
     D --> F[The cast lands: hit roll, damage, procs, debuffs]
@@ -44,10 +44,17 @@ The cast-end pass asks the entries that can be a major cooldown:
 When none is ready, the queued pick goes off without a scan of the list. The pick itself never queues a major
 cooldown: every major cooldown decides at the cast end, with the outcome visible.
 
-The caster stands still until the cast has landed. If the first ready action is a Move or a Move Duration, the pick
-queues nothing. The walk starts in the cast-end pass, where a line above it can still go first. If the next step of a
-Schedule, a group reference, a Sequence or a Strict Sequence is a walk, the same holds. The walk waits for a cast the
-pick queued from a line above it, if that cast is ready at the cast end.
+The caster stands still until the cast has landed. If the first ready action is a walk, the pick queues nothing and the
+walk starts in the cast-end pass. These actions are a walk:
+
+- A Move or a Move Duration.
+- A Schedule of a walk.
+- A group reference whose first ready action is a walk.
+- A Sequence or a Strict Sequence whose next step is a walk.
+
+A line above the walk can still go first in the cast-end pass. If the pick queued a cast from a line above the walk and
+that cast is ready at the cast end, the walk waits for it. A Strict Sequence that is already running reads no other
+line, so its walk goes first.
 
 A Sequence, Strict Sequence or Strict Multidot step queued by the pick lets a major cooldown go ahead
 of it in the same way. If a Strict Sequence's next step is a ready major cooldown or a spell off the GCD,
