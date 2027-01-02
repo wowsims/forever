@@ -7,10 +7,6 @@ import (
 const FearAuraTag = "Fear"
 const StunAuraTag = "Stun"
 
-// Tag on the tank hardcast aura, which suppresses avoidance the same way a stun
-// does and so shares the Stunned flag with the stun kind.
-const ReducedAvoidanceAuraTag = "Reduced Avoidance"
-
 // The parts that differ between crowd control effects.
 // Everything else (aura skeleton, immunity handling, breaking) is shared.
 type incapacitateKind struct {
@@ -32,7 +28,7 @@ func (unit *Unit) refreshIncapacitateState() {
 	stunned := unit.HasActiveAuraWithTag(StunAuraTag)
 
 	unit.PseudoStats.Incapacitated = feared || stunned
-	unit.PseudoStats.Stunned = stunned || unit.HasActiveAuraWithTag(ReducedAvoidanceAuraTag)
+	unit.PseudoStats.Stunned = stunned
 }
 
 // Immunity is granted by arbitrary auras rather than by a shared tag, so each
@@ -64,8 +60,6 @@ func (kind *incapacitateKind) registerAura(unit *Unit, label string, actionID Ac
 			aura.Duration = time.Duration(float64(baseDuration) * kind.durationMultiplier(aura.Unit))
 			aura.Refresh(sim)
 
-			// Interrupt first: cancelling a hardcast drops the tank avoidance
-			// aura, which has to settle before the flags are recomputed.
 			aura.Unit.Interrupt(sim)
 			aura.Unit.refreshIncapacitateState()
 
