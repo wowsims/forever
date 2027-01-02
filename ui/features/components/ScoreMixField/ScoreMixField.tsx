@@ -60,7 +60,6 @@ const SurvivalSlider = ({ value, disabled, onChange }: Pick<ScoreMixFieldViewPro
 			</div>
 			<Slider
 				value={damage}
-				step={5}
 				disabled={disabled}
 				aria-label={t('slider_label')}
 				valueText={`${t('survival')} ${survivalText}, ${t('damage')} ${damageText}`}

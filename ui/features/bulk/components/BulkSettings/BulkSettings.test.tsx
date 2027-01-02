@@ -762,7 +762,7 @@ describe('BulkSettings Rank by', () => {
 		expect(within(field()).queryByRole('switch')).toBeNull();
 		expect(sliderText()).toBe('Survival 40%, Damage 60%');
 		fireEvent.keyDown(within(field()).getByRole('slider'), { key: 'ArrowLeft' });
-		expect(sliderText()).toBe('Survival 45%, Damage 55%');
+		expect(sliderText()).toBe('Survival 41%, Damage 59%');
 
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
 		await userEvent.click(within(field()).getByRole('switch', { name: 'Custom' }));
@@ -774,10 +774,10 @@ describe('BulkSettings Rank by', () => {
 		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({
 			scoreCustom: true,
 			scoreWeights: { dps: 10, tps: 70, dtps: 10, tmi: 5, cod: 30 },
-			scoreSlider: { dps: 55, cod: 45 },
+			scoreSlider: { dps: 59, cod: 41 },
 		});
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: false }));
-		expect(sliderText()).toBe('Survival 45%, Damage 55%');
+		expect(sliderText()).toBe('Survival 41%, Damage 59%');
 	});
 
 	it('moves the slider’s numbers during a drag, and changes the mix and the count once, on release', async () => {

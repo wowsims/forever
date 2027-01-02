@@ -22,7 +22,7 @@ const meta = {
 	title: 'Kit/Slider',
 	component: Slider,
 	tags: ['autodocs'],
-	args: { value: 40, step: 5, onChange: fn(), 'aria-label': 'Balance' },
+	args: { value: 40, onChange: fn(), 'aria-label': 'Balance' },
 	decorators: [
 		Story => (
 			<div className="w-64">
@@ -41,8 +41,8 @@ export const Default: Story = {
 		const control = within(canvasElement).getByRole('slider', { name: 'Balance' });
 		control.focus();
 		await userEvent.keyboard('{ArrowRight}');
-		await expect(args.onChange).toHaveBeenCalledWith(45);
-		await expect(control).toHaveAttribute('aria-valuenow', '45');
+		await expect(args.onChange).toHaveBeenCalledWith(41);
+		await expect(control).toHaveAttribute('aria-valuenow', '41');
 	},
 };
 
