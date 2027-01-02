@@ -8,6 +8,8 @@ import { CatEp, HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
 import PreRaidGearSet from './gear_sets/cat.gear.siml';
 import Phase1GearSet from './gear_sets/phase_1.gear.siml';
+import Phase1T1GearSet from './gear_sets/phase_1_t1.gear.siml';
+import Phase1ThaloruunGearSet from './gear_sets/phase_1_thaloruun.gear.siml';
 
 // Another raid member's bleed keeps Rend and Tear up.
 export const DefaultOptions = FeralDruidOptions.create({ assumeBleedActive: true });
@@ -58,11 +60,13 @@ export const JVMES_APL = {
 	...PresetUtils.makePresetAPLRotation('Adaptive Cat', AdaptiveApl),
 	tooltip: 'Maintains Faerie Fire and bleeds, and uses optional consumables and racials. Supports an MCP opener from the weapon swap slot.',
 };
-export const CatTalents = PresetUtils.makePresetTalents('Cat', '050021-53200032123012125001-055');
+export const CatTalents = PresetUtils.makePresetTalents('Cat', '050022-53200032023012125001-055');
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', '050012-50230302123110125011-055');
 
 export const PreRaidGear = PresetUtils.makePresetGear('Pre-Raid', PreRaidGearSet);
 export const Phase1Gear = PresetUtils.makePresetGear('Phase 1', Phase1GearSet);
+export const Phase1ThaloruunGear = PresetUtils.makePresetGear('Phase 1 Thaloruun', Phase1ThaloruunGearSet);
+export const Phase1T1Gear = PresetUtils.makePresetGear('Phase 1 T1', Phase1T1GearSet);
 
 const encounter = Encounter.defaultEncounterProto();
 encounter.duration = 140;

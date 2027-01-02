@@ -134,7 +134,7 @@ export default defineSpec<Spec.SpecFeralCatDruid>({
 		builds: [],
 		encounters: [Presets.DefaultEncounter],
 		// Preset gear configurations that the user can quickly select.
-		gear: [Presets.Phase1Gear, Presets.PreRaidGear],
+		gear: [Presets.Phase1Gear, Presets.Phase1ThaloruunGear, Presets.Phase1T1Gear, Presets.PreRaidGear],
 	},
 
 	// Auto uses the adaptive rotation.
