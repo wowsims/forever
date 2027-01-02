@@ -141,7 +141,7 @@ describe('SimResultSummary', () => {
 		const score = () => container.querySelector('[data-testid="reference-score"]');
 		expect(score()).toBeNull();
 
-		const mix = { scoreCustom: true, scoreWeights: { dps: 1, tps: 1, dtps: 0, tmi: 0, chanceOfDeath: 0 }, scoreSlider: null };
+		const mix = { scoreCustom: true, scoreWeights: { dps: 1, tps: 1, dtps: 0, tmi: 0, cod: 0 }, scoreSlider: null };
 		act(() => store.setState({ bulk: { 1: { ...mix, singleScore: false } as never } }));
 		expect(score()).toBeNull();
 		act(() => store.setState({ bulk: { 1: { ...mix, singleScore: true } as never } }));

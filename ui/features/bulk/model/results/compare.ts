@@ -10,11 +10,11 @@ import type {
 	TopGearResult,
 } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
+import { gainPct, isInPoints, lowerIsBetter, metricLead } from '@sim/settings/display_metrics';
 
 import { itemSlotUnchanged } from '../gear/swappable_slots';
 import { formatBulkItemLabel } from './format';
 import { bulkResultKey } from './results';
-import { gainPct, isInPoints, lowerIsBetter, metricLead } from './row_metrics';
 
 interface ComparedSet {
 	key: string;

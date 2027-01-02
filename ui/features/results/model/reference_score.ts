@@ -1,7 +1,8 @@
 import type { DistributionMetrics, ScoreWeights } from '@generated/proto/api';
 import type { SimResult } from '@sim/proto/sim_result';
 import { bulkState } from '@sim/settings/bulk_settings';
-import { activeScoreWeights, SCORE_METRICS, type ScoreMetric, scoreShares } from '@sim/settings/score_weights';
+import { isInPoints } from '@sim/settings/display_metrics';
+import { activeScoreWeights, SCORE_METRICS, type ScoreMetric, scorePoints, scoreShares } from '@sim/settings/score_weights';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { stDevToConf95 } from '@sim/utils/math';
 import { ROUND_Z95, SCORE_BASELINE } from '@sim/wasm/rounds_constants_auto_gen';
@@ -14,30 +15,37 @@ export interface ReferenceScore {
 	points: Array<{ key: ScoreMetric; points: number }>;
 }
 
-const readMetric = (result: SimResult, key: ScoreMetric): DistributionMetrics => (key === 'dps' ? result.raidMetrics.dps : result.getFirstPlayer()![key]);
+const readMetric = (result: SimResult, key: ScoreMetric): DistributionMetrics => {
+	if (key === 'dps') return result.raidMetrics.dps;
+	const player = result.getFirstPlayer()!;
+	return key === 'cod' ? player.chanceOfDeath : player[key];
+};
 
 // The chance of death's stdev is the error of its average already.
 const marginOf = (result: SimResult, key: ScoreMetric): number => {
 	const { stdev } = readMetric(result, key);
-	return key === 'chanceOfDeath' ? ROUND_Z95 * stdev : stDevToConf95(stdev, result.iterations);
+	return key === 'cod' ? ROUND_Z95 * stdev : stDevToConf95(stdev, result.iterations);
 };
 
-/** The run's Score against the reference's 1,000, or the weighted metric that averages 0 or less in the reference and so has no percent change. */
-export const referenceScore = (current: SimResult, reference: SimResult, weights: ScoreWeights): ReferenceScore | { unscored: ScoreMetric } => {
+/**
+ * The run's Score against the reference's 1,000. In its place the weighted metric that averages 0 or less in the reference
+ * and so has no percent change, or null for a mix in which nothing counts.
+ */
+export const referenceScore = (current: SimResult, reference: SimResult, weights: ScoreWeights): ReferenceScore | { unscored: ScoreMetric | null } => {
 	const shares = scoreShares(weights);
 	const weighted = SCORE_METRICS.filter(({ key }) => shares[key] > 0);
-	// What a change is measured against: the reference's value, or 100 for a metric in percent itself, whose points count.
-	const wholeOf = (key: ScoreMetric) => (key === 'tmi' || key === 'chanceOfDeath' ? 100 : readMetric(reference, key).avg);
-	const unscored = weighted.find(({ key }) => wholeOf(key) <= 0);
+	if (!weighted.length) return { unscored: null };
+	const unscored = weighted.find(({ key, metric }) => !isInPoints(metric) && readMetric(reference, key).avg <= 0);
 	if (unscored) return { unscored: unscored.key };
-	const margin = (result: SimResult) => weighted.reduce((sum, { key }) => sum + (shares[key] * marginOf(result, key)) / wholeOf(key), 0);
-	const points = weighted.map(({ key, lowerIsBetter }) => {
-		const change = (readMetric(current, key).avg - readMetric(reference, key).avg) / wholeOf(key);
-		return { key, points: SCORE_BASELINE * shares[key] * change * (lowerIsBetter ? -1 : 1) || 0 };
+	const margin = (result: SimResult) =>
+		weighted.reduce((sum, { key, metric }) => sum + Math.abs(scorePoints(metric, shares[key], marginOf(result, key), readMetric(reference, key).avg)), 0);
+	const points = weighted.map(({ key, metric }) => {
+		const { avg } = readMetric(reference, key);
+		return { key, points: scorePoints(metric, shares[key], readMetric(current, key).avg - avg, avg) };
 	});
 	return {
 		score: points.reduce((sum, entry) => sum + entry.points, SCORE_BASELINE),
-		plusMinus: SCORE_BASELINE * Math.hypot(margin(current), margin(reference)),
+		plusMinus: Math.hypot(margin(current), margin(reference)),
 		points,
 	};
 };

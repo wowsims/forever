@@ -13341,6 +13341,9 @@
 						"unscored": {
 							"type": "string"
 						},
+						"empty": {
+							"type": "string"
+						},
 						"note": {
 							"type": "object",
 							"properties": {
@@ -13359,7 +13362,20 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["label", "tooltip", "worth", "single_tooltip", "custom", "survival", "damage", "slider_label", "margin", "unscored", "note"]
+					"required": [
+						"label",
+						"tooltip",
+						"worth",
+						"single_tooltip",
+						"custom",
+						"survival",
+						"damage",
+						"slider_label",
+						"margin",
+						"unscored",
+						"empty",
+						"note"
+					]
 				},
 				"precision": {
 					"type": "object",
@@ -14313,6 +14329,9 @@
 										"label": {
 											"type": "string"
 										},
+										"short_label": {
+											"type": "string"
+										},
 										"tooltip": {
 											"type": "object",
 											"properties": {
@@ -14331,7 +14350,7 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["label", "tooltip"]
+									"required": ["label", "short_label", "tooltip"]
 								},
 								"score": {
 									"type": "object",

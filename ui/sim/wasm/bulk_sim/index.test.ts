@@ -302,7 +302,7 @@ describe('runConcurrentBulkSim', () => {
 		PrecisionMetric.PrecisionMetricTps,
 		PrecisionMetric.PrecisionMetricDtps,
 		PrecisionMetric.PrecisionMetricTmi,
-		PrecisionMetric.PrecisionMetricChanceOfDeath,
+		PrecisionMetric.PrecisionMetricCod,
 	])('sends the session the values of the metric the request ranks on (%i), and the others’ behind each other in metric order', async rankingMetric => {
 		const { workerPool, decideCalls } = makePool(2, threeRounds);
 		await runConcurrentBulkSim({ ...bulkRequest(3), rankingMetric }, workerPool, () => {}, newSignals());
@@ -310,7 +310,7 @@ describe('runConcurrentBulkSim', () => {
 		const [{ request }] = decideCalls;
 		for (const block of request.blocks) {
 			const metrics = metricsOf(block.lane, request.round);
-			const ranked = rankingMetric === PrecisionMetric.PrecisionMetricChanceOfDeath ? 5 : rankingMetric;
+			const ranked = rankingMetric === PrecisionMetric.PrecisionMetricCod ? 5 : rankingMetric;
 			expect(block.values).toEqual(metrics[ranked]);
 			expect([...new Float64Array(block.otherValues.buffer)]).toEqual(metrics.filter((_, index) => index !== ranked).flat());
 		}

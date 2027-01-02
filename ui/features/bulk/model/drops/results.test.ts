@@ -243,7 +243,7 @@ describe('dropsRunGroups items', () => {
 
 	it('boxes an item with the current gear exactly when it is no proven upgrade, on a row with a paired error and no paired difference', () => {
 		const beltAt = (avg: number, error: number) => {
-			const results = rank([paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), avg, { pairedDiffToBaseline: 0 }, error)]);
+			const results = rank([paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), avg, { pairedDiffToBaseline: undefined }, error)]);
 			return { upgrade: runOf(results).items[0].upgrade, boxes: itemChains(results).length };
 		};
 		// Both read the averages by the unpaired test at ±1.41: 5 DPS above is past Z95 (z ≈ 3.5), 2.5 DPS above is not (z ≈ 1.8).

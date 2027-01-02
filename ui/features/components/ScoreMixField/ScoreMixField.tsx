@@ -1,10 +1,10 @@
-import { scoreMetricLabel } from '@features/results/model/sim_results';
+import { resultMetricShortLabel } from '@features/results/model/sim_results';
 import type { ScoreWeights } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import { usePlayer, useSim } from '@sim/context/SimHostContext';
 import { useUiStore } from '@sim/hooks/useUiStore';
 import { bulkState, setScoreMix } from '@sim/settings/bulk_settings';
-import { activeScoreWeights, SCORE_METRICS, type ScoreMix, scoreShares, scoreSliderWeights } from '@sim/settings/score_weights';
+import { activeScoreWeights, SCORE_METRICS, scoreShares, scoreSliderWeights } from '@sim/settings/score_weights';
 import { formatToNumber, formatToPercent } from '@sim/utils/format';
 import { Button } from '@ui-kit/Button';
 import { Field } from '@ui-kit/Field';
@@ -35,7 +35,7 @@ const formatShare = (share: number) => formatToPercent(share * 100, { maximumFra
 
 // What the slider trades: a percentage point of deaths against percent of DPS, each at its share.
 const worthText = (weights: ScoreWeights): string => {
-	const { chanceOfDeath: survival, dps: damage } = scoreShares(weights);
+	const { cod: survival, dps: damage } = scoreShares(weights);
 	if (!damage) return t('worth.deaths_only');
 	if (!survival) return t('worth.damage_only');
 	return t('worth.both', { dps: formatToNumber(survival / damage, { maximumFractionDigits: 2 }) });
@@ -43,7 +43,7 @@ const worthText = (weights: ScoreWeights): string => {
 
 // The slider's value is the damage share, so the thumb moves towards the side that gains.
 const SurvivalSlider = ({ value, disabled, onChange }: Pick<ScoreMixFieldViewProps, 'value' | 'disabled' | 'onChange'>) => {
-	const survival = scoreShares(value).chanceOfDeath;
+	const survival = scoreShares(value).cod;
 	const [survivalText, damageText] = [formatShare(survival), formatShare(1 - survival)];
 	return (
 		<div className="w-full">
@@ -68,16 +68,16 @@ const SurvivalSlider = ({ value, disabled, onChange }: Pick<ScoreMixFieldViewPro
 	);
 };
 
-// A number per metric, each over its share of their sum. The last column is as wide as its long label.
+// A number per metric, each over its share of their sum.
 const CustomWeights = ({ idPrefix, value, disabled, onChange }: Pick<ScoreMixFieldViewProps, 'idPrefix' | 'value' | 'disabled' | 'onChange'>) => {
 	const shares = scoreShares(value);
 	return (
-		<div className="grid w-full grid-cols-[repeat(4,minmax(0,1fr))_auto] gap-1">
+		<div className="grid w-full grid-cols-5 gap-1">
 			{SCORE_METRICS.map(({ key }) => (
 				<div key={key} className="grid gap-1 text-right text-xs">
 					<NumberField
 						id={`${idPrefix}-${key}`}
-						label={scoreMetricLabel(key)}
+						label={resultMetricShortLabel(key)}
 						size="sm"
 						positive
 						disabled={disabled}
@@ -157,12 +157,12 @@ export const ScoreMixField = (props: ScoreMixFieldProps) => {
 	const sim = useSim();
 	const player = usePlayer();
 	const powerTools = useUiStore('showPowerTools');
-	const mix: ScoreMix = useStore(sim.store, () => bulkState(player));
-	const custom = powerTools && mix.scoreCustom;
+	const custom = useStore(sim.store, () => powerTools && bulkState(player).scoreCustom);
+	const value = useStore(sim.store, () => activeScoreWeights(bulkState(player), powerTools));
 	return (
 		<ScoreMixFieldView
 			{...props}
-			value={activeScoreWeights(mix, powerTools)}
+			value={value}
 			custom={custom}
 			choice={powerTools}
 			onCustomChange={scoreCustom => setScoreMix(player, { scoreCustom })}

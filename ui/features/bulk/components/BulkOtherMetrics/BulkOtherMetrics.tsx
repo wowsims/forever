@@ -1,12 +1,13 @@
 import i18n from '@i18n/config';
-import { formatDeltaText, formatSignificance, formatToNumber } from '@sim/utils/format';
+import { gainPct, lowerIsBetter } from '@sim/settings/display_metrics';
+import { formatDeltaText, formatSignificance } from '@sim/utils/format';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { Fragment, useId } from 'react';
 
 import { formatBulkPct } from '../../model/results/format';
-import { type BulkOtherRowMetrics, gainPct, lowerIsBetter } from '../../model/results/row_metrics';
+import type { BulkOtherRowMetrics } from '../../model/results/row_metrics';
 import { metricLabel } from '../../model/run/metric';
-import { BulkMetricError } from './BulkMetricError';
+import { BulkMetricValue } from './BulkMetricValue';
 
 export interface BulkOtherMetricsProps {
 	metrics: readonly BulkOtherRowMetrics[];
@@ -22,21 +23,16 @@ export const BulkOtherMetrics = ({ metrics, isBase = false, noColor = false }: B
 	if (!metrics.length) return null;
 	return (
 		<div className="mt-2 grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-1 text-xs whitespace-nowrap tabular-nums" data-testid="bulk-other-metrics">
-			{metrics.map(({ metric, avg, plusMinus, spread, diff, baselineAvg, significance }) => {
-				const label = metricLabel(metric);
+			{metrics.map(entry => {
+				const { metric, diff, baselineAvg, significance } = entry;
 				const { tone } = formatDeltaText(baselineAvg, baselineAvg + diff, 2, lowerIsBetter(metric), noColor || !significance.isDiff);
 				return (
 					<Fragment key={metric}>
-						<span className="text-gray-400">{label}</span>
-						<span>
-							{formatToNumber(avg, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-							<BulkMetricError
-								plusMinus={plusMinus}
-								spread={spread}
-								tooltipId={tooltipId}
-								marginTooltip={i18n.t('bulk_tab.results.other_margin_of_error', { metric: label })}
-							/>
-						</span>
+						<BulkMetricValue
+							entry={entry}
+							tooltipId={tooltipId}
+							marginTooltip={i18n.t('bulk_tab.results.other_margin_of_error', { metric: metricLabel(metric) })}
+						/>
 						<span
 							className="text-right text-gray-400 data-[tone=negative]:text-danger data-[tone=positive]:text-success"
 							data-tone={tone ?? undefined}

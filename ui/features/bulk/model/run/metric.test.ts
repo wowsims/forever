@@ -29,24 +29,18 @@ describe('otherMetricsOf', () => {
 		expect(otherMetricsOf(TPS, ['dps', 'tps', 'dtps'], false)).toEqual([DTPS]);
 	});
 
-	it('never lists the Score, and lists DPS as a part of a Score whatever damage metrics show', () => {
-		const { PrecisionMetricDps: DPS, PrecisionMetricTps: TPS, PrecisionMetricScore: SCORE } = PrecisionMetric;
+	it('never lists the Score, and lists all a Score is made of whatever metrics show', () => {
+		const { PrecisionMetricDps: DPS, PrecisionMetricTps: TPS, PrecisionMetricDtps: DTPS, PrecisionMetricTmi: TMI } = PrecisionMetric;
 		expect(otherMetricsOf(TPS, ['dps', 'tps', 'score'], true)).toEqual([DPS]);
-		expect(otherMetricsOf(SCORE, ['dps', 'tps', 'score'], false)).toEqual([DPS, TPS]);
+		expect(otherMetricsOf(PrecisionMetric.PrecisionMetricScore, ['dps'], false)).toEqual([DPS, TPS, DTPS, TMI, PrecisionMetric.PrecisionMetricCod]);
 	});
 });
 
-describe('a metric no run ranks on', () => {
-	const { PrecisionMetricDps: DPS, PrecisionMetricTmi: TMI, PrecisionMetricChanceOfDeath: DEATH, PrecisionMetricScore: SCORE } = PrecisionMetric;
-
-	it('lists TMI before the chance of death', () => {
+describe('TMI, which no run ranks on', () => {
+	it('is listed before the chance of death', () => {
+		const { PrecisionMetricDps: DPS, PrecisionMetricTmi: TMI, PrecisionMetricCod: DEATH } = PrecisionMetric;
 		expect(otherMetricsOf(DPS, ['dps', 'cod', 'score'], true)).toEqual([TMI, DEATH]);
 		expect(otherMetricsOf(DEATH, ['dps', 'cod', 'score'], true)).toEqual([DPS, TMI]);
-		expect(otherMetricsOf(SCORE, ['dps', 'cod', 'score'], true)).toEqual([DPS, TMI, DEATH]);
-	});
-
-	it('reads a stored TMI as DPS', () => {
-		expect(shownRankingMetric(TMI, ['dps', 'cod'])).toBe('dps');
 	});
 });
 

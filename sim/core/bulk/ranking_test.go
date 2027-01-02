@@ -825,7 +825,7 @@ func TestBulkRankingRankToBaselineLeavesEachCandidateOnItsPair(t *testing.T) {
 	}
 }
 
-var lowerFirstMetrics = []proto.PrecisionMetric{proto.PrecisionMetric_PrecisionMetricDtps, proto.PrecisionMetric_PrecisionMetricTmi, proto.PrecisionMetric_PrecisionMetricChanceOfDeath}
+var lowerFirstMetrics = []proto.PrecisionMetric{proto.PrecisionMetric_PrecisionMetricDtps, proto.PrecisionMetric_PrecisionMetricTmi, proto.PrecisionMetric_PrecisionMetricCod}
 
 func metricRankingRequest(metric proto.PrecisionMetric, toBaseline bool) *proto.BulkSimRequest {
 	return &proto.BulkSimRequest{BaseRequest: &proto.RaidSimRequest{SimOptions: targetOptions}, RankingMetric: metric, RankToBaseline: toBaseline}
@@ -944,7 +944,7 @@ func TestBulkRankingReadsTheRankedMetric(t *testing.T) {
 		}
 	}
 
-	if got, want := newRequestRanking(metricRankingRequest(proto.PrecisionMetric_PrecisionMetricChanceOfDeath, false), 3, 3).Extract(1, laneResult(1, 0))[rounds.DeathIndex], []float64{0, 100, 0}; !slices.Equal(got, want) {
+	if got, want := newRequestRanking(metricRankingRequest(proto.PrecisionMetric_PrecisionMetricCod, false), 3, 3).Extract(1, laneResult(1, 0))[rounds.DeathIndex], []float64{0, 100, 0}; !slices.Equal(got, want) {
 		t.Errorf("deaths read %v, want %v", got, want)
 	}
 
@@ -960,7 +960,7 @@ func TestBulkRankingReadsTheRankedMetric(t *testing.T) {
 // the ranked ones, so each number is the same multiple of the row's own.
 func TestBulkRankingResultCarriesTheOtherMetrics(t *testing.T) {
 	for _, toBaseline := range []bool{false, true} {
-		for metric := proto.PrecisionMetric_PrecisionMetricDps; metric <= proto.PrecisionMetric_PrecisionMetricChanceOfDeath; metric++ {
+		for metric := proto.PrecisionMetric_PrecisionMetricDps; metric <= proto.PrecisionMetric_PrecisionMetricCod; metric++ {
 			if metric == proto.PrecisionMetric_PrecisionMetricScore {
 				continue
 			}

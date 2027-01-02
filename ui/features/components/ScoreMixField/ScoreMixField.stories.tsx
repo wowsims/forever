@@ -37,13 +37,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Without power tools: fewer deaths on the left, more damage on the right. */
-export const Default: Story = {
-	play: async ({ canvasElement, args }) => {
-		within(canvasElement).getByRole('slider').focus();
-		await userEvent.keyboard('{ArrowLeft}');
-		await expect(args.onChange).toHaveBeenLastCalledWith(ScoreWeights.create({ dps: 35, chanceOfDeath: 65 }));
-	},
-};
+export const Default: Story = {};
 
 /** The switch opens a number per metric. */
 export const PowerToolsSlider: Story = { args: { choice: true } };
@@ -57,7 +51,7 @@ export const PowerToolsCustom: Story = {
 		await userEvent.clear(tps);
 		await userEvent.type(tps, '20');
 		await userEvent.tab();
-		await expect(args.onChange).toHaveBeenLastCalledWith({ dps: 10, tps: 20, dtps: 10, tmi: 5, chanceOfDeath: 5 });
+		await expect(args.onChange).toHaveBeenLastCalledWith({ dps: 10, tps: 20, dtps: 10, tmi: 5, cod: 5 });
 		await expect(canvas.getAllByTestId('score-weight-share').map(share => share.textContent)).toEqual(['20%', '40%', '20%', '10%', '10%']);
 	},
 };

@@ -3,6 +3,7 @@ import { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
+import { isInPoints } from '@sim/settings/display_metrics';
 import { formatDeltaText, formatToNumber } from '@sim/utils/format';
 import { Dialog } from '@ui-kit/Dialog';
 import { useMemo } from 'react';
@@ -15,7 +16,6 @@ import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
 import { changedEnchantLabels, changedItemLabels, compareMatrix, type GainTint, type MatrixCell } from '../../model/results/compare';
 import { formatBulkDps, formatBulkPct } from '../../model/results/format';
-import { isInPoints } from '../../model/results/row_metrics';
 import { metricLabel } from '../../model/run/metric';
 import { BulkCompareTable, type BulkCompareTableProps } from '../BulkCompareTable';
 
@@ -40,7 +40,7 @@ const cellTooltip = (cell: MatrixCell, entry: BulkEncounterResults): string => {
 	const dps = formatBulkDps(avg);
 	const metric = metricLabel(entry.results.metric);
 	const inPoints = isInPoints(entry.results.metric);
-	const death = entry.results.metric === PrecisionMetric.PrecisionMetricChanceOfDeath;
+	const death = entry.results.metric === PrecisionMetric.PrecisionMetricCod;
 	const spread = death ? '' : ` ${t('readout_spread', { spread: formatToNumber(stdev, { maximumFractionDigits: 0 }) })}`;
 	if (rank === null) return `${t('readout_current', { dps, metric })}${spread}`;
 	const pct = gainPct === null ? '' : formatBulkPct(gainPct, entry.results.metric);

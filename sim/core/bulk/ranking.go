@@ -41,7 +41,8 @@ type rankingLane struct {
 	state    rankingLaneState
 }
 
-// A metric the run does not rank on, which only the result reads. Its values are summed as they come and never kept.
+// A metric the run does not rank on, its values summed as they come. The result reads the sums, and so does rescore on a
+// Score.
 type otherMetric struct {
 	sums       rounds.Sums
 	toBaseline rounds.Sums // The differences to the baseline's values of the same iterations.
@@ -95,7 +96,7 @@ type narrowStepSnapshot struct {
 }
 
 // The single sim's precision rule, which the shown rows and the baseline meet before they finish: with Target ± each
-// one's 95 % ± is at most the target percent of its mean, with a count each runs at least that many iterations.
+// one's 95 % ± is at most the target (laneErrorPct), with a count each runs at least that many iterations.
 type rankingFinish struct {
 	targetErrorPct float64 // 0 with a count.
 	iterations     int32   // Whole blocks, at most the cap; 0 with Target ±.
@@ -179,7 +180,7 @@ func (ranking *bulkRanking) Extract(_ int32, result *proto.RaidSimResult) rounds
 // DTPS, TMI and the chance of death rank the lowest mean first, every other metric the highest.
 func (ranking *bulkRanking) lowerFirst() bool {
 	switch ranking.metric {
-	case proto.PrecisionMetric_PrecisionMetricDtps, proto.PrecisionMetric_PrecisionMetricTmi, proto.PrecisionMetric_PrecisionMetricChanceOfDeath:
+	case proto.PrecisionMetric_PrecisionMetricDtps, proto.PrecisionMetric_PrecisionMetricTmi, proto.PrecisionMetric_PrecisionMetricCod:
 		return true
 	}
 	return false
@@ -324,7 +325,7 @@ func (ranking *bulkRanking) decideToBaseline(live []int32, n int32) rounds.Decis
 
 // The count at which a live candidate is expected to leave under decideToBaseline as its paired difference d to the
 // baseline stands, in whole blocks from the next round and the result floor to the cap: when BulkRankingSettleZ · d's
-// stdev / √n falls to the larger of |d̄| and the tie margin of the lower mean.
+// stdev / √n falls to the larger of |d̄| and the tie margin.
 func (ranking *bulkRanking) baselineLeaveAt(lane int32) int64 {
 	d := ranking.paired(lane, 0)
 	at := int64(ranking.maxIterations)
@@ -405,7 +406,7 @@ func (ranking *bulkRanking) rank(lanes []int32) {
 // trails it by the same amount in every iteration leaves, and one that sims the same as it stays. From the result
 // floor, where the cutoff's rank is no longer noise, one that sims the same as the cutoff in every iteration leaves
 // too, and so does one that, given h(C) paired standard errors in its favour, beats the cutoff by no more than the
-// tie margin of the lower mean. Then the last in rank order leave until at most L(n) candidates are live.
+// tie margin. Then the last in rank order leave until at most L(n) candidates are live.
 func (ranking *bulkRanking) cull(outside []int32, n int32) []int32 {
 	if len(outside) == 0 {
 		return nil
@@ -416,7 +417,7 @@ func (ranking *bulkRanking) cull(outside []int32, n int32) []int32 {
 		if n >= BulkRankingMinCompareIterations {
 			d := ranking.paired(cutoff, lane)
 			se := pairedError(d)
-			if ranking.lead(d) > ranking.threshold*se {
+			if ranking.lead(d) > ranking.threshold*ranking.cullError(se, n) {
 				ranking.thresholdDrops++
 				dropped = append(dropped, lane)
 				continue
@@ -485,7 +486,7 @@ func (ranking *bulkRanking) tieMargin(a, b int32) (float64, bool) {
 	if ranking.scoreShares != nil {
 		return ranking.tieMarginPct() * ranking.slack(a, b) * rounds.ScoreBaseline / 100, true
 	}
-	if ranking.metric == proto.PrecisionMetric_PrecisionMetricChanceOfDeath {
+	if ranking.metric == proto.PrecisionMetric_PrecisionMetricCod {
 		return ranking.tieMarginPct() * ranking.slack(a, b), true
 	}
 	lower := min(ranking.mean(a), ranking.mean(b))
@@ -517,9 +518,9 @@ func (ranking *bulkRanking) adjacentPairs(lanes []int32) []rankingPair {
 }
 
 // One pair, upper in rank order first. A pair is settled when its order is clear, or when its difference is measured to
-// the precision the run asks for: BulkRankingSettleZ paired standard errors are within the tie margin of the lower of
-// the two means. The lower mean gives the larger percentage of the two, so the measure holds for both rows. A pair so
-// measured whose order is not clear differs by at most the margin.
+// the precision the run asks for: BulkRankingSettleZ paired standard errors are within the tie margin (tieMargin). One in
+// percent is of the lower mean, the larger percentage of the two, so the measure holds for both rows. A pair so measured
+// whose order is not clear differs by at most the margin.
 func (ranking *bulkRanking) settlePair(upper, lower int32) rankingPair {
 	pair := rankingPair{upper: upper, lower: lower}
 	d := ranking.paired(upper, lower)
@@ -660,9 +661,7 @@ func (ranking *bulkRanking) projected(pairs []rankingPair, outside []int32) int6
 func (ranking *bulkRanking) finishAt(pairs []rankingPair, after int64) int64 {
 	target := max(int64(BulkRankingResultFloorIterations), int64(ranking.finish.iterations), after)
 	if ranking.finish.targetErrorPct > 0 {
-		for _, lane := range ranking.finishingLanes() {
-			target = max(target, rounds.IterationsToTarget(ranking.iterations, ranking.laneErrorPct(lane), ranking.finish.targetErrorPct, ranking.maxIterations))
-		}
+		target = max(target, rounds.IterationsToTarget(ranking.iterations, ranking.errorPct, ranking.finish.targetErrorPct, ranking.maxIterations))
 	}
 	for _, pair := range pairs {
 		if !pair.settled() {
@@ -674,8 +673,8 @@ func (ranking *bulkRanking) finishAt(pairs []rankingPair, after int64) int64 {
 
 // The count at which a live candidate outside the shown rows, `index` in their rank order, is expected to leave by
 // cull's rules as its paired difference d to the cutoff stands, in whole blocks from the next round to the cap: when
-// h(C) · d's stdev / √n falls to its lead plus the tie margin of the lower mean, at (h(C) · stdev / (lead + margin))²
-// (to the lead alone with no lower mean above 0), or when the ceiling L(n) leaves it no room. Near the cutoff the lead
+// h(C) · d's stdev / √n falls to its lead plus the tie margin, at (h(C) · stdev / (lead + margin))² (to the lead alone
+// with no margin), or when the ceiling L(n) leaves it no room. Near the cutoff the lead
 // is about its own standard error early on, so the count moves between rounds until the values settle.
 func (ranking *bulkRanking) leaveAt(lane int32, index int) int64 {
 	cutoff := ranking.topLanes[len(ranking.topLanes)-1]

@@ -43,7 +43,7 @@ const roundBlockOf = (metric: PrecisionMetric, lane: number, result: RaidSimResu
 		const values = player[field];
 		return values ? [[field, DistributionMetrics.create({ avg: values.avg, aggregatorData: values.aggregatorData })]] : [];
 	});
-	const chanceOfDeath = metrics.includes(PrecisionMetric.PrecisionMetricChanceOfDeath) ? player.chanceOfDeath : 0;
+	const chanceOfDeath = metrics.includes(PrecisionMetric.PrecisionMetricCod) ? player.chanceOfDeath : 0;
 	return RoundBlock.create({ lane, player: UnitMetrics.create({ ...Object.fromEntries(read), chanceOfDeath }) });
 };
 

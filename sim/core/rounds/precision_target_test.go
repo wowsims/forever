@@ -236,7 +236,7 @@ func TestPrecisionTargetOnAScoreSumsTheWeightedErrors(t *testing.T) {
 		want   int32
 	}{{0.5, 10}, {0.2, 28}} {
 		rule := NewPrecisionTarget(&proto.SimPrecision{TargetErrorPct: tc.target, Metric: proto.PrecisionMetric_PrecisionMetricScore,
-			ScoreWeights: &proto.ScoreWeights{Tps: 70, Dtps: 15, Tmi: 10, ChanceOfDeath: 5}}, 1<<30)
+			ScoreWeights: &proto.ScoreWeights{Tps: 70, Dtps: 15, Tmi: 10, Cod: 5}}, 1<<30)
 		round := int32(0)
 		for ; round < 100; round++ {
 			if rule.Decide(round, []int32{0}, []PrecisionTargetBlock{rule.Extract(0, result)}).End {

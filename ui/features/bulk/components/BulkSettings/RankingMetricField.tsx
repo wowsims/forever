@@ -1,4 +1,4 @@
-import { resultMetricLabel } from '@features/results/model/sim_results';
+import { resultMetricShortLabel } from '@features/results/model/sim_results';
 import i18n from '@i18n/config';
 import type { RankingMetric } from '@sim/settings/display_metrics';
 import { Field } from '@ui-kit/Field';
@@ -18,7 +18,7 @@ export const RankingMetricField = ({ options, value, disabled, onChange }: Ranki
 		<ToggleGroup<RankingMetric>
 			size="sm"
 			aria-label={t('label')}
-			options={options.map(metric => ({ value: metric, label: resultMetricLabel(metric) }))}
+			options={options.map(metric => ({ value: metric, label: resultMetricShortLabel(metric) }))}
 			value={value}
 			onChange={onChange}
 			disabled={disabled}

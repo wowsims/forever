@@ -110,11 +110,11 @@ describe('buildTieChains', () => {
 		expect(shape(buildTieChains([row, baseline], baseline, 100))).toEqual([[1300], [1000]]);
 	});
 
-	it('judges a row with a paired error but no paired difference by the averages', () => {
-		// A decoded response holds 0 for a difference the backend never set. 30 DPS at stdev 500 and 50,000 iterations each is z ≈ 9.5.
+	it('ties a row whose paired difference is 0 with the baseline, whatever the averages over their own counts read', () => {
+		// As many deaths in the iterations both ran. The averages alone, 30 apart at stdev 500 over 50,000 iterations each, are z ≈ 9.5.
 		const at50k = (avg: number, overrides: Partial<TopGearResult> = {}) =>
 			result(avg, 500, { dpsMetrics: { avg, stdev: 500, aggregatorData: { n: 50000, sumSq: 0 } } as DistributionMetrics, ...overrides });
-		expect(isTiedWithBaseline(at50k(1030, { pairedErrorToBaseline: 1, pairedDiffToBaseline: 0 }), at50k(1000), 100)).toBe(false);
+		expect(isTiedWithBaseline(at50k(1030, { pairedErrorToBaseline: 1, pairedDiffToBaseline: 0 }), at50k(1000), 100)).toBe(true);
 	});
 
 	it('boxes a row with the baseline by the rule that decides its delta, on a row with a paired error but no paired difference', () => {

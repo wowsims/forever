@@ -300,7 +300,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 				unit={unit}
 				plusMinus={plusMinus}
 				spread={powerTools ? spread : 0}
-				scored={!!results.score}
+				scored={!!results.scoreWeights}
 				isBase={isCurrent}
 				delta={formatBulkDelta(current.dpsMetrics.avg, diff, runMetric, stale !== null || !significance.isDiff)}
 				significance={isCurrent ? '' : formatSignificance(significance)}

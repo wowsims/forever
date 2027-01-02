@@ -1710,7 +1710,7 @@
 			},
 			"ranking_metric": {
 				"label": "Rank by",
-				"tooltip": "What your results are sorted by. For DTPS and P(Death), lower is better."
+				"tooltip": "What your results are sorted by. For DTPS and CoD (Chance of Death), lower is better."
 			},
 			"groups": {
 				"enchants": "Enchants",
@@ -1848,15 +1848,15 @@
 			"other_margin_of_error": "95% confidence interval of the mean {{metric}}. The run stops on the metric it ranks by, so this one can be wider.",
 			"score": {
 				"margin_of_error": "95% confidence interval of the Score's difference to your current gear, which scores 1,000.",
-				"above_target": "±{{error}}%, above the {{target}}% target",
+				"above_target": "Stopped at ±{{error}}%, needed ±{{target}}%",
 				"metric_margin": "95% confidence interval of the mean {{metric}}.",
-				"metric_above_target": "95% confidence interval of the mean {{metric}}. On its own it is wider than the run's target, which the Score follows.",
+				"metric_above_target": "95% confidence interval of the mean {{metric}}. It is wider than the target, but the run only waits for the Score.",
 				"points": "{{metric}} counts for {{share}} of the Score and moves it by {{points}} points."
 			},
 			"nobody_died": {
 				"title": "Nobody died",
-				"body": "You never die in this fight, so P(Death) can't rank these sets. Try DTPS instead.",
-				"body_score": "You never die in this fight, so Survival changes nothing. Rank by DTPS to see which set takes less damage."
+				"body": "You never die in this fight, so Chance of Death (CoD) can't rank these results. Try DTPS instead.",
+				"body_score": "You never die in this fight, so Chance of Death (CoD) doesn't move the Score. Try DTPS to see what lowers the damage you take."
 			},
 			"tied_group": "Statistically tied — the order within this group can change between runs",
 			"encounters": "Encounters",
@@ -3882,11 +3882,11 @@
 		"score_mix": {
 			"label": "Score mix",
 			"tooltip": {
-				"simple": "<p><b>Survival</b> looks at P(Death): how often you die.</p><p><b>Damage</b> looks at your DPS.</p>",
-				"custom": "How much each metric counts. 1 point of TMI or P(Death) is worth 1% of the others."
+				"simple": "<p><b>Survival</b> looks at your Chance of Death (CoD): how often you die.</p><p><b>Damage</b> looks at your DPS.</p>",
+				"custom": "How much each metric counts. One percentage point of TMI or CoD (Chance of Death) counts as much as 1% of the others."
 			},
 			"worth": {
-				"both": "At this setting, one death less in 100 fights is worth {{dps}}% DPS.",
+				"both": "At this setting, one fewer death in 100 fights is worth {{dps}}% DPS.",
 				"deaths_only": "At this setting, only deaths count.",
 				"damage_only": "At this setting, only DPS counts."
 			},
@@ -3897,9 +3897,10 @@
 			"slider_label": "Survival or damage",
 			"margin": "How far off the Score can be. The reference is 1,000.",
 			"unscored": "{{metric}} averages 0 or less in the reference, so it has no percent change. Set it to 0 in the Score mix.",
+			"empty": "Set at least one number above 0 in the Score mix.",
 			"note": {
 				"off_target": "The target follows TPS.",
-				"on_target": "Runs until your Score meets the target. Save a run as reference to see it.",
+				"on_target": "Runs until your Score meets the target. Deaths are random, so they get ten times the room. Save a run as reference to see your Score.",
 				"on": "Save a run as reference to see your Score."
 			}
 		},
@@ -4195,7 +4196,8 @@
 					}
 				},
 				"cod": {
-					"label": "P(Death)",
+					"label": "Chance of Death",
+					"short_label": "CoD",
 					"tooltip": {
 						"title": "Chance of Death",
 						"description": "The percentage of iterations in which the player died, based on incoming damage from the enemies and incoming healing (see the Incoming HPS and Healing Cadence options).",

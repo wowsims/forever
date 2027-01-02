@@ -23,4 +23,4 @@ export const WithMargin: Story = { args: { pct: 2.43, marginPct: 0.12, value: 76
 export const Unproven: Story = { args: { pct: 0.06, marginPct: 0.11, value: 752.1, tone: 'muted' } };
 
 /** A chance of death falls by percentage points. */
-export const ChanceOfDeath: Story = { args: { pct: -12.2, metric: PrecisionMetric.PrecisionMetricChanceOfDeath, value: 30.1 } };
+export const ChanceOfDeath: Story = { args: { pct: -12.2, metric: PrecisionMetric.PrecisionMetricCod, value: 30.1 } };

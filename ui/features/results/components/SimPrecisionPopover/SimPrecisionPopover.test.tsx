@@ -79,12 +79,12 @@ describe('SimPrecisionPopover', () => {
 		fireEvent.click(screen.getByRole('checkbox'));
 		expect(note()).toContain('sidebar.score_mix.note.on_target');
 		fireEvent.click(screen.getByText('sidebar.score_mix.custom'));
-		enter('sidebar.results.metrics.cod.label', '30');
+		enter('sidebar.results.metrics.cod.short_label', '30');
 
 		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({
 			singleScore: true,
 			scoreCustom: true,
-			scoreWeights: { dps: 10, tps: 70, dtps: 10, tmi: 5, chanceOfDeath: 30 },
+			scoreWeights: { dps: 10, tps: 70, dtps: 10, tmi: 5, cod: 30 },
 		});
 		expect(tracked).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'single_score', value: 'true' }));
 	});

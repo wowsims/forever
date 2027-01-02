@@ -130,12 +130,7 @@ func (s *PrecisionTarget) Forecast(dps, hps Sums) int64 {
 	if sums.N < ForecastFloorIterations || ErrorPct(sums) == 0 {
 		return 0
 	}
-	return s.withinFloorAndCap(ProjectedIterations(sums, s.target, s.maxIterations))
-}
-
-// The iterations at which the sums' error would reach the target, in whole blocks, at most maxIterations.
-func ProjectedIterations(sums Sums, target float64, maxIterations int32) int64 {
-	return IterationsToTarget(sums.N, ErrorPct(sums), target, maxIterations)
+	return s.withinFloorAndCap(IterationsToTarget(sums.N, ErrorPct(sums), s.target, s.maxIterations))
 }
 
 // The iterations at which an error of errorPct after n would reach the target, in whole blocks, at most maxIterations.
@@ -147,9 +142,10 @@ func IterationsToTarget(n int32, errorPct, target float64, maxIterations int32) 
 
 // The player's metrics the rule reads, in tracked order.
 func (s *PrecisionTarget) MetricsOf(player *proto.UnitMetrics) []*proto.DistributionMetrics {
+	ranked := RankedMetrics(player)
 	metrics := make([]*proto.DistributionMetrics, len(s.tracked))
 	for i, metric := range s.tracked {
-		metrics[i] = RankedMetrics(player)[metric.index]
+		metrics[i] = ranked[metric.index]
 	}
 	return metrics
 }

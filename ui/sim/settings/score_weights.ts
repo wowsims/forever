@@ -1,30 +1,36 @@
 import { PrecisionMetric, ScoreWeights } from '@generated/proto/api';
 
 import type { BulkSlice } from '../state/sim_store';
+import { SCORE_BASELINE } from '../wasm/rounds_constants_auto_gen';
+import { gainPct, metricLead } from './display_metrics';
 
 export type ScoreMetric = Exclude<keyof ScoreWeights, symbol>;
 
-/** In the order the fields and the rows list them. DTPS, TMI and the chance of death take points away as they rise. */
-export const SCORE_METRICS: ReadonlyArray<{ key: ScoreMetric; metric: PrecisionMetric; lowerIsBetter: boolean }> = [
-	{ key: 'dps', metric: PrecisionMetric.PrecisionMetricDps, lowerIsBetter: false },
-	{ key: 'tps', metric: PrecisionMetric.PrecisionMetricTps, lowerIsBetter: false },
-	{ key: 'dtps', metric: PrecisionMetric.PrecisionMetricDtps, lowerIsBetter: true },
-	{ key: 'tmi', metric: PrecisionMetric.PrecisionMetricTmi, lowerIsBetter: true },
-	{ key: 'chanceOfDeath', metric: PrecisionMetric.PrecisionMetricChanceOfDeath, lowerIsBetter: true },
+/** In the order the fields and the rows list them. */
+export const SCORE_METRICS: ReadonlyArray<{ key: ScoreMetric; metric: PrecisionMetric }> = [
+	{ key: 'dps', metric: PrecisionMetric.PrecisionMetricDps },
+	{ key: 'tps', metric: PrecisionMetric.PrecisionMetricTps },
+	{ key: 'dtps', metric: PrecisionMetric.PrecisionMetricDtps },
+	{ key: 'tmi', metric: PrecisionMetric.PrecisionMetricTmi },
+	{ key: 'cod', metric: PrecisionMetric.PrecisionMetricCod },
 ];
 
 /** Each metric's share of the weights' sum, as ScoreShares in sim/core/rounds/score.go but unsigned. All are 0 while no weight is above 0. */
 export const scoreShares = (weights: ScoreWeights): Record<ScoreMetric, number> => {
 	const sum = SCORE_METRICS.reduce((total, { key }) => total + weights[key], 0);
 	const share = (key: ScoreMetric) => (sum > 0 ? weights[key] / sum : 0);
-	return { dps: share('dps'), tps: share('tps'), dtps: share('dtps'), tmi: share('tmi'), chanceOfDeath: share('chanceOfDeath') };
+	return { dps: share('dps'), tps: share('tps'), dtps: share('dtps'), tmi: share('tmi'), cod: share('cod') };
 };
 
+/** What a metric's difference to the baseline adds to the Score at its share, or takes away. */
+export const scorePoints = (metric: PrecisionMetric, share: number, diff: number, baseline: number): number =>
+	metricLead((SCORE_BASELINE * share * gainPct(diff, baseline, metric)) / 100, metric) || 0;
+
 /** The custom mix a tank starts from. Threat leads, and the others count enough to break ties. */
-export const DEFAULT_SCORE_WEIGHTS = ScoreWeights.create({ dps: 10, tps: 70, dtps: 10, tmi: 5, chanceOfDeath: 5 });
+export const DEFAULT_SCORE_WEIGHTS = ScoreWeights.create({ dps: 10, tps: 70, dtps: 10, tmi: 5, cod: 5 });
 
 /** The slider's mix: `survival` percent on the chance of death and the rest on DPS. */
-export const scoreSliderWeights = (survival: number): ScoreWeights => ScoreWeights.create({ dps: 100 - survival, chanceOfDeath: survival });
+export const scoreSliderWeights = (survival: number): ScoreWeights => ScoreWeights.create({ dps: 100 - survival, cod: survival });
 
 export const DEFAULT_SCORE_SLIDER = scoreSliderWeights(60);
 

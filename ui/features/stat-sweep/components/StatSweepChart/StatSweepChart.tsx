@@ -61,7 +61,7 @@ const t = (key: string, options: Record<string, unknown> = {}) => i18n.t(`sideba
 
 const seriesColor = (slot: number) => cssVarColor(`--color-chart-series-${slot + 1}`);
 
-// The sim card's own formatting of a metric and its ±. TMI is the one the card gives in percent.
+// The sim card's own formatting of a metric and its σ. TMI is the one the card gives in percent.
 const cardMetric = (metric: StatSweepMetric, average: number, stdev = 0): ResultMetric => ({
 	metric,
 	name: '',

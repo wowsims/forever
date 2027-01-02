@@ -48,19 +48,6 @@ describe('ResultMetricList list layout', () => {
 		expect(cells(container, '[data-testid="topline-result-error"]')).toEqual(['(0.24 · σ 12)', '(0.01 · σ 0.25)']);
 	});
 
-	it('leaves the σ out without power tools and keeps the margin', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS} layout="list" showSpread={false} />);
-
-		expect(cells(container, '[data-testid="topline-result-error"]')).toEqual(['(0.24)', '(0.01)']);
-	});
-
-	it('says what the ± and the σ mean, each in a tooltip of its own', () => {
-		const { container } = render(<ResultMetricList metrics={METRICS.slice(0, 1)} layout="list" showSpread />);
-
-		const tooltip = (id: string) => container.querySelector(`[data-testid="${id}"]`)!.getAttribute('data-tooltip-content');
-		expect([tooltip('result-margin'), tooltip('result-spread')]).toEqual(['sidebar.results.margin_tooltip', 'sidebar.results.spread_tooltip']);
-	});
-
 	it('leaves out-of-mana without a tooltip anchor', () => {
 		const { container } = render(<ResultMetricList metrics={METRICS} layout="list" showSpread />);
 

@@ -743,11 +743,11 @@ describe('BulkSettings Rank by', () => {
 		expect(picker()).toBeNull();
 	});
 
-	it.each(MODES)('in %s, offers a tank DPS, TPS, DTPS and P(Death) with threat metrics shown, and the Score outside Builds', mode => {
+	it.each(MODES)('in %s, offers a tank DPS, TPS, DTPS and CoD with threat metrics shown, and the Score outside Builds', mode => {
 		const { player } = mount({ mode, playerSpec: PlayerSpecs.ProtectionWarrior });
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
 
-		const single = [metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.cod.label];
+		const single = [metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.cod.short_label];
 		expect(labels()).toEqual(mode === 'builds' ? single : [...single, metrics.score.label]);
 	});
 
@@ -766,15 +766,15 @@ describe('BulkSettings Rank by', () => {
 
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
 		await userEvent.click(within(field()).getByRole('switch', { name: 'Custom' }));
-		const deaths = within(field()).getByLabelText(metrics.cod.label);
+		const deaths = within(field()).getByLabelText(metrics.cod.short_label);
 		await userEvent.clear(deaths);
 		await userEvent.type(deaths, '30');
 		await userEvent.tab();
 
 		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({
 			scoreCustom: true,
-			scoreWeights: { dps: 10, tps: 70, dtps: 10, tmi: 5, chanceOfDeath: 30 },
-			scoreSlider: { dps: 35, chanceOfDeath: 65 },
+			scoreWeights: { dps: 10, tps: 70, dtps: 10, tmi: 5, cod: 30 },
+			scoreSlider: { dps: 35, cod: 65 },
 		});
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: false }));
 		expect(sliderText()).toBe('Survival 65%, Damage 35%');
@@ -790,9 +790,9 @@ describe('BulkSettings Rank by', () => {
 
 		await userEvent.click(options()[3]);
 
-		expect(pressed()).toBe(metrics.cod.label);
+		expect(pressed()).toBe(metrics.cod.short_label);
 		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({
-			[mode]: PrecisionMetric.PrecisionMetricChanceOfDeath,
+			[mode]: PrecisionMetric.PrecisionMetricCod,
 			[other]: PrecisionMetric.PrecisionMetricDps,
 		});
 		expect(bulkState(player).v.settings).toBe(version);
@@ -805,7 +805,7 @@ describe('BulkSettings Rank by', () => {
 		const { player } = mount({ mode: 'builds', powerTools: false, playerSpec: PlayerSpecs.ProtectionWarrior });
 		act(() => {
 			patchSlice(player.sim.store, 'ui', { showThreatMetrics: true });
-			patchBulkState(player, { gearMetric: PrecisionMetric.PrecisionMetricDtps, buildsMetric: PrecisionMetric.PrecisionMetricChanceOfDeath });
+			patchBulkState(player, { gearMetric: PrecisionMetric.PrecisionMetricDtps, buildsMetric: PrecisionMetric.PrecisionMetricCod });
 		});
 
 		expect(pressed()).toBe(metrics.dtps.label);

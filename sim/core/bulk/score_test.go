@@ -51,7 +51,7 @@ func TestBulkRankingScoreIsTheWeightedSumOfTheChangesARowShows(t *testing.T) {
 	means := [][6]float64{{500, 10, 1700, 540, 22, 40}, {507, 10, 1720, 552, 23, 46}, {505, 10, 1717, 520, 20, 35}, {480, 10, 1600, 500, 15, 0}}
 	for _, toBaseline := range []bool{false, true} {
 		// Shares of 10%, 70%, 10%, 5% and 5%.
-		ranking := newRequestRanking(scoreRequest(&proto.ScoreWeights{Dps: 2, Tps: 14, Dtps: 2, Tmi: 1, ChanceOfDeath: 1}, toBaseline), 3, 3)
+		ranking := newRequestRanking(scoreRequest(&proto.ScoreWeights{Dps: 2, Tps: 14, Dtps: 2, Tmi: 1, Cod: 1}, toBaseline), 3, 3)
 		runRankingBlocks(t, ranking, noisyMetrics(means, 4))
 		result := bulkRankingResult(ranking, nil, []BulkSimCandidate{{Index: 0}, {Index: 1}, {Index: 2}}, 1, 1)
 		if got := result.Baseline.DpsMetrics.Avg; math.Abs(got-1000) > 1e-6 {
@@ -67,7 +67,7 @@ func TestBulkRankingScoreIsTheWeightedSumOfTheChangesARowShows(t *testing.T) {
 			} {
 				want += 1000 * share * metricOf(t, row, metric).PairedDiffToBaseline / metricOf(t, result.Baseline, metric).Distribution.Avg
 			}
-			for _, inPoints := range []proto.PrecisionMetric{proto.PrecisionMetric_PrecisionMetricTmi, proto.PrecisionMetric_PrecisionMetricChanceOfDeath} {
+			for _, inPoints := range []proto.PrecisionMetric{proto.PrecisionMetric_PrecisionMetricTmi, proto.PrecisionMetric_PrecisionMetricCod} {
 				want -= 10 * 0.05 * metricOf(t, row, inPoints).PairedDiffToBaseline
 			}
 			if math.Abs(row.PairedDiffToBaseline-want) > 1e-6 {
@@ -150,7 +150,7 @@ func TestBulkRankingScoreNeedsAWeightedMetricAboveZero(t *testing.T) {
 		t.Errorf("after %d rounds the error is %v, want one naming DTPS after the first, with every lane gone", len(decidedRounds), ranking.err)
 	}
 
-	unweighted := newRequestRanking(scoreRequest(&proto.ScoreWeights{Tps: 2, Tmi: 1, ChanceOfDeath: 1}, false), 1, 1)
+	unweighted := newRequestRanking(scoreRequest(&proto.ScoreWeights{Tps: 2, Tmi: 1, Cod: 1}, false), 1, 1)
 	runRankingBlocks(t, unweighted, values)
 	if unweighted.err != nil {
 		t.Fatalf("a metric without a weight, a TMI below 0 or a chance of death of 0 ends the run: %v", unweighted.err)
@@ -175,6 +175,25 @@ func TestBulkRankingScoreNeedsAWeightedMetricAboveZero(t *testing.T) {
 	}
 }
 
+// The first looks may have seen none of a rare death. A rival ahead on its damage alone by then does not drop a candidate
+// that beats it once its deaths come.
+func TestBulkRankingScoreKeepsACandidateWhileARivalsDeathsMayBeUnseen(t *testing.T) {
+	means := [][6]float64{{500, 10, 1700, 540, 22, 0}, {518, 10, 1700, 540, 22, 4}, {500, 10, 1700, 540, 22, 0}}
+	safe := slices.Clone(means)
+	safe[1][rounds.DeathIndex] = 0
+	values := func(lane, round int32) rounds.RankedValues {
+		if round == 0 {
+			return noisyMetrics(safe, 6)(lane, round)
+		}
+		return noisyMetrics(means, 6)(lane, round)
+	}
+	ranking := newRequestRanking(scoreRequest(&proto.ScoreWeights{Dps: 2, Cod: 3}, false), 2, 1)
+	runRankingBlocks(t, ranking, values)
+	if got := ranking.results(); !slices.Equal(got, []int32{2}) {
+		t.Errorf("lane %v ranks first, want 2, whose rival dies in 4%% of the fights after the first look", got)
+	}
+}
+
 func TestBulkSimRefusesAScoreWithoutUsableWeights(t *testing.T) {
 	for name, weights := range map[string]*proto.ScoreWeights{"none": nil, "all 0": {}, "negative": {Tps: 2, Tmi: -1}, "not a number": {Tps: math.NaN()}} {
 		request := sessionTestRequest()
@@ -184,7 +203,7 @@ func TestBulkSimRefusesAScoreWithoutUsableWeights(t *testing.T) {
 		}
 	}
 	request := sessionTestRequest()
-	request.RankingMetric, request.ScoreWeights = proto.PrecisionMetric_PrecisionMetricScore, &proto.ScoreWeights{ChanceOfDeath: 1}
+	request.RankingMetric, request.ScoreWeights = proto.PrecisionMetric_PrecisionMetricScore, &proto.ScoreWeights{Cod: 1}
 	if err := validateBulkSimRequest(request); err != "" {
 		t.Errorf("a weight on the chance of death alone: %s", err)
 	}
@@ -192,7 +211,7 @@ func TestBulkSimRefusesAScoreWithoutUsableWeights(t *testing.T) {
 
 // A lane keeps its weighted metrics' values beside the Score's, and a run that shows many rows holds no more values for it.
 func TestBulkRankingScoreCountsTheValuesItsMetricsKeep(t *testing.T) {
-	ranking := newRequestRanking(scoreRequest(&proto.ScoreWeights{Dps: 1, Tps: 1, Dtps: 1, Tmi: 1, ChanceOfDeath: 1}, false), 1000, 1000)
+	ranking := newRequestRanking(scoreRequest(&proto.ScoreWeights{Dps: 1, Tps: 1, Dtps: 1, Tmi: 1, Cod: 1}, false), 1000, 1000)
 	if lanes := int64(1001); int64(ranking.maxIterations)*lanes*6 > BulkRankingMaxValues || ranking.maxIterations != 2600 {
 		t.Errorf("1,000 shown rows run to %d iterations, want 2600", ranking.maxIterations)
 	}
@@ -201,7 +220,7 @@ func TestBulkRankingScoreCountsTheValuesItsMetricsKeep(t *testing.T) {
 // On the chance of death alone the fewest deaths rank first, and a Target ± of 0.2% asks for a ± of two percentage
 // points, whatever the mean. Where nobody dies every row ties with the baseline at the result floor.
 func TestBulkRankingOnTheChanceOfDeathMeetsItsTargetInPoints(t *testing.T) {
-	metric := proto.PrecisionMetric_PrecisionMetricChanceOfDeath
+	metric := proto.PrecisionMetric_PrecisionMetricCod
 	run := func(chances ...float64) (*bulkRanking, *proto.BulkSimResult) {
 		means := make([][6]float64, len(chances))
 		for lane, chance := range chances {
@@ -239,8 +258,8 @@ func TestBulkRankingScoreCountsTheNoiseOfDeathsAsATenth(t *testing.T) {
 		return ranking, bulkRankingResult(ranking, nil, make([]BulkSimCandidate, 1), 1, 1).TopResults[0]
 	}
 	target := targetOptions.Precision.TargetErrorPct
-	deathsOnly := &proto.ScoreWeights{ChanceOfDeath: 1}
-	half := &proto.ScoreWeights{Dps: 1, ChanceOfDeath: 1}
+	deathsOnly := &proto.ScoreWeights{Cod: 1}
+	half := &proto.ScoreWeights{Dps: 1, Cod: 1}
 
 	// 50 points of spread in each of the two rows, to ±2 points.
 	all, allRow := run(50, scoreRequest(deathsOnly, false))

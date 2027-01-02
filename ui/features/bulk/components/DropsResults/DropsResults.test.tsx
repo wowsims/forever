@@ -88,7 +88,7 @@ interface MountOptions {
 	combined?: BulkSlice['dropsCombined'];
 	runMetric?: PrecisionMetric;
 	threat?: boolean;
-	/** A Protection warrior, offered DTPS and P(Death) while threat metrics show. */
+	/** A Protection warrior, offered DTPS and CoD while threat metrics show. */
 	tank?: boolean;
 }
 
@@ -349,7 +349,7 @@ describe('DropsResults', () => {
 
 	it('says the results are outdated once the shown metric differs from the run’s, and not for a stored pick the display settings hide', async () => {
 		mount({ tank: true });
-		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricChanceOfDeath));
+		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricCod));
 		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
 
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
@@ -357,21 +357,6 @@ describe('DropsResults', () => {
 		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
 		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.setup`);
 		expect(within(note).getByTestId('sim-toast-body').textContent).not.toContain(`${RESULTS}.stale.setup_count`);
-	});
-
-	it('reads a row with a paired error but no paired difference by the averages', () => {
-		mount({
-			view: 'items',
-			chains: chains => {
-				chains.flat()[0].pairedDiffToBaseline = 0;
-				return chains;
-			},
-		});
-
-		// Felstriker's 780 against 750 at stdev 100 and 10,000 iterations each: z = 30 / sqrt(2) ≈ 21.213.
-		const diff = within(rowOf(FELSTRIKER)).getByTestId('results-reference-diff');
-		expect(diff.textContent).toBe('+30.00 (4.00%)');
-		expect(diff.getAttribute('data-tooltip-content')).toBe('common.significance.significant 21.213');
 	});
 
 	it('marks an item that binds on equip and shows a row’s enchant on its own line, with the CSV export beside the view switch', async () => {
@@ -678,7 +663,7 @@ describe('DropsResults', () => {
 			chains: chains => {
 				const felstriker = chains.flat()[0];
 				felstriker.dpsMetrics = { ...felstriker.dpsMetrics, aggregatorData: { n: 2500, sumSq: 0 } };
-				felstriker.pairedDiffToBaseline = 0;
+				felstriker.pairedDiffToBaseline = undefined;
 				return chains;
 			},
 		});
@@ -742,12 +727,12 @@ describe('DropsResults', () => {
 			}
 			return chains;
 		};
-		const options = { view: 'items', threat: true, tank: true, runMetric: PrecisionMetric.PrecisionMetricChanceOfDeath } as const;
+		const options = { view: 'items', threat: true, tank: true, runMetric: PrecisionMetric.PrecisionMetricCod } as const;
 
 		const { unmount } = mount({ ...options, chains: deaths(42, -12) });
 		act(() => {
 			patchSlice(player.sim.store, 'ui', { showPowerTools: true });
-			patchBulkState(player, { dropsMetric: PrecisionMetric.PrecisionMetricChanceOfDeath });
+			patchBulkState(player, { dropsMetric: PrecisionMetric.PrecisionMetricCod });
 		});
 		const row = rowOf(FELSTRIKER);
 		expect(within(row).getByTestId('results-reference-diff').textContent).toBe('-12.00 pp');

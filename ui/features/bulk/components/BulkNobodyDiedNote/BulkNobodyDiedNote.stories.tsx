@@ -7,10 +7,10 @@ import { dropsMetrics, dropsOtherMetric } from '@testing/storybook/fixtures/bulk
 import { BulkNobodyDiedNote, type BulkNobodyDiedNoteProps } from './BulkNobodyDiedNote';
 
 const row = (deaths: number) => ({ dpsMetrics: dropsMetrics(deaths) }) as BulkRankedResult;
-const scored = { dpsMetrics: dropsMetrics(1000), otherMetrics: [dropsOtherMetric(PrecisionMetric.PrecisionMetricChanceOfDeath, 0)] } as BulkRankedResult;
+const scored = { dpsMetrics: dropsMetrics(1000), otherMetrics: [dropsOtherMetric(PrecisionMetric.PrecisionMetricCod, 0)] } as BulkRankedResult;
 
 const ranked = (deaths: readonly number[]): BulkNobodyDiedNoteProps['results'] => ({
-	metric: PrecisionMetric.PrecisionMetricChanceOfDeath,
+	metric: PrecisionMetric.PrecisionMetricCod,
 	originalGearResults: row(0),
 	chains: [deaths.map(row)],
 });
@@ -33,7 +33,7 @@ export const Score: Story = {
 	args: {
 		results: {
 			metric: PrecisionMetric.PrecisionMetricScore,
-			score: { weights: DEFAULT_SCORE_SLIDER, targetErrorPct: 0 },
+			scoreWeights: DEFAULT_SCORE_SLIDER,
 			originalGearResults: scored,
 			chains: [[scored]],
 		},

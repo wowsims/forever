@@ -38,6 +38,8 @@ func randomPlayer(rng *rand.Rand, mean, sd float64, n int32) *proto.UnitMetrics 
 		Threat: metric(mean*2 + rng.NormFloat64()*sd/10),
 		Dtps:   metric(mean*3 + rng.NormFloat64()*sd/10),
 		Tmi:    metric(mean/4 + rng.NormFloat64()*sd/10),
+
+		ChanceOfDeath: rng.Float64(),
 	}
 }
 
@@ -83,7 +85,7 @@ func TestRoundDecideMatchesTheRuleOnRandomBlocks(t *testing.T) {
 	rng := rand.New(rand.NewPCG(1, 2))
 	metrics := []proto.PrecisionMetric{proto.PrecisionMetric_PrecisionMetricDps, proto.PrecisionMetric_PrecisionMetricHps, proto.PrecisionMetric_PrecisionMetricTps, proto.PrecisionMetric_PrecisionMetricScore}
 	for trial := range 300 {
-		precision := &proto.SimPrecision{TargetErrorPct: []float64{0.05, 0.1, 0.2, 0.5, 1}[trial%5], Metric: metrics[trial%4], ScoreWeights: &proto.ScoreWeights{Dps: 1, Tps: 7, ChanceOfDeath: 2}}
+		precision := &proto.SimPrecision{TargetErrorPct: []float64{0.05, 0.1, 0.2, 0.5, 1}[trial%5], Metric: metrics[trial%4], ScoreWeights: &proto.ScoreWeights{Dps: 1, Tps: 7, Dtps: 1, Tmi: 1, Cod: 2}}
 		maxIterations := []int32{50, 500, 1550, 4000, 1 << 30}[trial/5%5]
 		count := int(min(int64(60), (int64(maxIterations)+rounds.BlockIterations-1)/rounds.BlockIterations))
 		mean, sd := 100+rng.Float64()*900, rng.Float64()*50

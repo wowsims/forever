@@ -5,7 +5,7 @@ import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { DROPS_CURRENT_DPS, DROPS_ITERATIONS, dropsMetrics, dropsOtherMetric as other } from '@testing/storybook/fixtures/bulk-drops';
 import { describe, expect, it } from 'vitest';
 
-import { baselineGap, bulkRowMetrics, gainPct, otherRowMetrics } from './row_metrics';
+import { baselineGap, bulkRowMetrics, otherRowMetrics } from './row_metrics';
 
 const GEAR = new Gear({});
 const BASELINE: TopGearResult = { gear: GEAR, dpsMetrics: dropsMetrics(DROPS_CURRENT_DPS) };
@@ -25,9 +25,8 @@ describe('baselineGap', () => {
 		expect(baselineGap(paired(748, { pairedDiffToBaseline: 5 }), BASELINE)).toBe(5);
 	});
 
-	it('measures a row with a paired error but no paired difference by the averages', () => {
-		// A decoded response holds 0 for a difference the backend never set.
-		expect(baselineGap(paired(760, { pairedDiffToBaseline: 0 }), BASELINE)).toBe(10);
+	it('keeps a paired difference of 0, as of a set that dies as often as the current gear, whatever the averages read', () => {
+		expect(baselineGap(paired(760, { pairedDiffToBaseline: 0 }), BASELINE)).toBe(0);
 	});
 
 	it('levels a row that sims as the baseline, at another count, whatever its average reads', () => {
@@ -46,7 +45,7 @@ describe('bulkRowMetrics', () => {
 
 	it('shows the baseline and a Drops row with no paired difference at their own mean and ±', () => {
 		// 1.96 * 100 / sqrt(2,500), and / sqrt(10,000).
-		const unpaired = bulkRowMetrics(paired(760, { dpsMetrics: dropsMetrics(760, 2_500), pairedDiffToBaseline: 0 }), RESULTS, { drops: true });
+		const unpaired = bulkRowMetrics(paired(760, { dpsMetrics: dropsMetrics(760, 2_500), pairedDiffToBaseline: undefined }), RESULTS, { drops: true });
 		const baseline = bulkRowMetrics(BASELINE, RESULTS, { drops: true });
 		expect([unpaired.avg, unpaired.diff, baseline.avg, baseline.diff]).toEqual([760, 10, DROPS_CURRENT_DPS, 0]);
 		expect(unpaired.plusMinus).toBeCloseTo(ROUND_Z95 * 2);
@@ -70,7 +69,7 @@ describe('bulkRowMetrics', () => {
 });
 
 describe('otherRowMetrics', () => {
-	const { PrecisionMetricTps: TPS, PrecisionMetricDtps: DTPS, PrecisionMetricTmi: TMI, PrecisionMetricChanceOfDeath: DEATH } = PrecisionMetric;
+	const { PrecisionMetricTps: TPS, PrecisionMetricDtps: DTPS, PrecisionMetricTmi: TMI, PrecisionMetricCod: DEATH } = PrecisionMetric;
 	const baseline = { ...BASELINE, otherMetrics: [other(TPS, 1000), other(DTPS, 400), other(TMI, 0)] };
 	const results = { ...RESULTS, originalGearResults: baseline };
 
@@ -96,17 +95,5 @@ describe('otherRowMetrics', () => {
 		const safe = { ...results, originalGearResults: { ...BASELINE, otherMetrics: [other(DEATH, 0)] } };
 
 		expect(otherRowMetrics(row, safe, [DEATH])).toMatchObject([{ metric: DEATH, baselineAvg: 0, avg: 2, diff: 2, spread: 0 }]);
-	});
-});
-
-describe('gainPct', () => {
-	const { PrecisionMetricTps: TPS, PrecisionMetricTmi: TMI, PrecisionMetricChanceOfDeath: DEATH } = PrecisionMetric;
-
-	it('reads a gain in percent of the baseline, and as 0% over a baseline of 0', () => {
-		expect([gainPct(15, 750, TPS), gainPct(15, 0, TPS), gainPct(0, 0, TPS)]).toEqual([2, 0, 0]);
-	});
-
-	it('keeps a change of TMI and of the chance of death in points, over a negative baseline and one of 0 too', () => {
-		expect([gainPct(-5, -50, TMI), gainPct(-12, 42, DEATH), gainPct(3, 0, DEATH)]).toEqual([-5, -12, 3]);
 	});
 });

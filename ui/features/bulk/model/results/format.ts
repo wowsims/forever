@@ -3,9 +3,8 @@ import type { ItemRandomSuffix } from '@generated/proto/common';
 import type { UIItem } from '@generated/proto/ui';
 import { translateProtoStatName } from '@i18n/localization';
 import type { EquippedItem } from '@sim/proto/equipped_item';
+import { isInPoints, lowerIsBetter } from '@sim/settings/display_metrics';
 import { type DeltaText, formatDeltaText, formatToNumber } from '@sim/utils/format';
-
-import { isInPoints, lowerIsBetter } from './row_metrics';
 
 // Always two decimals, so "776.30" lines up with "797.41" in a column of results.
 export const formatBulkDps = (dps: number): string => formatToNumber(dps, { minimumFractionDigits: 2, maximumFractionDigits: 2 });

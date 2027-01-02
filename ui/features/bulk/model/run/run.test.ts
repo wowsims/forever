@@ -81,7 +81,7 @@ import { setBulkMode } from '../mode';
 import { compareMatrix } from '../results/compare';
 import { canRunDropsBatch } from '../selectors';
 import { runCoreBulkSim } from './core_sim';
-import { rankingMetricOf, setRankingMetric } from './metric';
+import { rankingOverrides, setRankingMetric } from './metric';
 import { bulkProgress, cancelBulkBatch, refreshBulkCombinations, runBulkBatch } from './run';
 import { setBulkTopResults } from './top_results';
 
@@ -1190,35 +1190,27 @@ describe('runBulkBatch', () => {
 	);
 
 	it.each([
-		['gear', CORE_RESULT, 'gearResults', { topResults: 5 }, 0.3],
-		['drops', DROPS_CORE_RESULT, 'dropsResults', { rankToBaseline: true }, 0],
-	] as const)(
-		'asks %s to rank a tank’s Score on the stored weights and keeps them with the results, with the target the rows all ran to',
-		async (mode, result, field, overrides, targetErrorPct) => {
-			const host = batchHost({ mode });
-			vi.spyOn(host.player, 'getPlayerSpec').mockReturnValue(PlayerSpecs.ProtectionWarrior);
-			Object.assign(host.sim, { getRunPrecision: () => ({ precisionMode: 'target', target: 0.3 }) });
-			patchSlice(host.player.sim.store, 'ui', { showThreatMetrics: true });
-			setDropsSources(host.player, [DRAKKISATH]);
-			setRankingMetric(host.player, mode, PrecisionMetric.PrecisionMetricScore);
-			const weights = { dps: 0, tps: 3, dtps: 0, tmi: 1, chanceOfDeath: 0 };
-			setScoreMix(host.player, { scoreWeights: weights, scoreCustom: true });
-			vi.mocked(runCoreBulkSim).mockResolvedValue(result as never);
+		['gear', CORE_RESULT, 'gearResults', { topResults: 5 }],
+		['drops', DROPS_CORE_RESULT, 'dropsResults', { rankToBaseline: true }],
+	] as const)('asks %s to rank a tank’s Score on the stored weights and keeps them with the results', async (mode, result, field, overrides) => {
+		const host = batchHost({ mode });
+		vi.spyOn(host.player, 'getPlayerSpec').mockReturnValue(PlayerSpecs.ProtectionWarrior);
+		patchSlice(host.player.sim.store, 'ui', { showThreatMetrics: true });
+		setDropsSources(host.player, [DRAKKISATH]);
+		setRankingMetric(host.player, mode, PrecisionMetric.PrecisionMetricScore);
+		const scoreWeights = { dps: 0, tps: 3, dtps: 0, tmi: 1, cod: 0 };
+		setScoreMix(host.player, { scoreWeights, scoreCustom: true });
+		vi.mocked(runCoreBulkSim).mockResolvedValue(result as never);
 
-			await runBulkBatch(host);
+		await runBulkBatch(host);
 
-			expect(calls()[0][3]).toMatchObject({ ...overrides, rankingMetric: PrecisionMetric.PrecisionMetricScore, scoreWeights: weights });
-			expect(bulkState(host.player)[field]![0].results).toMatchObject({
-				metric: PrecisionMetric.PrecisionMetricScore,
-				score: { weights, targetErrorPct },
-			});
-		},
-	);
+		expect(calls()[0][3]).toMatchObject({ ...overrides, rankingMetric: PrecisionMetric.PrecisionMetricScore, scoreWeights });
+		expect(bulkState(host.player)[field]![0].results).toMatchObject({ metric: PrecisionMetric.PrecisionMetricScore, scoreWeights });
+	});
 
 	it('asks for the slider’s Score without power tools, whatever custom mix is stored', async () => {
 		const host = batchHost({ mode: 'gear', powerTools: false });
 		vi.spyOn(host.player, 'getPlayerSpec').mockReturnValue(PlayerSpecs.ProtectionWarrior);
-		Object.assign(host.sim, { getRunPrecision: () => ({ precisionMode: 'target', target: 0.1 }) });
 		patchSlice(host.player.sim.store, 'ui', { showThreatMetrics: true });
 		setRankingMetric(host.player, 'gear', PrecisionMetric.PrecisionMetricScore);
 		setScoreMix(host.player, { scoreCustom: true, scoreSlider: scoreSliderWeights(40) });
@@ -1226,9 +1218,9 @@ describe('runBulkBatch', () => {
 
 		await runBulkBatch(host);
 
-		const weights = ScoreWeights.create({ dps: 60, chanceOfDeath: 40 });
-		expect(calls()[0][3]).toMatchObject({ scoreWeights: weights });
-		expect(bulkState(host.player).gearResults![0].results.score).toEqual({ weights, targetErrorPct: 0.1 });
+		const scoreWeights = ScoreWeights.create({ dps: 60, cod: 40 });
+		expect(calls()[0][3]).toMatchObject({ scoreWeights });
+		expect(bulkState(host.player).gearResults![0].results.scoreWeights).toEqual(scoreWeights);
 	});
 
 	it('stores the Gear and the Builds metric apart, and loads both back on the next page load', () => {
@@ -1253,8 +1245,8 @@ describe('runBulkBatch', () => {
 
 		initBulk(host);
 
-		expect(rankingMetricOf(host, 'gear')).toBe(DPS);
-		expect(rankingMetricOf(host, 'builds')).toBe(DPS);
+		expect(rankingOverrides(host, 'gear').rankingMetric).toBe(DPS);
+		expect(rankingOverrides(host, 'builds').rankingMetric).toBe(DPS);
 		expect(loadStoredBulkRankingMetrics(host.player)).toEqual(stored);
 	});
 
@@ -1263,10 +1255,10 @@ describe('runBulkBatch', () => {
 		patchBulkState(host.player, { gearMetric: PrecisionMetric.PrecisionMetricDtps });
 		patchSlice(host.player.sim.store, 'ui', { showThreatMetrics: true });
 
-		expect(rankingMetricOf(host, 'gear')).toBe(DPS);
+		expect(rankingOverrides(host, 'gear').rankingMetric).toBe(DPS);
 		vi.spyOn(host.player, 'getPlayerSpec').mockReturnValue(PlayerSpecs.ProtectionWarrior);
-		expect(rankingMetricOf(host, 'gear')).toBe(PrecisionMetric.PrecisionMetricDtps);
-		expect(rankingMetricOf(host, 'builds')).toBe(DPS);
+		expect(rankingOverrides(host, 'gear').rankingMetric).toBe(PrecisionMetric.PrecisionMetricDtps);
+		expect(rankingOverrides(host, 'builds').rankingMetric).toBe(DPS);
 	});
 
 	it('ranks Drops on a stored HPS for a healing spec with healing metrics shown, and on DPS for any other spec, a tank with threat metrics shown too', () => {

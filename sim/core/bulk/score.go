@@ -36,7 +36,7 @@ func (ranking *bulkRanking) foldWeighted(lane int32, values rounds.RankedValues)
 }
 
 // Writes the lanes' Scores from their weighted metrics, every iteration again: a Score is against the baseline's means,
-// which move with every round. So a row's Score is the weighted sum of the changes its other metrics show, in percent or
+// which move with every round. So a row's Score is 1,000 plus the weighted changes its other metrics show, in percent or
 // in percentage points (rounds.ScoreInPoints). Any other weighted metric whose mean is 0 or less has no percent change,
 // and the run ends with an error.
 func (ranking *bulkRanking) rescore(lanes []int32) *proto.ErrorOutcome {
@@ -71,14 +71,13 @@ func (ranking *bulkRanking) rescore(lanes []int32) *proto.ErrorOutcome {
 					scores[j] += float64(point * value)
 				}
 			}
-			for _, score := range scores {
-				others.Add(score)
-			}
-			for j, value := range metrics[rounds.DeathIndex] {
-				scores[j] += float64(points[rounds.DeathIndex] * value)
-			}
-			for _, score := range scores {
-				l.sums.Add(score)
+			deaths := metrics[rounds.DeathIndex] // Nil without a weight.
+			for j := range scores {
+				others.Add(scores[j])
+				if deaths != nil {
+					scores[j] += float64(points[rounds.DeathIndex] * deaths[j])
+				}
+				l.sums.Add(scores[j])
 			}
 		}
 		deathPoint := points[rounds.DeathIndex]
@@ -98,13 +97,23 @@ func deathSlack(deaths, rest float64) float64 {
 	return math.Sqrt((rest + deaths) / (rest + deaths/(rounds.DeathTargetPoints*rounds.DeathTargetPoints)))
 }
 
+// The paired standard error that cull holds against its threshold. On a Score it counts one death more than the lanes have
+// seen: a rare one may still be to come after the first looks, and until then neither the means nor the error show it.
+func (ranking *bulkRanking) cullError(standardError float64, n int32) float64 {
+	if ranking.scoreShares == nil {
+		return standardError
+	}
+	death := rounds.ScoreBaseline * ranking.scoreShares[rounds.DeathIndex] / float64(n)
+	return math.Sqrt(float64(standardError*standardError) + float64(death*death))
+}
+
 // How many times the Target ± the difference of two lanes may be off by: the noisier lane's on a Score, and on the chance
 // of death the percentage points a percent of the target asks for.
 func (ranking *bulkRanking) slack(a, b int32) float64 {
 	switch ranking.metric {
 	case proto.PrecisionMetric_PrecisionMetricScore:
 		return max(ranking.lanes[a].slack, ranking.lanes[b].slack)
-	case proto.PrecisionMetric_PrecisionMetricChanceOfDeath:
+	case proto.PrecisionMetric_PrecisionMetricCod:
 		return rounds.DeathTargetPoints
 	}
 	return 1
@@ -124,12 +133,12 @@ func (ranking *bulkRanking) keptLanes() []int32 {
 	return lanes
 }
 
-// A lane's 95 % ± in percent of its mean, over its slack, so it holds against the Target ± as it is. A Score's is in percent
-// of rounds.ScoreBaseline and the wider of two: the ± of its own metrics, and the ± of its paired difference to the
-// baseline, which is the one its row shows.
+// A lane's 95 % ± divided by its slack, to compare with the Target ±. It is in percent of the lane's mean, and in
+// percentage points on the chance of death. A Score's is in percent of rounds.ScoreBaseline and the wider of two: the ± of
+// its own metrics, and the ± of its paired difference to the baseline, which is the one its row shows.
 func (ranking *bulkRanking) laneErrorPct(lane int32) float64 {
 	sums := ranking.lanes[lane].sums
-	if ranking.metric == proto.PrecisionMetric_PrecisionMetricChanceOfDeath {
+	if ranking.metric == proto.PrecisionMetric_PrecisionMetricCod {
 		return sums.HalfWidth(rounds.Z95) / ranking.slack(lane, lane)
 	}
 	if ranking.scoreShares == nil {

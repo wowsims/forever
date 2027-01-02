@@ -89,7 +89,7 @@ const rankingBlockOf = (rankingMetric: PrecisionMetric, lane: number, result: Ra
 		[PrecisionMetric.PrecisionMetricTps, player?.threat?.allValues ?? []],
 		[PrecisionMetric.PrecisionMetricDtps, player?.dtps?.allValues ?? []],
 		[PrecisionMetric.PrecisionMetricTmi, player?.tmi?.allValues ?? []],
-		[PrecisionMetric.PrecisionMetricChanceOfDeath, (player?.died ?? []).map(died => (died ? 100 : 0))],
+		[PrecisionMetric.PrecisionMetricCod, (player?.died ?? []).map(died => (died ? 100 : 0))],
 	]);
 	const values = metrics.get(ranked);
 	metrics.delete(ranked);

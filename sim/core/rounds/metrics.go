@@ -57,7 +57,7 @@ func RankedMetrics(player *proto.UnitMetrics) [6]*proto.DistributionMetrics {
 
 // The metric's index in RankedMetrics, or DPS for a metric it does not name.
 func RankedIndex(metric proto.PrecisionMetric) int {
-	if metric == proto.PrecisionMetric_PrecisionMetricChanceOfDeath {
+	if metric == proto.PrecisionMetric_PrecisionMetricCod {
 		return DeathIndex
 	}
 	return MetricIndex(metric)

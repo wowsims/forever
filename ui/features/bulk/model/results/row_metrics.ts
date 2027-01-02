@@ -1,34 +1,10 @@
 import { PrecisionMetric } from '@generated/proto/api';
 import type { TopGearResult } from '@sim/bulk/types';
+import { metricLead } from '@sim/settings/display_metrics';
 
 import { baselineSignificance, hasPairedDiffToBaseline, pairedMargin95, rowConf95, simsAsBaseline } from './tie_chains';
 
-const isDeath = (metric: PrecisionMetric | undefined): boolean => metric === PrecisionMetric.PrecisionMetricChanceOfDeath;
-
-/** Whether the metric's changes are in percentage points: TMI and the chance of death are in percent themselves. As ScoreInPoints in sim/core/rounds/score.go. */
-export const isInPoints = (metric: PrecisionMetric): boolean => metric === PrecisionMetric.PrecisionMetricTmi || isDeath(metric);
-
-/** A gain in percent of the baseline's value, signed as the gain, 0 over a baseline of 0. A gain in points stays as it is. */
-export const gainPct = (gain: number, baseline: number, metric: PrecisionMetric): number => {
-	if (isInPoints(metric)) return gain;
-	return baseline ? (gain / baseline) * 100 : 0;
-};
-
-const LOWER_FIRST: readonly PrecisionMetric[] = [
-	PrecisionMetric.PrecisionMetricDtps,
-	PrecisionMetric.PrecisionMetricTmi,
-	PrecisionMetric.PrecisionMetricChanceOfDeath,
-];
-
-/** DTPS, TMI and the chance of death rank the lowest mean first, as lowerFirst in sim/core/bulk/ranking.go. */
-export const lowerIsBetter = (metric: PrecisionMetric): boolean => LOWER_FIRST.includes(metric);
-
-/**
- * How far a difference to the baseline puts a row ahead of it in the metric's order, as lead in sim/core/bulk/ranking.go:
- * the difference, negated for a metric that ranks the lowest mean first. Every order and upgrade test reads it, and every
- * shown difference stays the row minus the baseline.
- */
-export const metricLead = (diff: number, metric: PrecisionMetric): number => (lowerIsBetter(metric) ? -diff : diff);
+const isDeath = (metric: PrecisionMetric | undefined): boolean => metric === PrecisionMetric.PrecisionMetricCod;
 
 /**
  * The ranked metric over the baseline's. On a row with a paired difference it is that difference, which may come from a

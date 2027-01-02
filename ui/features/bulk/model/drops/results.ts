@@ -6,12 +6,13 @@ import { type BulkHands, type BulkSimItemSlot, compareBulkSlots, getBulkItemSlot
 import type { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
+import { gainPct, metricLead } from '@sim/settings/display_metrics';
 import { BULK_DROPS_ORDERS, type BulkDropsOrder } from '@sim/state/sim_store';
 import { pushTo } from '@sim/utils/collections';
 import { sum } from '@sim/utils/math';
 
 import { formatBulkItemName } from '../results/format';
-import { baselineGap, bulkRowMetrics, byGain, gainPct, metricLead, otherRowMetrics } from '../results/row_metrics';
+import { baselineGap, bulkRowMetrics, byGain, otherRowMetrics } from '../results/row_metrics';
 import { buildTieChains, isTiedWithBaseline, rowsTied } from '../results/tie_chains';
 import { dropsFactionItems, dropsItemKey, wornItemKeys } from './items';
 import { dropsLevelItemById } from './settings';
@@ -444,7 +445,7 @@ export const dropsDowngrades = (
 ): ReadonlySet<DropsResultItem> => {
 	const { originalGearResults: current, iterations } = results;
 	const gainsElsewhere = (row: BulkRankedResult) =>
-		!results.score &&
+		!results.scoreWeights &&
 		otherRowMetrics(row, results, otherMetrics, { drops: true }).some(
 			({ metric, diff, significance }) => significance.isDiff && metricLead(diff, metric) > 0,
 		);

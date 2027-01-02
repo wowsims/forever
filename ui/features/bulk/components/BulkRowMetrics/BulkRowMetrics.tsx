@@ -24,10 +24,10 @@ export interface BulkRowMetricsProps {
 export const BulkRowMetrics = ({ row, results, metrics, drops, isBase, noColor }: BulkRowMetricsProps) => {
 	const powerTools = useUiStore('showPowerTools');
 	const hidden = powerTools ? {} : { spread: 0, aboveTarget: false };
-	if (!results.score) {
+	if (!results.scoreWeights) {
 		const entries = otherRowMetrics(row, results, metrics, { drops }).map(entry => ({ ...entry, ...hidden }));
 		return <BulkOtherMetrics metrics={entries} isBase={isBase} noColor={noColor} />;
 	}
-	const entries = scoreRowMetrics(row, results, results.score, metrics, { drops }).map(entry => ({ ...entry, ...hidden }));
+	const entries = scoreRowMetrics(row, results, results.scoreWeights, metrics, { drops }).map(entry => ({ ...entry, ...hidden }));
 	return <BulkScoreMetrics metrics={entries} isBase={isBase} noColor={noColor} />;
 };

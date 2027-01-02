@@ -420,7 +420,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       tests. The total sits inside the runner's hold so the fraction never falls.
     - `ProgressMetrics.projected_iterations` says a forecast is there, and the bar and the percent run from it. So on
       many workers they do not wait for the whole first wave.
-    - Threat, DTPS and TMI targets get no forecast, as a running block reports raid DPS and HPS alone.
+    - Threat, DTPS, TMI and Score targets get no forecast, as a running block reports raid DPS and HPS alone.
 - **Stat weights decide the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`.
     - In the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to `core.RoundDecide`

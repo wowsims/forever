@@ -121,9 +121,9 @@ describe('the runs', () => {
 		expect(runSim.mock.calls.map(([options]) => (options as { precision?: boolean }).precision)).toEqual([true, undefined]);
 	});
 
-	it('follows the Score while it is on, for a tank with threat metrics and power tools shown alone', async () => {
+	it('sends the Score’s mix only for a tank with the Score on and threat metrics and power tools shown', async () => {
 		const runSim = vi.fn((_options: object) => Promise.resolve(ErrorOutcome.create({ type: ErrorOutcomeType.ErrorOutcomeError })));
-		const scoreWeights = { dps: 0, tps: 1, dtps: 1, tmi: 0, chanceOfDeath: 0 };
+		const scoreWeights = { dps: 0, tps: 1, dtps: 1, tmi: 0, cod: 0 };
 		const on = { singleScore: true, isTankSpec: true, threat: true, powerTools: true };
 		const state = { ...on };
 		const host = Object.assign(Object.create(SimHostObject.prototype), {

@@ -5,7 +5,7 @@ import { translateSlotName } from '@i18n/localization';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import { ActionId } from '@sim/proto/action_id';
 import type { EquippedItem } from '@sim/proto/equipped_item';
-import { metricKeyOf } from '@sim/settings/display_metrics';
+import { gainPct, isInPoints, metricKeyOf } from '@sim/settings/display_metrics';
 import { csvText, type CsvValue, toCsv } from '@sim/utils/csv';
 
 import { encounterLabel } from '../builds/encounters';
@@ -15,7 +15,7 @@ import { settingsLabel } from '../builds/settings_entries';
 import { talentsLabel } from '../builds/talents';
 import { changedEnchantLabels } from './compare';
 import { formatBulkItemLabel } from './format';
-import { bulkRowMetrics, byGain, gainPct, isInPoints, otherRowMetrics } from './row_metrics';
+import { bulkRowMetrics, byGain, otherRowMetrics } from './row_metrics';
 
 export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-upgrades-results.csv';
 

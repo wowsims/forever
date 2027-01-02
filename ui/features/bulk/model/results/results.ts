@@ -1,18 +1,10 @@
 import { applySavedSettings } from '@features/settings/model/saved_settings';
-import type { PrecisionMetric } from '@generated/proto/api';
+import type { PrecisionMetric, ScoreWeights } from '@generated/proto/api';
 import i18n from '@i18n/config';
-import type {
-	BulkGearSetup,
-	BulkPlayerSettingsSetup,
-	BulkRankedResult,
-	BulkResults,
-	BulkRotationSetup,
-	BulkScoreRun,
-	BulkTalentSetup,
-	TopGearResult,
-} from '@sim/bulk/types';
+import type { BulkGearSetup, BulkPlayerSettingsSetup, BulkRankedResult, BulkResults, BulkRotationSetup, BulkTalentSetup, TopGearResult } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
 import { gearIdentityKey } from '@sim/proto/items';
+import { metricLead } from '@sim/settings/display_metrics';
 import type { IndividualSimHost } from '@sim/sim_host';
 import { batch } from '@sim/state/batch';
 import { BULK_RANKING_TOP_RESULT_ITERATIONS } from '@sim/wasm/bulk_sim/constants_auto_gen';
@@ -22,7 +14,6 @@ import { bonusStatsKey } from '../builds/gear_setups';
 import { rotationKey } from '../builds/rotations';
 import { settingsContentKey } from '../builds/settings_entries';
 import type { CoreBulkSimResult } from '../run/core_sim';
-import { metricLead } from './row_metrics';
 import { buildTieChains } from './tie_chains';
 
 export interface BulkFinishedRequest {
@@ -63,13 +54,13 @@ interface NamedRow {
 // carries the gear the setup holds, so it keys, compares and equips alike under every encounter whatever ring enchants
 // the request's professions sent. Any other request's baseline is a row only when a gear setup stands for it. The
 // ranking keeps the `topResults` best rows besides the current gear's, every row at 0. Best is by `metric`, the one every
-// request ranked on, so DTPS and TMI keep the lowest.
+// request ranked on, so DTPS and the chance of death keep the lowest.
 export const rankEncounterResults = (
 	requests: readonly BulkFinishedRequest[],
 	currentGear: Gear,
 	topResults: number,
 	metric: PrecisionMetric,
-	score?: BulkScoreRun,
+	scoreWeights?: ScoreWeights,
 ): BulkResults => {
 	const currentKey = gearIdentityKey(currentGear);
 	const [first] = requests;
@@ -111,7 +102,7 @@ export const rankEncounterResults = (
 	const iterations = Math.max(1, Math.min(...requests.map(({ result }) => result.iterations || BULK_RANKING_TOP_RESULT_ITERATIONS)));
 	return {
 		metric,
-		score,
+		scoreWeights,
 		chains: buildTieChains(ranked, current, iterations),
 		originalGearResults: current ?? ranked[0],
 		referenceIsCurrent: current !== null,

@@ -156,7 +156,7 @@ enum PrecisionMetric {
 	PrecisionMetricDtps = 3;
 	PrecisionMetricTmi = 4;
 	PrecisionMetricScore = 5; // The metrics ScoreWeights names as one number.
-	PrecisionMetricChanceOfDeath = 6; // In percent.
+	PrecisionMetricCod = 6; // In percent.
 }
 
 // How much each metric counts in a Score, as its share of the weights' sum. A Score is 1,000 for what it is measured
@@ -167,7 +167,7 @@ message ScoreWeights {
 	double tps = 2;
 	double dtps = 3;
 	double tmi = 4;
-	double chance_of_death = 5;
+	double cod = 5; // The chance of death.
 }
 
 // A Target ± run: it runs in blocks until the metric's 95% ± is at most target_error_pct of its mean, or to its cap.
@@ -1265,7 +1265,7 @@ message BulkGearResult {
 	// Counted from 1 in rank order. A row whose order against the first row of the group above is not clear, at
 	// BulkRankingSettleZ paired standard errors, takes that group's number and shows as tied with that row.
 	int32 tie_group = 8;
-	// Every metric but the ranked one, so all five with PrecisionMetricScore, each at the ± the row's iterations give it: the
+	// Every metric but the ranked one, so all six with PrecisionMetricScore, each at the ± the row's iterations give it: the
 	// run ranks and stops on the ranked one alone.
 	repeated BulkMetricResult other_metrics = 9;
 	// On a Score with a Target ±, the ± in percent of 1,000 the run asks of this row: the target, wider by the noise of its
@@ -1360,7 +1360,7 @@ message BulkRankingDecideResult {
 	BulkSimResult result = 5; // Set when end is.
 	ErrorOutcome error = 6; // Ends the run; the session is closed.
 	double baseline_dps = 7; // The baseline's mean so far.
-	double error_pct = 8; // With a Target ±, the widest 95 % ± among the shown rows and the baseline; 0 with a count.
+	double error_pct = 8; // With a Target ±, the widest 95 % ± among the shown rows and the baseline, each as it compares with the target (laneErrorPct in sim/core/bulk); 0 with a count.
 	int32 settled_pairs = 9; // As ProgressMetrics.settled_pairs.
 	int32 total_pairs = 10; // As ProgressMetrics.total_pairs.
 }

@@ -19,13 +19,13 @@ const run = ({ dps = 500, tps = 1700, dtps = 540, tmi = 20, deaths = 20 }, itera
 	} as unknown as SimResult;
 };
 
-const WEIGHTS = ScoreWeights.create({ dps: 10, tps: 70, dtps: 10, tmi: 5, chanceOfDeath: 5 });
+const WEIGHTS = ScoreWeights.create({ dps: 10, tps: 70, dtps: 10, tmi: 5, cod: 5 });
 
 describe('referenceScore', () => {
 	it('scores a run against the reference’s 1,000, with more damage taken, a higher TMI and more deaths taking points away', () => {
 		const scored = referenceScore(run({ dps: 505, tps: 1734, dtps: 567, tmi: 24, deaths: 30 }), run({}), WEIGHTS);
 		if (!('points' in scored)) throw new Error('not scored');
-		expect(scored.points.map(({ key }) => key)).toEqual(['dps', 'tps', 'dtps', 'tmi', 'chanceOfDeath']);
+		expect(scored.points.map(({ key }) => key)).toEqual(['dps', 'tps', 'dtps', 'tmi', 'cod']);
 		// Four points more TMI count as 4% and ten points more deaths as 10%, whatever the reference reads.
 		[1, 14, -5, -2, -5].forEach((points, index) => expect(scored.points[index].points).toBeCloseTo(points));
 		expect(scored.score).toBeCloseTo(1003);
@@ -41,6 +41,10 @@ describe('referenceScore', () => {
 	it('names a weighted metric that averages 0 or less in the reference, and reads past one with no weight', () => {
 		expect(referenceScore(run({}), run({ dtps: 0 }), WEIGHTS)).toEqual({ unscored: 'dtps' });
 		expect(referenceScore(run({}), run({ dtps: 0 }), ScoreWeights.create({ tps: 1 }))).toMatchObject({ score: 1000 });
+	});
+
+	it('gives no Score for a mix in which nothing counts', () => {
+		expect(referenceScore(run({}), run({}), ScoreWeights.create())).toEqual({ unscored: null });
 	});
 
 	it('counts the first deaths against a reference in which nobody died', () => {

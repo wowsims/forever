@@ -131,7 +131,7 @@ func TestBulkRankingSessionMatchesTheRuleInMemory(t *testing.T) {
 	} {
 		request := sessionTestRequest()
 		request.RankingMetric = metric
-		request.ScoreWeights = &proto.ScoreWeights{Dps: 1, Tps: 7, ChanceOfDeath: 1}
+		request.ScoreWeights = &proto.ScoreWeights{Dps: 1, Tps: 7, Cod: 1}
 		if target > 0 {
 			request.BaseRequest.SimOptions.Precision = &proto.SimPrecision{TargetErrorPct: target}
 		}

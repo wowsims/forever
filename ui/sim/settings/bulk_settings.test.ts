@@ -47,7 +47,7 @@ describe('loadStoredBulkRankingMetrics', () => {
 		expect(loadStoredBulkRankingMetrics(player)).toBeNull();
 
 		const scoreWeights = ScoreWeights.create({ tps: 3, tmi: 1 });
-		const scoreSlider = ScoreWeights.create({ dps: 30, chanceOfDeath: 70 });
+		const scoreSlider = ScoreWeights.create({ dps: 30, cod: 70 });
 		patchBulkState(player, {
 			gearMetric: PrecisionMetric.PrecisionMetricTps,
 			buildsMetric: PrecisionMetric.PrecisionMetricTmi,

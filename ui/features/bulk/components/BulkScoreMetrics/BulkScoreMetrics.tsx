@@ -1,14 +1,14 @@
 import { formatScorePoints, ScorePoints } from '@features/components/ScorePoints';
 import i18n from '@i18n/config';
-import { formatToNumber, formatToPercent } from '@sim/utils/format';
+import { gainPct } from '@sim/settings/display_metrics';
+import { formatToPercent } from '@sim/utils/format';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { Fragment, useId } from 'react';
 
 import { formatBulkPct } from '../../model/results/format';
-import { gainPct } from '../../model/results/row_metrics';
 import type { BulkScoreRowMetrics } from '../../model/results/score';
 import { metricLabel } from '../../model/run/metric';
-import { BulkMetricError } from '../BulkOtherMetrics';
+import { BulkMetricValue } from '../BulkOtherMetrics';
 
 export interface BulkScoreMetricsProps {
 	metrics: readonly BulkScoreRowMetrics[];
@@ -30,21 +30,17 @@ export const BulkScoreMetrics = ({ metrics, isBase = false, noColor = false }: B
 			<div
 				className="mt-2 grid grid-cols-[auto_1fr_auto_auto] items-baseline gap-x-2 gap-y-1 text-xs whitespace-nowrap tabular-nums"
 				data-testid="bulk-score-metrics">
-				{metrics.map(({ metric, avg, plusMinus, spread, diff, baselineAvg, share, points, aboveTarget }) => {
+				{metrics.map(entry => {
+					const { metric, diff, baselineAvg, share, points, aboveTarget } = entry;
 					const label = metricLabel(metric);
 					return (
 						<Fragment key={metric}>
-							<span className="text-gray-400">{label}</span>
-							<span>
-								{formatToNumber(avg, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-								<BulkMetricError
-									plusMinus={plusMinus}
-									spread={spread}
-									tooltipId={tooltipId}
-									marginTooltip={t(aboveTarget ? 'metric_above_target' : 'metric_margin', { metric: label })}
-									warn={aboveTarget}
-								/>
-							</span>
+							<BulkMetricValue
+								entry={entry}
+								tooltipId={tooltipId}
+								marginTooltip={t(aboveTarget ? 'metric_above_target' : 'metric_margin', { metric: label })}
+								warn={aboveTarget}
+							/>
 							<span className="text-right text-gray-400">{!isBase && formatBulkPct(gainPct(diff, baselineAvg, metric), metric)}</span>
 							{isBase || share === 0 ? (
 								<span />

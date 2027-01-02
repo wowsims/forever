@@ -10,7 +10,7 @@ import { Tooltip } from '@ui-kit/Tooltip';
 import { Fragment, type ReactNode, useId } from 'react';
 
 import { referenceScore } from '../../model/reference_score';
-import { resultMetricLabel, scoreMetricLabel } from '../../model/sim_results';
+import { resultMetricLabel, resultMetricShortLabel } from '../../model/sim_results';
 import { ResultMetricValue } from '../ResultMetricValue';
 
 export interface ReferenceScoreProps {
@@ -41,7 +41,7 @@ export const ReferenceScore = ({ current, reference, weights, mix }: ReferenceSc
 					</span>
 				) : (
 					<span className="text-xs font-normal text-danger" data-testid="reference-score-unscored">
-						{t('unscored', { metric: scoreMetricLabel(scored.unscored) })}
+						{scored.unscored ? t('unscored', { metric: resultMetricShortLabel(scored.unscored) }) : t('empty')}
 					</span>
 				)}
 				<Popover
@@ -60,7 +60,7 @@ export const ReferenceScore = ({ current, reference, weights, mix }: ReferenceSc
 				<div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 text-xs tabular-nums">
 					{scored.points.map(({ key, points }) => (
 						<Fragment key={key}>
-							<span className="text-gray-400">{scoreMetricLabel(key)}</span>
+							<span className="text-gray-400">{resultMetricShortLabel(key)}</span>
 							<ScorePoints points={points} scale={Math.max(...scored.points.map(entry => Math.abs(entry.points)))} />
 						</Fragment>
 					))}
