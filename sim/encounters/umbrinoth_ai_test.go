@@ -48,11 +48,42 @@ func TestUmbrinothLoggedMix(t *testing.T) {
 	}
 
 	preset := core.GetPresetTargetWithID(umbrinothID)
+	t.Run("default fixes every Slash at six players", func(t *testing.T) {
+		sim := newSim(guardian, preset.TunedConfig(), 1)
+		sim.Reset()
+		ai := sim.Encounter.AllTargets[0].AI.(*umbrinothAI)
+		if ai.soakers != 6 {
+			t.Fatalf("default fixed soakers = %d, want six", ai.soakers)
+		}
+		for _, stacks := range []int32{0, 1, 4} {
+			if got := ai.slashSoakers(sim, stacks, 8); got != 6 {
+				t.Fatalf("default Slash with %d stacks used %d players, want six", stacks, got)
+			}
+		}
+	})
+	t.Run("raid soak strategy shares Slash with six to ten players", func(t *testing.T) {
+		boss := preset.TunedConfig()
+		boss.TargetInputs[0].NumberValue = 0
+		boss.TargetInputs[1].EnumValue = umbrinothRaidSoaks
+		sim := newSim(guardian, boss, 1)
+		sim.Reset()
+		ai := sim.Encounter.AllTargets[0].AI.(*umbrinothAI)
+		for range 200 {
+			for _, stacks := range []int32{0, 1, 4} {
+				if got := ai.slashSoakers(sim, stacks, 8); got < 6 || got > 10 {
+					t.Fatalf("raid soak with %d stacks used %d players, want six to ten", stacks, got)
+				}
+			}
+		}
+	})
 	t.Run("same logged pulls for every tank class", func(t *testing.T) {
 		seenRaidSoaks, seenSoloSoaks := false, false
 		for seed := int64(1); seed <= 24; seed++ {
-			guardianSim := newSim(guardian, preset.TunedConfig(), seed)
-			warriorSim := newSim(warrior, preset.TunedConfig(), seed)
+			loggedMix := preset.TunedConfig()
+			loggedMix.TargetInputs[0].NumberValue = 0
+			loggedMix.TargetInputs[1].EnumValue = 0
+			guardianSim := newSim(guardian, loggedMix, seed)
+			warriorSim := newSim(warrior, loggedMix, seed)
 			guardianSim.Reset()
 			warriorSim.Reset()
 			bear := guardianSim.Encounter.AllTargets[0].AI.(*umbrinothAI)
@@ -83,6 +114,7 @@ func TestUmbrinothLoggedMix(t *testing.T) {
 		low := preset.TunedConfig()
 		low.TargetInputs[2].EnumValue = umbrinothLowExposure
 		high := preset.TunedConfig()
+		high.TargetInputs[0].NumberValue = 0
 		high.TargetInputs[1].EnumValue = umbrinothFrequentSoloSoaks
 		high.TargetInputs[2].EnumValue = umbrinothHighExposure
 		high.TargetInputs[3].EnumValue = umbrinothFelhunterClear
@@ -121,8 +153,13 @@ func TestUmbrinothLoggedMix(t *testing.T) {
 			if want := umbrinothLoggedPulls[profile].healingHPS * sim.Duration.Seconds() / 2; math.Abs(total-want) > 0.001 {
 				t.Fatalf("modeled healing totaled %.3f, want %.3f at half of the preset HPS", total, want)
 			}
-			if len(healTimes) != int(sim.Duration.Seconds()) || healTimes[0] >= time.Second {
-				t.Fatalf("heals landed at %v, want one per scheduled slot with the first advanced for low health", healTimes)
+			if len(healTimes) != int(sim.Duration.Seconds()) {
+				t.Fatalf("heals landed at %v, want one per scheduled slot", healTimes)
+			}
+			for i, at := range healTimes {
+				if want := time.Duration(i+1) * time.Second; at != want {
+					t.Fatalf("heal %d landed at %v, want %v", i+1, at, want)
+				}
 			}
 			return total, pulses
 		}
@@ -190,7 +227,9 @@ func TestUmbrinothInfernalSlashStacksByPreviousSoakSize(t *testing.T) {
 		}
 	}
 	raid := core.SinglePlayerRaidProto(makeWarrior("Tank"), &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{})
-	raid.Parties[0].Players = append(raid.Parties[0].Players, makeWarrior("Soaker"))
+	soakerProto := makeWarrior("Soaker")
+	soakerProto.BonusStats = &proto.UnitStats{Stats: stats.Stats{stats.FireResistance: 315}.ToProtoArray()}
+	raid.Parties[0].Players = append(raid.Parties[0].Players, soakerProto)
 	boss := core.GetPresetTargetWithID(umbrinothID).TunedConfig()
 	sim := core.NewTestSim(raid, &proto.Encounter{Duration: 45, Targets: []*proto.Target{boss}})
 	sim.PrePull()

@@ -218,6 +218,21 @@ estimated mitigation and cooldown coverage. Set the three encounter controls fro
   six-player soak has a base share of 1,674 and 1,662 damage before absorbs. This fits a 1.20 stack multiplier
   and 0.8272 mitigation. [Drive tank events](https://forever.warcraftlogs.com/reports/m13p7N9DXTGzfkbj?fight=125&type=damage-taken&view=events)
 
+### Raid-soak default
+
+- A follow-up audit of 87 ten-player ranked kills on December 16 to 21 reported fewer solo soaks. Tank Slash damage
+  averaged 1,877 before mitigation across the mixed strategies. The standard error was 100.
+  [Ranked kill audit](https://github.com/wowsims/forever/issues/76#issuecomment-7937265045)
+- A published analysis of six kills on December 17 to 19 reports that the average soak size by kill ranged from six
+  to ten players. It reports zero resisted damage across nearly 600 Slash hits.
+  [Six-kill analysis](https://talentsforever.com/raids/barrow-deeps/umbrinoth)
+- The default fixes the soak at six players: the tank, three healers and two caster DPS. Set the fixed count to zero
+  to use a strategy. Raid soaks limits the original counts to six through ten players, including the tank.
+  This retains 120 fresh hits and 75 hits stacked after a shared soak in the original sample.
+- Run the default Guardian at 493 ± 22 s with Fire Resistance Aura and the phase and priority healing model. Use 12,288 pulls
+  in batches of 512 from seed 180019. The logged mixture gives 17.33% deaths and 2,071 average Slash damage.
+  The six-to-ten strategy gives 2.16% and 1,183. The fixed six-player soak gives 3.10% and 1,719.
+
 ## Tank healing
 
 Use the same 15 kill reports and primary tanks as the damage comparison. In Healing → Events, select the tank as
@@ -343,7 +358,7 @@ buffs over the fight. Average the resulting 15 uptime percentages, giving each f
   At 485.606 seconds, the higher healing rate reduced deaths from 73.99% to 24.68% over 10,000 paired pulls.
   This comparison holds damage inputs fixed and uses the existing high portal band.
 
-### Phase healing and priority heals
+### Phase healing
 
 - Use the five Guardian healing reports above. Group external healing events by elapsed fraction of the pull.
   Include effective healing, overheal and consumed absorbs. Exclude the tank's own healing and shield fades.
@@ -359,12 +374,32 @@ buffs over the fight. Average the resulting 15 uptime percentages, giving each f
 
 - Normalize each pull's window rates to its full-pull HPS. Move the final window with the final phase setting.
   Apply each rate only to the part of the heal's scheduled interval that falls in that window.
-- When the tank stays at or below 40% health for 300 ms, advance the next scheduled heal.
-  During the Slash windup, also advance a heal due after the cast if the tank is below 80% after 400 ms.
-  An advanced heal uses its scheduled amount and skips its original slot. Subsequent slots keep their cadence.
+- The priority-heal trial advanced the next heal after 300 ms at or below 40% health. It could also advance a heal
+  due after Slash if the tank was below 80% after 400 ms of the cast. The advanced heal kept its scheduled amount.
 - Compare 20,000 paired 495-second Logged mix pulls at the 828 reference with Adaptive Bear.
   Use two batches of 10,000 starting at seeds 1436000 and 1690000. With constant per-pull rates, 11,487 tanks died
   (57.44%). With phase rates and priority heals, 5,708 died (28.54%). The test keeps each profile's total healing budget.
+
+With six soakers, compare healing options on the default Guardian at 493 ± 22 s with Fire Resistance Aura.
+Use 12,288 paired pulls in batches of 512 from seed 180019. Repeat with High add exposure selected.
+
+| Healing model                     | Default add exposure | High add exposure |
+| --------------------------------- | -------------------: | ----------------: |
+| Phase budget with priority heals  |                3.10% |             2.96% |
+| Phase budget with standard timing |                5.15% |             6.30% |
+| Constant rate from each profile   |               15.67% |            34.29% |
+| Fixed 828 HPS across profiles     |               27.05% |            63.69% |
+
+The preset uses standard heal timing. The portal-phase budget changes each heal's size.
+
+## Guardian EP presets
+
+Use the DPS and survival weights in columns H and I of the Weights tab. The sheet measures each stat over one million paired pulls.
+Both columns use Agility as the reference. The Offensive preset uses 60% DPS and 40% survival. The Defensive preset uses 30% DPS and 70% survival.
+[Guardian stat weights](https://docs.google.com/spreadsheets/d/1aLhZOkuaMROA-0j1ILpoTaV_LPdJ1WTK5Bg_xpaDV-M/edit#gid=723627632)
+
+Divide the weights for Hit, Crit, Haste, Expertise and Dodge by their rating points per percentage point. Defense uses one rating per skill point.
+The Bonus Weapon Damage weight equals Main Hand DPS divided by 2.5 at both skews. The gear picker derives it using the Bear Form swing time.
 
 ## Reports
 

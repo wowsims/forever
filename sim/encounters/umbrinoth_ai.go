@@ -47,19 +47,21 @@ func addUmbrinoth() {
 			CanCrush:      true,
 			TargetInputs: []*proto.TargetInput{
 				{
-					Label:     "Infernal Slash soakers",
-					Tooltip:   "Fixed number of players sharing each Slash, including the tank. Use 0 to follow the soak strategy.",
-					InputType: proto.InputType_Number,
+					Label:       "Infernal Slash soakers",
+					Tooltip:     "Fixed number of players sharing each Slash, including the tank. The default is the tank and five ranged players. Use 0 to follow the soak strategy.",
+					InputType:   proto.InputType_Number,
+					NumberValue: 6,
 				},
 				{
 					Label:       "Infernal Slash strategy",
-					Tooltip:     "How the raid shares Slash throughout a pull. Logged mix uses the soak strategy from the same kill as the add exposure.",
+					Tooltip:     "Raid soaks shares each Slash among six to ten players, including the tank. Logged mix uses the soak strategy from the same kill as the add exposure.",
 					InputType:   proto.InputType_Enum,
+					EnumValue:   umbrinothRaidSoaks,
 					EnumOptions: []string{"Logged mix", "Raid soaks", "Frequent solo soaks", "Two-player soaks", "Occasional solo soaks"},
 				},
 				{
 					Label:       "Imp and Felguard exposure",
-					Tooltip:     "Chooses the logged imp and Felguard exposures. At 828 Incoming HPS, the healing budget follows the sampled kill's portal phases. The healer can move a heal earlier for low health or Infernal Slash. Changing Incoming HPS scales the budget.",
+					Tooltip:     "Chooses the logged imp and Felguard exposures. At 828 Incoming HPS, the healing budget follows the sampled kill's portal phases. Changing Incoming HPS scales the budget.",
 					InputType:   proto.InputType_Enum,
 					EnumOptions: []string{"Logged mix", "Low", "Typical", "High"},
 				},
@@ -131,7 +133,9 @@ func (ai *umbrinothAI) Initialize(target *core.Target, config *proto.Target) {
 	ai.registerMarks()
 	ai.registerPhases()
 	ai.registerBerserk()
-	ai.registerTankHealing()
+	if tank := target.CurrentTarget; tank != nil {
+		tank.SetHealingModelBudget(ai.tankHealingBudgetSeconds)
+	}
 
 	ai.adds = make(map[int32][]*umbrinothAddAI)
 	for _, preset := range umbrinothAddPresets {
@@ -218,18 +222,22 @@ func (ai *umbrinothAI) slashSoakers(sim *core.Simulation, stacks int32, previous
 			row = &counts[1]
 		}
 	}
-	// The logged solo repeats after a solo only occurred with one active stack.
+	minSoakers, maxSoakers := 1, len(row)
 	floor := 0
-	if stacks > 1 && previousSoakers == 1 {
+	if ai.strategy == umbrinothRaidSoaks {
+		minSoakers, maxSoakers = 6, 10
+		floor = row[minSoakers-2] // Keep the shared-hit frequencies within the raid's soak range (EV-0317).
+	} else if stacks > 1 && previousSoakers == 1 {
+		// The logged solo repeats after a solo only occurred with one active stack.
 		floor = row[0]
 	}
-	roll := float64(floor) + sim.RandomFloat("Infernal Slash soakers")*float64(row[len(row)-1]-floor)
-	for i, threshold := range row {
-		if roll < float64(threshold) {
-			return i + 1
+	roll := float64(floor) + sim.RandomFloat("Infernal Slash soakers")*float64(row[maxSoakers-1]-floor)
+	for soakers := minSoakers; soakers < maxSoakers; soakers++ {
+		if roll < float64(row[soakers-1]) {
+			return soakers
 		}
 	}
-	return len(row)
+	return maxSoakers
 }
 
 func (ai *umbrinothAI) rollSlash(sim *core.Simulation) bool {
@@ -259,7 +267,7 @@ func (ai *umbrinothAI) registerSlash() {
 		SpellSchool:      core.SpellSchoolFire,
 		DefenseType:      core.DefenseTypeMagic,
 		ProcMask:         core.ProcMaskSpellDamage,
-		Flags:            core.SpellFlagIgnoreResists,
+		Flags:            core.SpellFlagIgnoreResists, // Infernal Slash bypasses resistance (EV-0317).
 		DamageMultiplier: 1,
 	})
 	ai.slash = ai.registerCast(1295903, 1500*time.Millisecond, 15500*time.Millisecond, func(sim *core.Simulation, tank *core.Unit, _ *core.Spell) {
