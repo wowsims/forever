@@ -1,13 +1,13 @@
 import * as PresetUtils from '@app/preset_utils';
 import * as Consumables from '@features/settings/model/consumables_auto_gen';
-import { ConsumesSpec, Profession, Race } from '@generated/proto/common';
+import { AreaType, ConsumesSpec, MobType, Profession, Race } from '@generated/proto/common';
 import { FeralCatDruid_Options as FeralDruidOptions } from '@generated/proto/druid';
 import { Encounter } from '@sim/raid/encounter';
 
 import { CatEp, HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
-import RoleGearSet from './gear_sets/cat.gear.siml';
-import HybridGearSet from './gear_sets/hybrid.gear.siml';
+import PreRaidGearSet from './gear_sets/cat.gear.siml';
+import Phase1GearSet from './gear_sets/phase_1.gear.siml';
 
 // Another raid member's bleed keeps Rend and Tear up.
 export const DefaultOptions = FeralDruidOptions.create({ assumeBleedActive: true });
@@ -44,7 +44,7 @@ export const OtherDefaults = {
 	distanceFromTarget: 25,
 	profession1: Profession.Engineering,
 	profession2: Profession.Enchanting,
-	race: Race.RaceTauren,
+	race: Race.RaceNightElf,
 	reactionTime: 150,
 	reactionTimeMax: 350,
 };
@@ -61,12 +61,12 @@ export const JVMES_APL = {
 export const CatTalents = PresetUtils.makePresetTalents('Cat', '050021-53200032123012125001-055');
 export const HybridTalents = PresetUtils.makePresetTalents('Hybrid', '050012-50230302123110125011-055');
 
-export const CatGear = PresetUtils.makePresetGear('Cat', RoleGearSet);
-export const HybridGear = PresetUtils.makePresetGear('Hybrid', HybridGearSet, {
-	tooltip: 'Shared Hybrid gear for this role, with The Unstoppable Force with Superior Impact and Idol of Ferocity equipped before the pull.',
-});
+export const PreRaidGear = PresetUtils.makePresetGear('Pre-Raid', PreRaidGearSet);
+export const Phase1Gear = PresetUtils.makePresetGear('Phase 1', Phase1GearSet);
 
 const encounter = Encounter.defaultEncounterProto();
-encounter.duration = 180;
-encounter.durationVariation = 5;
+encounter.duration = 140;
+encounter.durationVariation = 70;
+encounter.areaTypes.push(AreaType.AreaTypeHaunted);
+encounter.targets[0].mobType = MobType.MobTypeHumanoid;
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', encounter);

@@ -100,8 +100,14 @@ const IndividualBuffOptions = Generated.GENERATED_INDIVIDUAL_BUFFS_CONFIG.map(op
 	option.config === Generated.Thorns ? { ...option, input: ThornsSpellPower } : option,
 );
 
+// These two add up, so they are no list, and stand beside the lists of the other resistances.
+const SHADOW_RESISTANCE_BUFFS: ReadonlyArray<unknown> = [Generated.ShadowProtection, Generated.ShadowResistanceAura];
+const RaidBuffOptions = Generated.GENERATED_RAID_BUFFS_CONFIG.map(option =>
+	SHADOW_RESISTANCE_BUFFS.includes(option.config) ? { ...option, amongLists: true } : option,
+);
+
 export const BUFFS_CONFIG = inDisplayOrder(
-	[...Generated.GENERATED_RAID_BUFFS_CONFIG, BattleShoutOption, ...IndividualBuffOptions],
+	[...RaidBuffOptions, BattleShoutOption, ...IndividualBuffOptions],
 	[
 		strongestOf(i18n.t('settings_tab.raid_buffs.intellect'), [Generated.ArcaneIntellect, Generated.CampIncenseCandle]),
 		strongestOf(i18n.t('settings_tab.raid_buffs.stats_percent'), [Generated.GreaterBlessingOfKings, Generated.CampFishBowl]),
@@ -110,11 +116,12 @@ export const BUFFS_CONFIG = inDisplayOrder(
 		Generated.Thorns,
 		strongestOf(i18n.t('settings_tab.raid_buffs.stamina'), [Generated.PowerWordFortitude, Generated.CampFirstAidKit]),
 		strongestOf(i18n.t('settings_tab.raid_buffs.attack_power'), [Generated.GreaterBlessingOfMight, Generated.CampLodestone]),
-		strongestOf(i18n.t('settings_tab.raid_buffs.mana_regen'), [Generated.GreaterBlessingOfWisdom, Generated.CampManaWell]),
-		statOptionGroup(i18n.t('settings_tab.raid_buffs.shadow_resistance'), [Generated.ShadowProtection, Generated.ShadowResistanceAura]),
+		Generated.ShadowProtection,
+		Generated.ShadowResistanceAura,
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.fire_resistance'), [Generated.FireResistanceAura, Generated.FireResistanceTotem]),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.frost_resistance'), [Generated.FrostResistanceAura, Generated.FrostResistanceTotem]),
 		statOptionGroup(i18n.t('settings_tab.raid_buffs.nature_resistance'), [Generated.NatureResistanceTotem, Generated.AspectOfTheWild]),
+		strongestOf(i18n.t('settings_tab.raid_buffs.mana_regen'), [Generated.GreaterBlessingOfWisdom, Generated.CampManaWell]),
 		strongestOf(i18n.t('settings_tab.raid_buffs.strength'), [Generated.StrengthOfEarthTotem, Generated.CampSharpeningWheel]),
 		Generated.GraceOfAirTotem,
 		Generated.WindfuryTotem,
@@ -135,6 +142,7 @@ export const DEBUFFS_CONFIG = inDisplayOrder(
 		Generated.JudgementOfLight,
 		Generated.JudgementOfWisdom,
 		Generated.CurseOfElements,
+		Generated.ArcaniteDragonlings,
 		Generated.CurseOfWeakness,
 		statOptionGroup(i18n.t('settings_tab.debuffs.major_armor_reduction'), [Generated.SunderArmor, Generated.ExposeArmor]),
 		statOptionGroup(i18n.t('settings_tab.debuffs.minor_armor_reduction'), [

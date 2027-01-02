@@ -75,7 +75,7 @@ message IndividualBuffs {
 	double thorns_spell_power = 9;
 }
 
-// Next index: 24
+// Next index: 25
 message Debuffs {
 	bool hunters_mark = 1;
 	TristateEffect judgement_of_the_crusader = 2;
@@ -100,4 +100,5 @@ message Debuffs {
 	bool vindication = 21;
 	bool thunderfury = 22;
 	int32 puncture_armor = 23;
+	int32 arcanite_dragonlings = 24;
 }

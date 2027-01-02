@@ -1069,22 +1069,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// Chance on landing a damaging spell to assault the target's mind, increasing the casting time of all spells
-	// by 10% for 30s. Stacks up to 5 times.
-	// https://www.wowhead.com/forever/spell=1302342
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 18396, ItemName: "Mind Carver"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Increases run speed by 35% for 10s.
 	// https://www.wowhead.com/forever/spell=22863
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -1575,20 +1559,6 @@ func RegisterAllProcs() {
 	//       This can be ignored if the effect has already been implemented.
 	//       With next db run the item will be removed if implemented.
 	//
-	// https://www.wowhead.com/forever/spell=1300667
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 20503, ItemName: "Enamored Water Spirit"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
 	// Disorients the target, causing it to wander aimlessly for up to 3s.
 	// https://www.wowhead.com/forever/spell=26108
 	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
@@ -1777,34 +1747,6 @@ func RegisterAllProcs() {
 	//	RequireDamageDealt: false
 	// }, []shared.ItemVariant{
 	//	{ItemID: 22870, ItemName: "Blood Guard's Silk Handwraps"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Increases the maximum number of charges on your Water Shield by 1.
-	// https://www.wowhead.com/forever/spell=28856
-	// shared.NewProcStatBonusEffectWithVariants(shared.ProcStatBonusEffect{
-	//	Callback:           core.CallbackEmpty,
-	//	ProcMask:           core.ProcMaskUnknown,
-	//	Outcome:            core.OutcomeEmpty,
-	//	RequireDamageDealt: false
-	// }, []shared.ItemVariant{
-	//	{ItemID: 23200, ItemName: "Totem of Sustaining"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Causes Judgement to heal all nearby party members for 25.
-	// https://www.wowhead.com/forever/spell=1302540
-	// unsupported: the heal lands on implicit target 20, not the wearer
-	// trigger 28853 (every time, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 1302540
-	// shared.NewSpellDataHealProc(shared.SpellDataProc{TriggerSpellID: 28853, BuffSpellID: 1302540},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 23201, ItemName: "Libram of Divinity"},
 	// })
 
 	// TODO: Manual implementation required
@@ -2809,19 +2751,6 @@ func RegisterAllProcs() {
 	//	RequireDamageDealt: false
 	// }, []shared.ItemVariant{
 	//	{ItemID: 278938, ItemName: "Venomclasp Gauntlets"},
-	// })
-
-	// TODO: Manual implementation required
-	//       This can be ignored if the effect has already been implemented.
-	//       With next db run the item will be removed if implemented.
-	//
-	// Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.
-	// https://www.wowhead.com/forever/spell=1309321
-	// unsupported: states no rate
-	// trigger 1309320 (no stated rate, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 1309321
-	// shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309320, BuffSpellID: 1309321},
-	//	[]shared.ItemVariant{
-	//	{ItemID: 278990, ItemName: "Left Tusk of Umbrinoth"},
 	// })
 
 	// TODO: Manual implementation required
@@ -4506,6 +4435,14 @@ func RegisterAllProcs() {
 	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309005, BuffSpellID: 1309005, IsWeaponProc: true},
 		[]shared.ItemVariant{
 			{ItemID: 278957, ItemName: "Buriza-Do Kyanon"},
+		})
+
+	// Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.
+	// https://www.wowhead.com/forever/spell=1309321
+	// trigger 1309320 (2.15 ppm, core.CallbackOnSpellHitDealt, core.ProcMaskSpellDamage) -> buff 1309321
+	shared.NewSpellDataDamageProc(shared.SpellDataProc{TriggerSpellID: 1309320, BuffSpellID: 1309321},
+		[]shared.ItemVariant{
+			{ItemID: 278990, ItemName: "Left Tusk of Umbrinoth"},
 		})
 
 	// Bash the target in the face, causing 14 Physical damage every 2.0 sec for 20 sec.

@@ -1,6 +1,15 @@
 import { saveEnchantPreset, setEnchantPresetChecked } from '@features/enchant-presets/model/enchant_presets';
 import { savedGroupStorageKey } from '@features/settings/model/settings_groups';
-import { BulkEnchantSlotOptions, BulkRankingStep, BulkSettings, BulkSimRequest, PrecisionMetric, ProgressMetrics, RaidSimRequest } from '@generated/proto/api';
+import {
+	BulkEnchantSlotOptions,
+	BulkMetricResult,
+	BulkRankingStep,
+	BulkSettings,
+	BulkSimRequest,
+	PrecisionMetric,
+	ProgressMetrics,
+	RaidSimRequest,
+} from '@generated/proto/api';
 import { APLListItem, APLRotation, APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import {
 	Encounter,
@@ -52,6 +61,7 @@ import { makeBulkPlayer } from '@testing/sim/bulk_player';
 import { dropSource } from '@testing/storybook/fixtures/bulk-drops';
 import { makeEquippedItem } from '@testing/storybook/fixtures/gear';
 import { makeUIEnchant, makeUIItem } from '@testing/storybook/fixtures/protos';
+import { toastManager } from '@ui-kit/Toast';
 import { afterEach, beforeEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 
 import { trackSimOutcome } from '../../../../tracking/utils';
@@ -1062,6 +1072,17 @@ describe('runBulkBatch', () => {
 		expect(trackSimOutcome).toHaveBeenCalledWith('simulate', 'batch_error', expect.any(Number), 'memory access out of bounds', expect.anything());
 	});
 
+	it('shows a refused run without the mark that keeps it out of the error reports', async () => {
+		const host = batchHost({ encounters: [CURRENT_ENCOUNTER_REF] });
+		const addToast = vi.spyOn(toastManager, 'add').mockReturnValue('');
+		vi.mocked(runCoreBulkSim).mockRejectedValueOnce(new Error('[USER_ERROR] A run needs iterations.'));
+
+		await runBulkBatch(host);
+
+		expect(addToast).toHaveBeenCalledWith({ variant: 'error', body: 'A run needs iterations.' });
+		addToast.mockRestore();
+	});
+
 	it('runs Drops as one request showing every candidate, ranking every row it returns', async () => {
 		const host = batchHost({ mode: 'drops' });
 		setDropsSources(host.player, [DRAKKISATH]);
@@ -1506,6 +1527,14 @@ describe('the Drops cache', () => {
 		pairedErrorToBaseline: 1,
 		tieGroup: 1,
 		pairedDiffToBaseline: 48,
+		otherMetrics: [
+			BulkMetricResult.create({
+				metric: PrecisionMetric.PrecisionMetricTps,
+				distribution: { avg: 2100, stdev: 8, aggregatorData: { n: 300, sumSq: 16 } },
+				pairedErrorToBaseline: 2,
+				pairedDiffToBaseline: 90,
+			}),
+		],
 	};
 	const RING_ROW = {
 		gear: RING_GEAR,
@@ -1559,6 +1588,7 @@ describe('the Drops cache', () => {
 		const chest = rowOf(host, CHEST_GEAR)!;
 		expect(chest).toMatchObject({ pairedErrorToBaseline: 1, pairedDiffToBaseline: 48 });
 		expect(chest.dpsMetrics).toMatchObject({ avg: 1050, stdev: 4, aggregatorData: { n: 300, sumSq: 9 } });
+		expect(chest.otherMetrics).toEqual(CHEST_ROW.otherMetrics);
 		expect(chest.tieGroup).toBeUndefined();
 		expect(rowOf(host, RING_GEAR)!.tieGroup).toBe(2);
 	});

@@ -142,8 +142,9 @@ is registered. Items and enchants work differently:
     - A creature's spells reach the store through `overrides.ExtraSpells`. `shared.GuardianBuff` casts one on the
       creature, and on its owner too where the spell targets the master.
     - A damage spell is a `Config` written beside its creature at the creature's level. Acid Spit is in
-      `sim/common/forever/items_dragons_call.go`, and Flame Buffet with its debuff is in
-      `sim/common/forever/items_arcanite_dragonling.go`.
+      `sim/common/forever/items_dragons_call.go`, and Flame Buffet is in
+      `sim/common/forever/items_arcanite_dragonling.go`. Its debuff and timers are in
+      `sim/core/buffs/arcanite_dragonling.go`, which the raid's dragonlings share.
     - A use whose creature has no entry registers nothing. The generator lists the item as missing its effect until the
       next db run after the entry lands.
     - A summon on a proc or a set bonus is wired by hand with `shared.RegisterItemGuardian`, `shared.Guardians` and
@@ -190,10 +191,10 @@ is registered. Items and enchants work differently:
 - **Zero means none on item scalars.** `ScalingItemProperties.unrounded_dps` is 0 for an item with no weapon table
   row and is read into `core.Item.UnroundedDPS` as it stands. The rule for every proto field is
   `wowsims-core-mechanics` `## Protos`.
-- **An explosive with a cast costs a tank its avoidance, and one with a stun misses a raid boss.** Dodge,
-  parry and block are zero for the whole hardcast (`HardcastAvoidanceAura`). A bomb or grenade with a stun misses a
-  level 63 target in full, damage included (`missesImmune` in `sim/core/spell_result.go`). Dynamite and sapper charges
-  state no stun and hit it.
+- **An explosive with a cast costs its user the avoidance, and one with a stun misses a raid boss.** Dodge,
+  parry and block are zero for the whole hardcast (`avoidsNothing` in `sim/core/unit.go`, EV-0358). A bomb or grenade with a
+  stun misses a level 63 target in full, damage included (`missesImmune` in `sim/core/spell_result.go`). Dynamite and
+  sapper charges state no stun and hit it.
 
 ## Keeping this skill true
 

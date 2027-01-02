@@ -1021,6 +1021,46 @@ func TestDeathMarkStoresAndPaysOut(t *testing.T) {
 	}
 }
 
+// Death Mark's cap grows by the melee crit the character sheet shows, Elemental Sharpening Stone's included, which
+// adds to the attacks and not to PhysicalCritPercent.
+func TestDeathMarkCapTakesTheSheetsMeleeCrit(t *testing.T) {
+	markAtCap := func(imbueID int32) (payout, sheetCrit float64) {
+		player := &proto.Player{
+			Race:          proto.Race_RaceHuman,
+			Class:         proto.Class_ClassRogue,
+			Equipment:     core.GetGearSet("../../ui/specs/rogue/dps/gear_sets/muti", "muti").GearSet,
+			TalentsString: deathMarkTalents,
+			Spec:          DefaultOptions,
+			Consumables:   &proto.ConsumesSpec{MhImbueId: imbueID, OhImbueId: imbueID},
+			Rotation:      &proto.APLRotation{},
+		}
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
+		rogue := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue()
+		target := rogue.CurrentTarget
+		rogue.AutoAttacks.CancelAutoSwing(sim)
+		target.PseudoStats.BaseDodgeChance = 0
+		rogue.AddStatDynamic(sim, stats.PhysicalHitPercent, 100)
+
+		rogue.AddComboPoints(sim, target, 5, rogue.DeathMark.ComboPointMetrics())
+		if !rogue.DeathMark.Cast(sim, target) {
+			t.Fatal("Death Mark did not cast")
+		}
+		target.OnSpellHitTaken(sim, rogue.SinisterStrike, &core.SpellResult{Target: target, Damage: 1e7, Outcome: core.OutcomeHit})
+		rogue.DeathMark.Dot(target).TickOnce(sim)
+		return rogue.DeathMark.SpellMetrics[target.UnitIndex].TotalDamage, rogue.GetPseudoStatsProto()[proto.PseudoStat_PseudoStatMeleeCritPercent]
+	}
+
+	const elementalSharpeningStone = 18262
+	bare, bareCrit := markAtCap(0)
+	stoned, stonedCrit := markAtCap(elementalSharpeningStone)
+	if bare == 0 || stonedCrit <= bareCrit {
+		t.Fatalf("the bare mark pays %v and the stones move the sheet's melee crit from %v%% to %v%%, want a payout and more crit", bare, bareCrit, stonedCrit)
+	}
+	if want := bare * (100 + stonedCrit) / (100 + bareCrit); math.Abs(stoned-want) > 1e-6 {
+		t.Errorf("Death Mark's cap pays %.4f with the stones on, want %.4f, the bare %.4f raised by their crit", stoned, want, bare)
+	}
+}
+
 // Preparation finishes the cooldown of Shank with the other rogue abilities.
 func TestPreparationResetsShank(t *testing.T) {
 	sim, rogue, targets := newTankSim(t, deathMarkTalents)
@@ -1246,8 +1286,8 @@ func TestBoltsChargedEyeballHearsPoisonTicksButNotPoisonHits(t *testing.T) {
 	}
 }
 
-// Blade Flurry's copy takes the first target's armor out of the hit and pays the second target's, and adds no
-// flat physical damage of its own.
+// Blade Flurry's copy takes the first target's armor out of the hit and pays the second target's, loses the health the
+// first target's level adds, and adds no flat physical damage of its own.
 func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 	player := &proto.Player{
 		Name:          "Rogue",
@@ -1284,7 +1324,7 @@ func TestBladeFlurryCopyPaysTheSecondTargetsArmor(t *testing.T) {
 		rogue.SinisterStrike.SkipCastAndApplyEffects(sim, first)
 		hit := rogue.SinisterStrike.SpellMetrics[first.UnitIndex].TotalDamage - hitBefore
 		copyDamage := copied.SpellMetrics[second.UnitIndex].TotalDamage - copyBefore
-		if want := hit / firstArmor * secondArmor; hit == 0 || math.Abs(copyDamage-want) > 1e-6*want {
+		if want := hit / firstArmor * secondArmor * first.LevelBasedDamageMultiplier(); hit == 0 || math.Abs(copyDamage-want) > 1e-6*want {
 			t.Fatalf("a Sinister Strike of %v brings a copy of %v, want %v", hit, copyDamage, want)
 		}
 	}

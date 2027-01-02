@@ -26,6 +26,8 @@ const (
 	testUnskilledSapID int32 = 991204
 	testHolyWaterID    int32 = 991205
 	testGrenadeID      int32 = 991206
+	testBrimstoneID    int32 = 991207
+	testBrimstoneTwoID int32 = 991208
 )
 
 func init() {
@@ -41,8 +43,10 @@ func init() {
 		explosive(testUnskilledSapID, 13241, 300000, proto.Profession_Engineering),
 		explosive(testHolyWaterID, 17291, 0, proto.Profession_ProfessionUnknown),
 		explosive(testGrenadeID, 4068, 0, proto.Profession_ProfessionUnknown),
+		explosive(testBrimstoneID, 143, 0, proto.Profession_ProfessionUnknown),
+		explosive(testBrimstoneTwoID, 143, 0, proto.Profession_ProfessionUnknown),
 	}})
-	for _, id := range []int32{goblinSapperID, testDynamiteID, testCrystalID, testUnskilledSapID, testHolyWaterID, testGrenadeID} {
+	for _, id := range []int32{goblinSapperID, testDynamiteID, testCrystalID, testUnskilledSapID, testHolyWaterID, testGrenadeID, testBrimstoneID, testBrimstoneTwoID} {
 		NewSpellDataExplosive(id)
 	}
 }
@@ -355,11 +359,47 @@ func TestCrystalChargeLandsAfterItsFlight(t *testing.T) {
 	}
 }
 
+// Fireball 143 from two sources, as from Brimstone and a mage: each has its burn, and the later one takes the other off.
+func TestASpellFromTwoSourcesKeepsOneBurn(t *testing.T) {
+	sim, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExplosiveId: testBrimstoneID, ExtraIds: []int32{testBrimstoneTwoID}}, proto.Profession_ProfessionUnknown, 1)
+	first, second := onUseSpell(t, caster, testBrimstoneID), onUseSpell(t, caster, testBrimstoneTwoID)
+	target := sim.Encounter.ActiveTargetUnits[0]
+
+	first.Dot(target).Apply(sim)
+	if !first.Dot(target).IsActive() || second.Dot(target).IsActive() {
+		t.Fatalf("burning %v and %v after the first's burn, want the first alone", first.Dot(target).IsActive(), second.Dot(target).IsActive())
+	}
+	second.Dot(target).Apply(sim)
+	if first.Dot(target).IsActive() || !second.Dot(target).IsActive() {
+		t.Errorf("burning %v and %v after the second's burn, want the second alone", first.Dot(target).IsActive(), second.Dot(target).IsActive())
+	}
+}
+
 // The sapper requires Engineering: a thrower without it has no sapper to use.
 func TestExplosiveNeedsTheProfessionItRequires(t *testing.T) {
 	_, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExplosiveId: testUnskilledSapID}, proto.Profession_Blacksmithing, 1)
 	if spell := caster.GetSpell(core.ActionID{ItemID: testUnskilledSapID}); spell != nil {
 		t.Errorf("a thrower without Engineering has the sapper %v", spell.ActionID)
+	}
+}
+
+// 13241 with the magic defense type: its half on the thrower loses damage to the thrower's Fire resistance.
+func TestSapperMeetsTheThrowersResistance(t *testing.T) {
+	const uses = 200
+	editRow(t, 13241, func(s *spelldata.Spell) { s.DefenseType = core.DefenseTypeMagic })
+	sim, caster := newExplosiveSim(t, &proto.ConsumesSpec{ExtraIds: []int32{goblinSapperID}}, proto.Profession_Engineering, 1)
+	caster.AddStatsDynamic(sim, stats.Stats{stats.FireResistance: 200})
+	sapper := onUseSpell(t, caster, goblinSapperID)
+	self := caster.GetSpell(core.ActionID{ItemID: goblinSapperID}.WithTag(1))
+
+	for range uses {
+		sapper.CD.Reset()
+		sapper.SharedCD.Reset()
+		sapper.Cast(sim, sim.Encounter.ActiveTargetUnits[0])
+		caster.GainHealth(sim, caster.MaxHealth(), self.HealthMetrics(&caster.Unit))
+	}
+	if m := self.SpellMetrics[caster.UnitIndex]; m.ResistedHits+m.ResistedCrits == 0 {
+		t.Errorf("no hit of %d lost damage to the thrower's resistance", uses)
 	}
 }
 

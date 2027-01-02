@@ -388,7 +388,7 @@ func (warrior *Warrior) registerSweepingStrikes() {
 		SpellSchool: core.SpellSchoolPhysical,
 		ProcMask:    core.ProcMaskMeleeSpecial,
 		DefenseType: core.DefenseTypeNone,
-		Flags:       core.SpellFlagIgnoreTargetModifiers | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
+		Flags:       core.SpellFlagIgnoreTargetFlatPhysical | core.SpellFlagMeleeMetrics | core.SpellFlagPassiveSpell | core.SpellFlagNoOnCastComplete,
 
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
@@ -417,8 +417,6 @@ func (warrior *Warrior) registerSweepingStrikes() {
 		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 			baseDamage := spell.Unit.MHNormalizedWeaponDamage(sim, spell.MeleeAttackPower(target))
 			// Strike outcome in EV-0213.
-			// TODO: Ingame test needed: whether the strike an Execute brings below 20% rolls a crit too; the
-			// logs measure the Whirlwind ones.
 			spell.CalcAndDealDamage(sim, target, baseDamage, spell.OutcomeMeleeSpecialCritOnly)
 		},
 	})
@@ -438,10 +436,11 @@ func (warrior *Warrior) registerSweepingStrikes() {
 			}
 
 			nextTarget := warrior.Env.NextActiveTargetUnit(result.Target)
-			if spellData.Execute.Contains(spell) && result.Target.IsExecutePhase20() {
+			// The second target's health decides which hit an Execute brings (EV-0213).
+			if spellData.Execute.Contains(spell) && !nextTarget.IsExecutePhase20() {
 				warrior.SweepingStrikesNormalizedAttack.Cast(sim, nextTarget)
 			} else {
-				copyDamage = result.Damage / result.ArmorAndResistanceMultiplier
+				copyDamage = result.Damage / result.ArmorAndResistanceMultiplier * result.Target.LevelBasedDamageMultiplier()
 				hitSpell.Cast(sim, nextTarget)
 			}
 

@@ -5,7 +5,8 @@ import (
 	"github.com/wowsims/forever/sim/core/spelldata"
 )
 
-// E_HEALTH_LEECH: the caster heals for all the damage dealt. The fear (effect 2) does not affect sims.
+// E_HEALTH_LEECH: the caster heals for the damage dealt, less what the target's level takes off. The fear (effect 2) does
+// not affect sims.
 func (warlock *Warlock) registerDeathCoil() {
 	rankedSpell := spellData.DeathCoil.ByID(17926)
 	deathCoilHit := rankedSpell.EffectN(1)
@@ -20,7 +21,7 @@ func (warlock *Warlock) registerDeathCoil() {
 		spell.DealCastResult(sim, result)
 		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
 			spell.DealDamage(sim, result)
-			heal(sim, result.Damage*warlock.PseudoStats.SelfHealingMultiplier)
+			heal(sim, target, result.Damage*warlock.PseudoStats.SelfHealingMultiplier)
 		})
 	}
 

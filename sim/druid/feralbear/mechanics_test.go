@@ -674,32 +674,62 @@ func TestMaulFallsBackWhenTheQueuedSwingIsUnaffordable(t *testing.T) {
 	}
 }
 
+// The share of 1000 landed hits of the bear's spell that proc Omen of Clarity, its cooldown reset before each.
+func omenProcRate(t *testing.T, spellOf func(sim *core.Simulation, bear *GuardianDruid) *core.Spell) float64 {
+	t.Helper()
+	const hits = 1000
+	sim, bear := newBear(t)
+	bear.AutoAttacks.CancelAutoSwing(sim)
+	spell := spellOf(sim, bear)
+	procs := 0
+	bear.ClearcastingAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) { procs++ })
+	for i := range hits {
+		sim.AddPendingAction(&core.PendingAction{NextActionAt: time.Duration(i+1) * 50 * time.Millisecond, OnAction: func(sim *core.Simulation) {
+			bear.ClearcastingAura.Deactivate(sim)
+			bear.OmenOfClarityAura.Icd.Set(0)
+			spell.CalcAndDealOutcome(sim, bear.CurrentTarget, spell.OutcomeAlwaysHit)
+		}})
+	}
+	for !sim.Step() {
+	}
+	return float64(procs) / hits
+}
+
 // Maul procs Omen of Clarity at the rate of the other specials, the 2 per minute at the 2.5 s paw.
 func TestMaulProcsOmenOfClarityAtTheSpecialRate(t *testing.T) {
-	const hits = 1000
-	procRate := func(spellOf func(bear *GuardianDruid) *core.Spell) float64 {
-		sim, bear := newBear(t)
-		spell := spellOf(bear)
-		procs := 0
-		bear.AutoAttacks.CancelAutoSwing(sim)
-		bear.ClearcastingAura.ApplyOnGain(func(_ *core.Aura, _ *core.Simulation) { procs++ })
-		for i := range hits {
-			sim.AddPendingAction(&core.PendingAction{NextActionAt: time.Duration(i+1) * 50 * time.Millisecond, OnAction: func(sim *core.Simulation) {
-				bear.ClearcastingAura.Deactivate(sim)
-				bear.OmenOfClarityAura.Icd.Set(0)
-				spell.CalcAndDealOutcome(sim, bear.CurrentTarget, spell.OutcomeAlwaysHit)
-			}})
-		}
-		for !sim.Step() {
-		}
-		return float64(procs) / hits
-	}
-	maul := procRate(func(bear *GuardianDruid) *core.Spell {
+	maul := omenProcRate(t, func(_ *core.Simulation, bear *GuardianDruid) *core.Spell {
 		return bear.GetSpell(bear.Maul.ActionID.WithTag(1))
 	})
-	claw := procRate(func(bear *GuardianDruid) *core.Spell { return bear.Claw.Spell })
+	claw := omenProcRate(t, func(_ *core.Simulation, bear *GuardianDruid) *core.Spell { return bear.Claw.Spell })
 	if claw == 0 || maul/claw < 0.8 || maul/claw > 1.25 {
 		t.Errorf("Omen of Clarity procs on %.3f of Mauls and %.3f of Claws, want the same rate", maul, claw)
+	}
+}
+
+// Faster, lighter swings (Juju Flurry) take their factor off a white swing's chance to proc Omen of Clarity and
+// leave a special's alone.
+func TestWeaponSpeedCutsOmenOfClarityOnWhiteSwings(t *testing.T) {
+	const factor = 4 // Far above the game's, so the cut stands clear of the noise.
+	swing := func(bear *GuardianDruid) *core.Spell { return bear.AutoAttacks.MHAuto() }
+	claw := func(bear *GuardianDruid) *core.Spell { return bear.Claw.Spell }
+	for _, hit := range []struct {
+		name  string
+		spell func(bear *GuardianDruid) *core.Spell
+		want  float64
+	}{
+		{"a white swing", swing, 1.0 / factor},
+		{"Claw", claw, 1},
+	} {
+		rate := func(speed float64) float64 {
+			return omenProcRate(t, func(sim *core.Simulation, bear *GuardianDruid) *core.Spell {
+				bear.MultiplyWeaponSpeed(sim, speed)
+				return hit.spell(bear)
+			})
+		}
+		plain, faster := rate(1), rate(factor)
+		if plain == 0 || faster/plain < hit.want-0.2 || faster/plain > hit.want+0.2 {
+			t.Errorf("%s procs Omen of Clarity at %.3f and at %.3f with faster swings, want %.2f of the first", hit.name, plain, faster, hit.want)
+		}
 	}
 }
 

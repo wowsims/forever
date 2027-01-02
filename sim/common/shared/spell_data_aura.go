@@ -188,10 +188,14 @@ func NewSpellDataAuraOnUse(itemID int32) {
 }
 
 // The wearer's buff decides the cooldown: a damage shield makes it a survival cooldown, and its stats
-// otherwise sort it the way a stat on-use is sorted.
+// otherwise sort it the way a stat on-use is sorted. One that takes a flat amount off the cost of spells is a
+// mana cooldown.
 func onUseAuraCooldownType(row *spelldata.Spell, auras *spellDataAuras) core.CooldownType {
 	if len(spelldata.ItemAuraDamageShields(row)) > 0 {
 		return core.CooldownTypeSurvival
+	}
+	if row.FirstAura(dbcenums.A_MOD_POWER_COST_SCHOOL) != spelldata.NilEffect {
+		return core.CooldownTypeMana
 	}
 	return (&core.StatBuffAura{BuffedStatTypes: auras.wearerStats}).InferCDType()
 }

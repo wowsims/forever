@@ -34,12 +34,12 @@ export const DEFAULT_SIMPLE_ROTATION = RogueRotation.create({
 	useSliceAndDice: true,
 });
 export const SIMPLE_ROTATION = PresetUtils.makePresetSimpleRotation('Configurable', Spec.SpecRogue, DEFAULT_SIMPLE_ROTATION);
-const SIMPLE_BACKSTAB_BUILD_ROTATION = PresetUtils.makePresetSimpleRotation(
+export const SIMPLE_BACKSTAB_BUILD_ROTATION = PresetUtils.makePresetSimpleRotation(
 	'Configurable',
 	Spec.SpecRogue,
 	RogueRotation.create({ useBackstab: true, useExposeArmor: false, useSliceAndDice: true }),
 );
-const SIMPLE_NO_SLICE_BUILD_ROTATION = PresetUtils.makePresetSimpleRotation(
+export const SIMPLE_NO_SLICE_BUILD_ROTATION = PresetUtils.makePresetSimpleRotation(
 	'Configurable',
 	Spec.SpecRogue,
 	RogueRotation.create({ useBackstab: false, useExposeArmor: false, useSliceAndDice: false }),
@@ -165,7 +165,7 @@ export const DefaultConsumables = ConsumesSpec.create({
 	ohWeaponImbueId: Consumables.DeadlyPoisonIV.id,
 });
 
-const FlippedPoisons = ConsumesSpec.create({
+export const DefaultConsumablesFlippedPoisons = ConsumesSpec.create({
 	...DefaultConsumables,
 	mhWeaponImbueId: Consumables.DeadlyPoisonIV.id,
 	ohWeaponImbueId: Consumables.InstantPoisonVI.id,
@@ -177,7 +177,7 @@ const IP_MH_Settings = {
 };
 const DP_MH_Settings = {
 	name: 'Deadly MH',
-	consumables: FlippedPoisons,
+	consumables: DefaultConsumablesFlippedPoisons,
 };
 
 export const PRESET_BUILD_MUTILATE_ASN = PresetUtils.makePresetBuild('Pre-raid', {

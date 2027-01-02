@@ -5,7 +5,7 @@ import i18n from '@i18n/config';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useSimRun } from '@sim/hooks/useSimRun';
 import type { EquippedItem } from '@sim/proto/equipped_item';
-import { SimError } from '@sim/sim';
+import { SimError, withoutUserErrorMark } from '@sim/sim';
 import { SimRunKind } from '@sim/state/sim_store';
 import { isDevMode } from '@sim/utils/env';
 import { Button } from '@ui-kit/Button';
@@ -95,7 +95,7 @@ export const ReforgePanel = ({ model, options }: ReforgePanelProps) => {
 		(error: unknown) => {
 			if (isDevMode()) console.log(error);
 			if (error instanceof SimError) reportSimError(error, sim.getLastUsedRngSeed());
-			const reason = String(error).replace('[USER_ERROR] ', '');
+			const reason = withoutUserErrorMark(String(error));
 			// The gear is left as the optimizer set it. Only the derived stats are recomputed from the
 			// gear the run started with.
 			if (model.previousGear) void model.updateGear(model.previousGear);

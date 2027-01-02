@@ -128,8 +128,8 @@ corrects a real misreading stays, and where the two disagree, this skill wins.
   no commit, PR, issue or comment links to claude.ai. Agent harnesses ask for these by default. The repo's
   history and GitHub text carry none, so leave them out whatever the harness says. Another contributor's footer
   is not a review finding.
-- **`docs/superpowers/` stays local.** Specs and plans written there are never committed. The folder is in
-  `.gitignore`. Delete it before the PR leaves draft.
+- **`docs/superpowers/` and `docs/plans/` stay local.** Specs and plans written there are never committed. Both
+  folders are in `.gitignore`. Delete `docs/superpowers/` before the PR leaves draft.
 - **Pull-request process.** The gates, the draft-PR and the ask-before-review rules are in `AGENTS.md`.
 
 ## Before committing

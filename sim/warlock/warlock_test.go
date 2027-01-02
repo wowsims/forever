@@ -215,6 +215,34 @@ func TestDemonTakesTheWarlocksHasteRating(t *testing.T) {
 	}
 }
 
+// The Imp starts a Firebolt (11763) on autocast steps only, so cast speed counts once it saves a whole step (EV-0187).
+func TestImpStartsFireboltsOnAutocastSteps(t *testing.T) {
+	for _, tc := range []struct {
+		castSpeed float64
+		steps     time.Duration // from one Firebolt to the next
+	}{{1.2, 3}, {1.3, 2}} {
+		sim, warlock := newWarlockSim("", &proto.WarlockOptions{Summon: proto.WarlockOptions_Imp}, core.MakeSingleTargetEncounter(0))
+		firebolt := warlock.Imp.AutoCastAbilities[0]
+		var castEnds []time.Duration
+		applyEffects := firebolt.ApplyEffects
+		firebolt.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
+			castEnds = append(castEnds, sim.CurrentTime)
+			applyEffects(sim, target, spell)
+		}
+		warlock.Imp.MultiplyCastSpeed(sim, tc.castSpeed)
+		core.StepFor(t, sim, 15*time.Second)
+
+		if len(castEnds) < 4 {
+			t.Fatalf("the Imp cast %d Firebolts in 15 s, want 4 or more", len(castEnds))
+		}
+		for i := 1; i < len(castEnds); i++ {
+			if got, want := castEnds[i]-castEnds[i-1], tc.steps*core.PetAutocastStep; got != want {
+				t.Errorf("at cast speed x%.1f a Firebolt follows the last by %v, want %d autocast steps, %v", tc.castSpeed, got, tc.steps, want)
+			}
+		}
+	}
+}
+
 // A demon takes the warlock's spell hit whole as spell hit, and 8/17 of it as melee hit.
 func TestDemonHitIsTheWarlocksSpellHit(t *testing.T) {
 	_, warlock := newWarlockSim("", &proto.WarlockOptions{}, core.MakeSingleTargetEncounter(0))
@@ -586,6 +614,35 @@ func TestBaneAndAssignedCurseOnAllTargets(t *testing.T) {
 	sim, warlock = newWarlockSim("", &proto.WarlockOptions{CurseOptions: proto.WarlockOptions_NoCurse}, encounter)
 	if warlock.NewAPLValue(warlock.Rotation, curseValue).GetBool(sim) {
 		t.Errorf("Assigned Curse Is Active On All Targets is true with no curse assigned")
+	}
+}
+
+// Bane of Havoc copies its share of a hit on another enemy, less the health that enemy's level adds, and no hit on its own
+// target or on the warlock.
+func TestBaneOfHavocCopiesHitsOnOtherEnemiesAlone(t *testing.T) {
+	// Bane of Havoc is the 13th destruction talent.
+	sim, warlock, cursed, other := newTwoTargetWarlockSim("--0000000000001", &proto.WarlockOptions{})
+	warlock.BaneOfHavocAuras.Get(&cursed.Unit).Activate(sim)
+	copies := warlock.GetSpell(core.ActionID{SpellID: spellData.BaneOfHavoc.ByID(1225228).ID, Tag: 1})
+
+	for _, tc := range []struct {
+		name   string
+		target *core.Unit
+		want   int32
+	}{
+		{"another enemy", &other.Unit, 1},
+		{"the cursed target", &cursed.Unit, 0},
+		{"the warlock", &warlock.Unit, 0},
+	} {
+		before := copies.SpellMetrics[cursed.UnitIndex].Hits
+		warlock.ShadowBolt.CalcAndDealDamage(sim, tc.target, 100, warlock.ShadowBolt.OutcomeAlwaysHit)
+		if got := copies.SpellMetrics[cursed.UnitIndex].Hits - before; got != tc.want {
+			t.Errorf("a hit on %s was copied %d times, want %d", tc.name, got, tc.want)
+		}
+	}
+	want := 100 * spellData.BaneOfHavoc.ByID(1225228).EffectN(1).Percent() * other.LevelBasedDamageMultiplier()
+	if got := copies.SpellMetrics[cursed.UnitIndex].TotalDamage; math.Abs(got-want) > 1e-6 {
+		t.Errorf("the copy of a hit of 100 dealt %.3f, want %.3f", got, want)
 	}
 }
 
@@ -961,8 +1018,9 @@ func TestWrackTicksTheHalfPointsOfTheWarlocksDots(t *testing.T) {
 				for _, tick := range append(slices.Clone(ticks[0]), ticks[1]...) {
 					dealt += tick.damage
 				}
-				if want := int32(len(ticks[0]) + len(ticks[1])); heals != want || math.Abs(healed-dealt) > 1e-6 {
-					t.Errorf("Siphon Life healed %.3f over %d heals, want the %.3f its %d ticks dealt", healed, heals, dealt, want)
+				owed := dealt * target.LevelBasedDamageMultiplier()
+				if want := int32(len(ticks[0]) + len(ticks[1])); heals != want || math.Abs(healed-owed) > 1e-6 {
+					t.Errorf("Siphon Life healed %.3f over %d heals, want %.3f for the %.3f its %d ticks dealt", healed, heals, owed, dealt, want)
 				}
 			}
 			if got := wrackMetric(second, c.spell(second), target); got != nil {
@@ -1696,5 +1754,67 @@ func TestDemonTakesItsShareOfTheWarlocksVersusSpellDamage(t *testing.T) {
 		if versus[stat] <= 0 || versus[stat] != plain[stat] {
 			t.Errorf("the Sayaad takes %v %s against the mob type, want the %v it takes of plain spell damage", versus[stat], stat.StatName(), plain[stat])
 		}
+	}
+}
+
+// How Demonheart Raiment's 5pc combines with Improved Life Tap and Demonic Energies in EV-0349.
+func TestDemonheartRaimentMultipliesWithImprovedLifeTap(t *testing.T) {
+	fivePieces := []*proto.ItemSpec{{Id: 280887}, {Id: 273942}, {Id: 280883}, {Id: 273941}, {Id: 273940}}
+	manaPerHealth := func(talents string, worn []*proto.ItemSpec) float64 {
+		player := warlockPlayer("Warlock", talents+"-00000002", &proto.WarlockOptions{Summon: proto.WarlockOptions_Imp})
+		player.Equipment.Items = worn
+		sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), core.MakeSingleTargetEncounter(0))
+		warlock := sim.Raid.Parties[0].Players[0].(*Warlock)
+		warlock.SpendMana(sim, warlock.CurrentMana(), warlock.NewManaMetrics(core.ActionID{}))
+		demon := warlock.ActivePet
+		demon.SpendMana(sim, demon.CurrentMana(), demon.NewManaMetrics(core.ActionID{}))
+		health := warlock.CurrentHealth()
+		if !warlock.LifeTap.Cast(sim, &warlock.Unit) {
+			t.Fatal("Life Tap was not cast")
+		}
+		if want := warlock.CurrentMana() * warlock.lifeTapPetShare; want <= 0 || math.Abs(demon.CurrentMana()-want) > 1e-9 {
+			t.Errorf("the demon gains %.4f mana from Life Tap with %d pieces, want its Demonic Energies share of the warlock's gain, %.4f", demon.CurrentMana(), len(worn), want)
+		}
+		return warlock.CurrentMana() / (health - warlock.CurrentHealth())
+	}
+	talent, set, both := manaPerHealth("2", nil), manaPerHealth("", fivePieces), manaPerHealth("2", fivePieces)
+	if talent <= 1 || set <= 1 {
+		t.Fatalf("Life Tap gains %.4f mana a health with Improved Life Tap and %.4f with 5 pieces, want over 1 each", talent, set)
+	}
+	if want := talent * set; math.Abs(both-want) > 1e-9 {
+		t.Errorf("Life Tap gains %.4f mana a health with both, want the talent's %.4f times the set's %.4f, %.4f", both, talent, set, want)
+	}
+}
+
+// The Infernal takes the demon's place, keeps Demonic Sacrifice's effect and leaves with Subjugate Demon (20882).
+func TestInfernalTakesTheDemonsPlace(t *testing.T) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 2 * subjugateDemonRow.Duration().Seconds()
+	const demonicSacrifice = "-0000000001"
+
+	sim, warlock := newWarlockSim(demonicSacrifice, &proto.WarlockOptions{Summon: proto.WarlockOptions_Succubus}, encounter)
+	target := sim.Encounter.AllTargetUnits[0]
+	warlock.Inferno.SkipCastAndApplyEffects(sim, target)
+	if warlock.Succubus.IsEnabled() || !warlock.Infernal.IsEnabled() {
+		t.Errorf("after Inferno the Succubus is out: %t, the Infernal: %t, want the Infernal alone", warlock.Succubus.IsEnabled(), warlock.Infernal.IsEnabled())
+	}
+	warlock.summonDemon(sim, warlock.Succubus)
+	if !warlock.Succubus.IsEnabled() || warlock.Infernal.IsEnabled() {
+		t.Errorf("after the next summon the Succubus is out: %t, the Infernal: %t, want the Succubus alone", warlock.Succubus.IsEnabled(), warlock.Infernal.IsEnabled())
+	}
+
+	sim, warlock = newWarlockSim(demonicSacrifice, &proto.WarlockOptions{SacrificedDemon: proto.WarlockOptions_Imp}, encounter)
+	target = sim.Encounter.AllTargetUnits[0]
+	warlock.Inferno.SkipCastAndApplyEffects(sim, target)
+	if !warlock.DemonicSacrificeAuras[proto.WarlockOptions_Imp].IsActive() {
+		t.Errorf("Inferno ended Demonic Sacrifice's effect")
+	}
+	core.StepFor(t, sim, subjugateDemonRow.Duration()-time.Second)
+	if !warlock.Infernal.IsEnabled() {
+		t.Errorf("the Infernal left before Subjugate Demon ended")
+	}
+	core.StepFor(t, sim, 2*time.Second)
+	if warlock.Infernal.IsEnabled() {
+		t.Errorf("the Infernal is still out after Subjugate Demon ended")
 	}
 }

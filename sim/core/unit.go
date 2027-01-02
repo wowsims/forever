@@ -63,6 +63,7 @@ type Unit struct {
 	BleedImmune    bool // A bleed misses this unit, and its Dot does not land (SpellFlagBleed).
 	Mounted        bool // An enemy on a mount, which some versus bonuses name. It never loses the mount.
 	StunImmune     bool // A stun misses this unit whole (SpellFlagStun), and stun auras do not land: a raid boss.
+	CastSlowImmune bool // A debuff's slow on casts does not land on this unit, and the rest of the spell does: a raid boss.
 	CreatureFamily proto.CreatureFamily
 	CreatureMana   bool // An enemy with mana to drain, a Paladin-class creature (EV-0303). Its pool never runs dry.
 
@@ -143,7 +144,7 @@ type Unit struct {
 
 	currentPowerBar PowerBarType
 	healthBar
-	healingModelPlan *HealingModelPlan
+	healingModelBudget func(from, to time.Duration) float64
 	manaBar
 	rageBar
 	energyBar
@@ -205,8 +206,6 @@ type Unit struct {
 	// No more than one cast may be active at any given time.
 	Hardcast         Hardcast
 	pickingAtCastEnd bool // The rotation is picking what follows the hardcast at its end, before it lands.
-	// Aura that reduces dodge/parry/block to 0 while casting.
-	HardcastAvoidanceAura *Aura
 
 	// Auras granting immunity to a crowd control kind
 	ccImmunityAuras map[string][]*Aura
@@ -695,7 +694,7 @@ func (unit *Unit) MultiplyMeleeSpeed(sim *Simulation, amount float64) {
 
 // For an attack speed aura that swings the weapon as a faster, lighter one: the swings speed up as
 // melee speed does, and WeaponSpeedMultiplier holds the factor that the melee weapon damage helpers and
-// NewWeaponSpeedPPMManager divide by. A pet that takes its owner's melee speed takes neither.
+// NewLegacyPPMManager's white swings divide by. A pet that takes its owner's melee speed takes neither.
 func (unit *Unit) MultiplyWeaponSpeed(sim *Simulation, amount float64) {
 	unit.PseudoStats.WeaponSpeedMultiplier *= amount
 	unit.PseudoStats.MeleeSpeedMultiplier *= amount
@@ -1218,8 +1217,14 @@ func (unit *Unit) GetBlockFromRating() float64 {
 	return unit.stats[stats.BlockPercent] / 100
 }
 
+// Whether the unit dodges, parries and blocks nothing: stunned, or in the middle of its own hardcast or channel, wanding
+// aside (EV-0358). A hardcast that lands or is cancelled sets Expires back below 0.
+func (unit *Unit) avoidsNothing() bool {
+	return unit.PseudoStats.Stunned || unit.Hardcast.Expires > 0 || (unit.IsChanneling() && !unit.Wand.wanding())
+}
+
 func (unit *Unit) GetTotalDodgeChanceAsDefender(spell *Spell, atkTable *AttackTable) float64 {
-	if spell.Flags.Matches(SpellFlagNoActiveDefense) {
+	if spell.Flags.Matches(SpellFlagNoActiveDefense) || unit.avoidsNothing() {
 		return 0
 	}
 	chance := unit.PseudoStats.BaseDodgeChance +
@@ -1231,7 +1236,7 @@ func (unit *Unit) GetTotalDodgeChanceAsDefender(spell *Spell, atkTable *AttackTa
 }
 
 func (unit *Unit) GetTotalParryChanceAsDefender(spell *Spell, atkTable *AttackTable) float64 {
-	if spell.Flags.Matches(SpellFlagNoActiveDefense) {
+	if spell.Flags.Matches(SpellFlagNoActiveDefense) || unit.avoidsNothing() {
 		return 0
 	}
 	chance := unit.PseudoStats.BaseParryChance +
@@ -1251,7 +1256,7 @@ func (unit *Unit) GetTotalChanceToBeMissedAsDefender(spell *Spell, atkTable *Att
 }
 
 func (unit *Unit) GetTotalBlockChanceAsDefender(spell *Spell, atkTable *AttackTable) float64 {
-	if spell.Flags.Matches(SpellFlagNoActiveDefense) {
+	if spell.Flags.Matches(SpellFlagNoActiveDefense) || unit.avoidsNothing() {
 		return 0
 	}
 	chance := unit.PseudoStats.BaseBlockChance +

@@ -1,6 +1,6 @@
 siml 1
 spec retribution_paladin
-talents "05025210221021--0523300121130133"
+talents "05025210220121--0523300121130133"
 use "../gear_sets/p1_holy_shock.gear.siml"
 use "../buffs.siml"
 

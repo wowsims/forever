@@ -13,9 +13,9 @@ import (
 // Use: Increases the target's attack speed by 3% for 20 sec. (1 Min Cooldown)
 //
 // The aura is Seal of the Crusader's (A_MOD_ATTACKSPEED), so each swing and strike deals less by the
-// same factor, which the tooltip leaves out (EV-0062, EV-0273).
-// TODO: measured on the seal alone. Check Juju Flurry's white hits, specials, ranged attacks, rage, weapon
-// imbues and the hunter's pet in game.
+// same factor, which the tooltip leaves out, and each white swing procs auras less by it (EV-0062, EV-0273).
+// TODO: measured on the seal alone. Check Juju Flurry's white hits, specials, ranged attacks, rage, procs,
+// weapon imbues and the hunter's pet in game.
 func init() {
 	const itemID int32 = 12450
 	core.NewConsumableEffect(itemID, func(agent core.Agent) {

@@ -16,12 +16,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		940, // Robes of Insight
-		[
-			"Reduces the Mana cost of all spells by 200 for 12s.", // 18820 - https://www.wowhead.com/forever/spell=18820
-		]
-	],
-	[
 		1265, // Scorpion Sting
 		[
 			"Poisons target for 13 Nature damage every 5.0 sec for 25s.", // 18208 - https://www.wowhead.com/forever/spell=18208
@@ -551,12 +545,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		11832, // Burst of Knowledge
-		[
-			"Reduces the Mana cost of all spells by 150 for 10s.", // 15646 - https://www.wowhead.com/forever/spell=15646
-		]
-	],
-	[
 		11923, // The Hammer of Grace
 		[
 			"Dying heals all party members within 40 yds for 1176.", // 1300891 - https://www.wowhead.com/forever/spell=1300891
@@ -833,12 +821,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		18354, // Pimgib's Collar
 		[
 			"Restores 9 mana per 5 sec to your Imp.", // 22855 - https://www.wowhead.com/forever/spell=22855
-		]
-	],
-	[
-		18396, // Mind Carver
-		[
-			"Chance on landing a damaging spell to assault the target's mind, increasing the casting time of all spells by 10% for 30s. Stacks up to 5 times.", // 1302342 - https://www.wowhead.com/forever/spell=1302342
 		]
 	],
 	[
@@ -1340,12 +1322,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		]
 	],
 	[
-		20503, // Enamored Water Spirit
-		[
-			"", // 1300667 - https://www.wowhead.com/forever/spell=1300667
-		]
-	],
-	[
 		20534, // Abyss Shard
 		[
 			"Casts your Summon Voidwalker spell with no mana or Soul Shard requirements.", // 25112 - https://www.wowhead.com/forever/spell=25112
@@ -1464,18 +1440,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		22870, // Blood Guard's Silk Handwraps
 		[
 			"Increases the damage absorbed by your Mana Shield by 285.", // 23037 - https://www.wowhead.com/forever/spell=23037
-		]
-	],
-	[
-		23200, // Totem of Sustaining
-		[
-			"Increases the maximum number of charges on your Water Shield by 1.", // 28856 - https://www.wowhead.com/forever/spell=28856
-		]
-	],
-	[
-		23201, // Libram of Divinity
-		[
-			"Causes Judgement to heal all nearby party members for 25.", // 1302540 - https://www.wowhead.com/forever/spell=1302540
 		]
 	],
 	[
@@ -2074,12 +2038,6 @@ export const MISSING_ITEM_EFFECTS = new Map<number, string[]>([
 		278938, // Venomclasp Gauntlets
 		[
 			"Your healing spells have a 7% chance to remove 1 Poison effect from the target.", // 1308910 - https://www.wowhead.com/forever/spell=1308910
-		]
-	],
-	[
-		278990, // Left Tusk of Umbrinoth
-		[
-			"Harmful spell casts against Demons have a chance to deal 392 Shadowflame damage.", // 1309321 - https://www.wowhead.com/forever/spell=1309321
 		]
 	],
 	[

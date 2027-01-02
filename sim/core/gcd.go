@@ -7,11 +7,6 @@ import (
 
 // Note that this is only used when the hardcast and GCD actions happen at different times.
 func (unit *Unit) newHardcastAction(sim *Simulation) {
-	if unit.Metrics.isTanking {
-		// While casting, the players dodge, parry and block gets reduced to 0
-		unit.HardcastAvoidanceAura.Activate(sim)
-	}
-
 	if (unit.hardcastAction != nil) && !unit.hardcastAction.consumed {
 		unit.hardcastAction.Cancel(sim)
 	}
@@ -79,7 +74,7 @@ func (unit *Unit) pickAtCastEnd(sim *Simulation) {
 				break
 			}
 			if i > 1000 {
-				panic(fmt.Sprintf("[USER_ERROR] Infinite loop detected, current action:\n%s", action))
+				panic(fmt.Sprintf(UserError+"Infinite loop detected, current action:\n%s", action))
 			}
 			action.Execute(sim)
 		}
@@ -215,7 +210,6 @@ func (unit *Unit) Interrupt(sim *Simulation) {
 }
 
 func (unit *Unit) CancelHardcast(sim *Simulation) {
-	unit.HardcastAvoidanceAura.Deactivate(sim)
 	unit.Hardcast.Expires = startingCDTime
 	unit.AutoAttacks.releaseMeleeHeldByCast(sim)
 	unit.endRotationCast()

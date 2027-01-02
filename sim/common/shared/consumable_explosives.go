@@ -72,7 +72,12 @@ func consumableDamageSpell(character *core.Character, itemID int32, row *spellda
 		return periodicDamageSpell(character, itemID, row)
 	}
 
-	return procDamageSpell(character, row, false, true)
+	config := procDamageSpell(character, row, false, true)
+	if config.Dot.NumberOfTicks > 0 {
+		// Brimstone casts the mage's own Fireball, whose burn has the plain name.
+		config.Dot.Aura.Label += fmt.Sprintf(" (item %d)", itemID)
+	}
+	return config
 }
 
 // A cloud's damage, on every enemy for as long as the cloud lasts. The damage states Always Hit
@@ -144,14 +149,19 @@ func NewSpellDataExplosive(itemID int32) {
 // The damage a spell deals its own caster, as a spell of its own tagged 1, so that it reaches
 // the character as a harmful spell hit, which is what a listener on spell damage taken hears.
 func registerCasterDamageSpell(character *core.Character, config core.SpellConfig, e *spelldata.Effect) *core.Spell {
+	row := spelldata.Find(e.SpellID)
 	config.ActionID = config.ActionID.WithTag(1)
 	config.BonusVariance = e.BonusVariance()
+	// With no defense type of its own, the spell's damage to its caster meets no resistance (EV-0352).
+	if row.DefenseTypeCore() == core.DefenseTypeNone {
+		config.Flags |= core.SpellFlagNoPartialResist
+	}
 	var outcome core.OutcomeApplier
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		spell.CalcAndDealDamage(sim, target, e.Roll(sim), outcome)
 	}
 	spell := character.RegisterSpell(config)
-	outcome = casterDamageOutcome(spell, spelldata.Find(e.SpellID).CannotCrit())
+	outcome = casterDamageOutcome(spell, row.CannotCrit())
 	return spell
 }
 

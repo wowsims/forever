@@ -1091,7 +1091,7 @@ func necropileDrainLeech(agent core.Agent, setBonusAura *core.Aura) {
 	heal := shared.LeechHeal(character, config, leech)
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcAndDealDamage(sim, target, leech.Roll(sim), spell.OutcomeAlwaysHit)
-		heal(sim, result.Damage)
+		heal(sim, target, result.Damage)
 	}
 	drain := character.RegisterSpell(config)
 

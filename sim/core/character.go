@@ -482,22 +482,6 @@ func (character *Character) Finalize() {
 
 	character.PseudoStats.ParryHaste = character.PseudoStats.CanParry
 
-	if character.Unit.Metrics.isTanking {
-		character.HardcastAvoidanceAura = character.RegisterAura(Aura{
-			Label:    "Reduced avoidance",
-			Tag:      ReducedAvoidanceAuraTag,
-			Duration: NeverExpires,
-			// Stunned is shared with the stun kind, so both derive it rather
-			// than writing it, otherwise whichever ends first clears it.
-			OnGain: func(aura *Aura, _ *Simulation) {
-				aura.Unit.refreshIncapacitateState()
-			},
-			OnExpire: func(aura *Aura, _ *Simulation) {
-				aura.Unit.refreshIncapacitateState()
-			},
-		})
-	}
-
 	// A hit that deals damage can push back the hardcast or the channel of any character, unless the
 	// character dealt it to itself, as a sapper charge does. The chance is the unit's PushbackChance, which
 	// auras covering every spell lower, less the spell's own PushbackProtection from the rows that name it.

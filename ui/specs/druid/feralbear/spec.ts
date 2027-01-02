@@ -77,10 +77,10 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 	defaultBuild: Presets.DefaultBuild,
 
 	defaults: {
-		gear: Presets.BearGear.gear,
+		gear: Presets.PreRaidGear.gear,
 
 		encounter: Presets.DefaultEncounter,
-		epWeights: Presets.DefaultEp,
+		epWeights: Presets.DefensiveEpWeights.epWeights,
 		statCaps: Stats.fromMap(
 			{},
 			{
@@ -93,7 +93,7 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 		consumables: Presets.DefaultConsumables,
 		rotationType: APLRotationType.TypeAPL,
 		aplRotation: Presets.ROTATION_ADAPTIVE.rotation.rotation!,
-		talents: Presets.BearTalents.data,
+		talents: Presets.DefensiveTalents.data,
 		specOptions: Presets.DefaultOptions,
 		raidBuffs: Presets.DefaultRaidBuffs,
 		partyBuffs: PartyBuffs.create({
@@ -133,10 +133,10 @@ export default defineSpec<Spec.SpecFeralBearDruid>({
 
 	presets: {
 		builds: [Presets.DefaultBuild],
-		epWeights: [Presets.DefaultEpWeights, Presets.HybridEpWeights],
-		talents: [Presets.HybridTalents, Presets.BearTalents],
+		epWeights: [Presets.DefensiveEpWeights, Presets.OffensiveEpWeights],
+		talents: [Presets.DefensiveTalents, Presets.OffensiveTalents],
 		rotations: [Presets.ROTATION_ADAPTIVE],
-		gear: [Presets.BearGear, Presets.HybridGear],
+		gear: [Presets.PreRaidGear, Presets.Phase1Gear],
 		encounters: [Presets.DefaultEncounter, Presets.UmbrinothEncounter, Presets.OnyxiaEncounter],
 	},
 

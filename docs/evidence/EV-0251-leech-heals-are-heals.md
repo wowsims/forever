@@ -1,9 +1,9 @@
 # EV-0251: Leech heals log as heals that healing taken scales
 
 - Claim: every leech, Touch of the Grave, the warlock and priest drains and the item leeches, heals its caster with a
-  self heal under its own spell id for the damage it dealt times a factor the target sets; the heal never crits,
-  Mortal Strike halves it, Veil of Shadow quarters it, Hex of Weakness cuts it to 0.79, and Dampen Magic, Amplify Magic
-  and Blood Fury leave it alone.
+  self heal under its own spell id for the damage it dealt, less what the target's level takes off (EV-0355); the heal
+  never crits, Mortal Strike halves it, Veil of Shadow quarters it, Hex of Weakness cuts it to 0.79, and Dampen Magic,
+  Amplify Magic and Blood Fury leave it alone.
 - Sources: local combat logs (advanced logging) of level 40 to 60 players, solo and in dungeon groups, 119 files from
   2026-11-08 to 2026-12-02 and one of 2026-10-04; the item leeches also in 1,202 wearer event streams of the local
   Warcraft Logs corpus
@@ -61,14 +61,15 @@ the Warcraft Logs streams.
 
 The class drains read halved under Mortal Strike too.
 
-## A factor the target sets
+## The target's level
 
-Without a healing reduction the heal is the damage times a factor the target sets, mostly 0.5 to 1.0. In one group log
-the item leeches and the class drains read the same factor on the same creature and level:
+Without a healing reduction the heal is the damage times a factor the target sets, mostly 0.5 to 1.0 on these dungeon
+creatures. EV-0355 counts it on raid creatures: a level 60 creature's health over one of the target's level. In one
+group log here the item leeches and the class drains read the same factor on the same creature and level:
 
 - 0.917 and 0.867 on a level 57 and a level 58 of one creature.
 - 0.815 on a level 59.
 - 1.0 and about 0.73 on a level 60 and a level 61 of another.
 
-Two creatures ticking in the same second read different factors. A few creatures read above 1 (1.24, 1.02). So the
-level difference alone does not set it. The sim leaves the factor out.
+A creature below that level reads above 1 (1.24 and 1.02 here), as EV-0355 finds in Alterac Valley. A dungeon's
+creatures start from their dungeon's level in place of 60 (EV-0022). The sim has no such level for a target.

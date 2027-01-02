@@ -166,10 +166,21 @@ carries its own equip aura, so an equip spell that marks no aura unique counts o
 equip spell is already the enchant's spell damage, and is not named. Elemental Sharpening Stone 18262's enchant
 2506 names 22755, 2% crit (`A_MOD_WEAPON_CRIT_PERCENT`) on the melee weapons its mask 42483 names. The
 generated entry parses it once per stoned hand, and each copy reaches the melee attacks of both hands, two stones
-adding 4% (EV-0310). `consumables_gift_of_arthas.go` registers Gift of Arthas 9088.
+adding 4% (EV-0310).
+
+An equip spell that procs becomes a listener of its own (`registerTemporaryEnchantProc`). It builds what a set bonus proc
+builds (`attachFired`): a spell that deals damage at once, a gain or a category cooldown change, or auras on the wearer.
+Scroll of Imbue Striking 277486 casts Arcane Missile 1308937 off spell hits. The missile flies at the enemy of the mage's
+last Arcane Missiles channel, and a mage who never channels it gets none (EV-0356). `aimAtChannelEnemy` gives that aim
+to any fired spell with the class flags of a channel's missile. The sim has no facing, so that enemy always counts as in
+front of the mage. Scroll of Imbue Quickening 277495 speeds up the wand. The generator refuses any other, so Scroll of
+Imbue Iceknife 277488, whose proc only roots, does not ship.
+
+`consumables_gift_of_arthas.go` registers Gift of Arthas 9088.
 `consumables_juju_flurry.go` registers Juju Flurry 12450. Its 16322 applies `A_MOD_ATTACKSPEED`, the aura of Seal of
 the Crusader, which the stat builder would read as plain attack speed. By hand it speeds the melee swings up and lowers
-the weapon damage of swings and strikes by the same factor (`AttachMultiplyWeaponSpeed`).
+the weapon damage of swings and strikes by the same factor (`AttachMultiplyWeaponSpeed`). Each white swing also procs
+auras less by it (`NewLegacyPPMManager`).
 `consumables_dragonbreath_chili.go` registers Dragonbreath Chili 12217, whose 15852 rolls on melee hits and casts
 15851's fire damage.
 
@@ -544,8 +555,8 @@ A consumable's name is followed by what it gives (`consumableStats`): "Elixir of
 An open list, a closed field and an on/off row all show it. A stone, an oil or an imbue reads its weapon enchant's
 stats, such as "+8 Weapon Damage". Where the database has no amount, the on-use spell's text gives it (`TEXT_PARTS`):
 Elemental Sharpening Stone reads "+2% Melee Crit" and Frost Oil "10% chance of Frostbolt". A poison reads its name
-alone, as do the Scrolls of Imbue Baleflame, Balefrost, Spark and Manablade. If a box is too narrow for both, the
-stats are cut off first. A field that names both an elixir and a scroll shows neither's stats.
+alone, as do the Scrolls of Imbue Baleflame, Balefrost, Spark, Manablade, Striking and Quickening. If a box is too
+narrow for both, the stats are cut off first. A field that names both an elixir and a scroll shows neither's stats.
 
 A pick another overwrites carries a corner badge (`overwrittenTooltips` in
 `ui/features/settings/model/consumables.ts`). Its tooltip has one line per pick or raid buff that outbids it. Each
@@ -641,6 +652,7 @@ A picker offers a consumable when all of these hold (`offeredTo` in
   `ItemSparse.AllowableRace` by the generator).
 - its required level reaches the filter's minimum for its type, or the spec's `consumablesAtAnyLevel` names it. Both
   shaman DPS specs name Elixir of Fire Power 6373, the only fire damage elixir, whose level is below the default minimum.
+  The mage names Scroll of Imbue Striking 277486, whose level 16 is far below the weapon imbues' 40.
 - it does something for the stats the consumables stat filter shows (`isConsumableRelevant`). It grants one of
   them or a percent among them, or it restores a resource they use. A consumable that grants none of these counts
   when it has an effect of another kind (damage, an absorb, a weapon enchant). One that damages enemies counts for

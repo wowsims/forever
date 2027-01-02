@@ -436,7 +436,7 @@ func (spell *Spell) calcDamageInternal(sim *Simulation, target *Unit, baseDamage
 	// The target's flat physical damage taken lands before its armor. Flat damage taken cap in EV-0154.
 	// The flat ranged and spell amounts land in applyTargetModifiers, after armor and outside this cap.
 	// TODO: The cap is read on white swings and melee specials (EV-0154); read it on a ranged hit under twice the reduction.
-	if !isPeriodic && spell.SpellSchool.Matches(SpellSchoolPhysical) && !spell.Flags.Matches(SpellFlagIgnoreTargetModifiers) {
+	if !isPeriodic && spell.SpellSchool.Matches(SpellSchoolPhysical) && !spell.Flags.Matches(SpellFlagIgnoreTargetModifiers|SpellFlagIgnoreTargetFlatPhysical) {
 		result.Damage += max(attackTable.Defender.PseudoStats.BonusPhysicalDamageTaken, min(0, -result.Damage/2))
 	}
 	result.applyResistances(sim, spell, isPeriodic, attackTable)

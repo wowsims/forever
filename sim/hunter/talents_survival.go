@@ -164,7 +164,7 @@ func (hunter *Hunter) registerLaceratingStrikes() {
 	// would let it start the bleed too.
 	trigger := spelldata.ProcTrigger(&hunter.Character, spellData.LaceratingStrikes.Rank(1),
 		func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			bleedDamage = result.Damage * share
+			bleedDamage = result.Damage * share * result.Target.LevelBasedDamageMultiplier()
 			bleed.Cast(sim, result.Target)
 		})
 	trigger.Name = "Lacerating Strikes - Trigger"

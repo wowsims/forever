@@ -843,6 +843,9 @@ func buffMetaFields(row ResolvedBuff, rendered buffRow) string {
 	if row.AllManaRegen {
 		b.WriteString("AllManaRegen: true,\n")
 	}
+	if row.StacksResistance {
+		b.WriteString("StacksResistance: true,\n")
+	}
 	return b.String()
 }
 

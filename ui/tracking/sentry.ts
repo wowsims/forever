@@ -33,8 +33,8 @@ export const reportMissingPageFile = (error: unknown) => {
 // The function a recovered panic came from, in the stack trace the sim appends to its message.
 const PANICKED_IN = /\npanic\([\s\S]*?\n(github\.com\/wowsims\/forever\/[^\n]+)\(/;
 
-// Each unknown item is the same crash, and so is each aura past the limit.
-const SAME_CRASH = /^(No item with id|Over \d+ registered auras)\b.*/;
+// Each unknown item or random suffix is the same crash, and so is each aura past the limit.
+const SAME_CRASH = /^(No item with id|No random suffix with id|Over \d+ registered auras)\b.*/;
 
 // A crashed worker's request and session have random ids.
 const RANDOM_ID = /(?:Worker \d+ |[a-zA-Z]+-[0-9a-f]{4,}[\w-]*)/g;

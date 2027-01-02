@@ -1036,6 +1036,46 @@ func TestScentedRunewoodBroochProcsOnACastersSpellsOnTheirCastTime(t *testing.T)
 	}
 }
 
+// Left Tusk of Umbrinoth 278990 rolls 1309320 on the cast time, on Demons alone, and on a curse that deals no damage.
+func TestLeftTuskOfUmbrinothRollsHarmfulSpellsOnDemonsOnTheirCastTime(t *testing.T) {
+	sim, character := itemWearerInEncounter(t, proto.Class_ClassDruid, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 278990}),
+		&proto.Encounter{Targets: []*proto.Target{{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon}}, Duration: 7200})
+	character.AutoAttacks.CancelAutoSwing(sim)
+	proc := character.GetAura("Left Tusk of Umbrinoth")
+	damage := character.GetSpell(core.ActionID{SpellID: 1309321})
+	if proc == nil || proc.Dpm != nil || damage == nil {
+		t.Fatal("278990 registers no 1309321, or no proc that rolls its own chance")
+	}
+	checkCastTimeRate(t, sim, character, 1309320, func() int32 { return procCasts(sim, damage) })
+	stepTo(t, sim, sim.CurrentTime+damage.TravelTime())
+
+	curse := fireSpell(&character.Unit)
+	curse.ProcMask = core.ProcMaskEmpty
+	// An hour's cast is a chance that cannot fail.
+	curse.CurCast.CastTime = time.Hour
+	for _, landing := range []struct {
+		mobType proto.MobType
+		want    int
+	}{
+		{proto.MobType_MobTypeDemon, 1},
+		{proto.MobType_MobTypeUndead, 0},
+	} {
+		character.CurrentTarget.MobType = landing.mobType
+		lines := damageLines(sim, func() {
+			result := &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit}
+			character.OnCastResult(sim, curse, result)
+			character.OnSpellHitDealt(sim, curse, result)
+			stepTo(t, sim, sim.CurrentTime+core.SpellBatchWindow+damage.TravelTime())
+		})
+		if len(lines) != landing.want {
+			t.Errorf("a curse on a %v logs %q, want %d damage lines", landing.mobType, lines, landing.want)
+		}
+		if tag := ") [Versus Demon: {ItemID: 278990} proc only]"; len(lines) == 1 && !strings.HasSuffix(lines[0], tag) {
+			t.Errorf("a curse on a %v logs %q, want it to end with %q", landing.mobType, lines[0], tag)
+		}
+	}
+}
+
 // Right Tusk of Umbrinoth 280573 rolls 1309322's rate on the main hand's speed for a swing. It casts 1309323 on Demons
 // alone, and a landed special that deals no damage rolls it too.
 func TestRightTuskOfUmbrinothProcsOnlyAgainstDemons(t *testing.T) {
@@ -1604,6 +1644,11 @@ func TestDraconicInfusedEmblemRollsOnLandedSpellHits(t *testing.T) {
 			spell.ProcMask = core.ProcMaskEmpty
 			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit})
 		}},
+		{"landed Judgement", 1, func(sim *core.Simulation, character *core.Character, spell *core.Spell) {
+			spell.ActionID, spell.Flags = core.ActionID{SpellID: 20271}, core.SpellFlagPassiveSpell
+			spell.ProcMask, spell.DefenseType = core.ProcMaskEmpty, core.DefenseTypeNone
+			character.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: character.CurrentTarget, Outcome: core.OutcomeHit})
+		}},
 		{"landed heal", 0, func(sim *core.Simulation, character *core.Character, _ *core.Spell) {
 			character.OnHealDealt(sim, healSpell(&character.Unit), &core.SpellResult{Target: &character.Unit, Outcome: core.OutcomeHit, Damage: 100})
 		}},
@@ -1714,6 +1759,105 @@ func TestFlameBuffetStacksRaiseTheFireDamageTakenAtTheSpellsCoefficient(t *testi
 	}
 	if got, want := with-hit(), breath.BonusCoefficient*stacks*perStack; breath.BonusCoefficient == 0 || math.Abs(got-want) > 1e-9 {
 		t.Errorf("the stacks add %v to a fire hit at coefficient %v, want %v", got, breath.BonusCoefficient, want)
+	}
+}
+
+// A warrior with or without Arcanite Dragonling 16022 beside the raid's, on two targets with some fire resistance.
+func dragonlingFight(worn bool, raid int32, iterations int32) *proto.RaidSimRequest {
+	trinket := core.TernaryInt32(worn, 16022, 0)
+	resistances := make([]float64, stats.ProtoStatsLen)
+	resistances[proto.Stat_StatFireResistance] = 60
+	return &proto.RaidSimRequest{
+		SimOptions: &proto.SimOptions{RandomSeed: 7, Iterations: iterations},
+		Raid: core.SinglePlayerRaidProto(&proto.Player{
+			Name: "Wearer", Class: proto.Class_ClassWarrior, Race: proto.Race_RaceOrc,
+			Spec: &proto.Player_DpsWarrior{DpsWarrior: &proto.DpsWarrior{Options: &proto.DpsWarrior_Options{
+				ClassOptions: &proto.WarriorOptions{DefaultStance: proto.WarriorStance_WarriorStanceBerserker}}}},
+			Equipment:   equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: trinket}),
+			Consumables: &proto.ConsumesSpec{},
+			Buffs:       &proto.IndividualBuffs{},
+			Rotation: &proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: []*proto.APLListItem{{
+				Action: &proto.APLAction{Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{
+					SpellId: core.ActionID{ItemID: 16022}.ToProto()}}}}}},
+		}, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{ArcaniteDragonlings: raid}),
+		Encounter: &proto.Encounter{Duration: 110, Targets: []*proto.Target{
+			{Name: "main target", Level: 63, Stats: resistances}, {Name: "second target", Level: 63, Stats: resistances}}},
+	}
+}
+
+// The Flame Buffets 9658 that land on each target a fight.
+func flameBuffetLandings(t *testing.T, fight *proto.RaidSimRequest) (first, second float64) {
+	t.Helper()
+	result := core.RunRaidSim(fight)
+	if result.Error != nil {
+		t.Fatalf("the sim failed: %s", result.Error.Message)
+	}
+	on := func(target *proto.UnitMetrics) float64 {
+		for _, aura := range target.Auras {
+			if aura.Id.GetSpellId() == 9658 {
+				return aura.ProcsAvg
+			}
+		}
+		return 0
+	}
+	return on(result.EncounterMetrics.Targets[0]), on(result.EncounterMetrics.Targets[1])
+}
+
+// Each of the raid's dragonlings lands Flame Buffet 9658 on the raid's target as often as a worn one. The worn one's
+// Flame Breath can hold a cast back, so the counts agree within 3%.
+func TestTheRaidsArcaniteDragonlingsLandLikeAWornOne(t *testing.T) {
+	one, _ := flameBuffetLandings(t, dragonlingFight(true, 0, 4000))
+	if one == 0 {
+		t.Fatal("a worn Arcanite Dragonling lands no Flame Buffet")
+	}
+	for _, tc := range []struct {
+		worn        bool
+		raid        int32
+		dragonlings float64
+	}{{false, 1, 1}, {true, 2, 3}, {false, 5, 5}} {
+		main, second := flameBuffetLandings(t, dragonlingFight(tc.worn, tc.raid, 4000))
+		if want := tc.dragonlings * one; math.Abs(main-want) > 0.03*want {
+			t.Errorf("worn %v with %d in the raid lands %.3f a fight, want %.3f within 3%%", tc.worn, tc.raid, main, want)
+		}
+		if second != 0 {
+			t.Errorf("worn %v with %d in the raid lands %.3f a fight on the second target, want 0", tc.worn, tc.raid, second)
+		}
+	}
+}
+
+// With the first target not up at the pull, the raid's dragonlings attack the one the raid starts on.
+func TestTheRaidsArcaniteDragonlingsAttackTheTargetTheRaidStartsOn(t *testing.T) {
+	fight := dragonlingFight(false, 5, 100)
+	fight.Encounter.Targets[0].DisabledAtStart = true
+	if down, up := flameBuffetLandings(t, fight); down != 0 || up == 0 {
+		t.Errorf("they land %.3f a fight on the target that is down and %.3f on the one that is up, want none and some", down, up)
+	}
+}
+
+// The raid's dragonlings and a worn one stack one Flame Buffet 9658, worth its amount a stack.
+func TestTheRaidsArcaniteDragonlingsStackTheWornOnesDebuff(t *testing.T) {
+	sim := core.NewSim(dragonlingFight(true, 5, 1), simsignals.CreateSignals())
+	sim.Reset()
+	sim.PrePull()
+	target := sim.Encounter.AllTargets[0]
+	debuff := target.GetAuraByID(core.ActionID{SpellID: 9658})
+	perStack := spelldata.MustFind(9658).FirstAura(dbcenums.A_MOD_DAMAGE_TAKEN).AverageAt(core.CharacterLevel)
+	full := false
+	for sim.CurrentTime < 109*time.Second && !sim.Step() {
+		full = full || debuff.GetStacks() == debuff.MaxStacks
+		if got, want := target.PseudoStats.SchoolBonusSpellDamage[stats.SchoolIndexFire], perStack*float64(debuff.GetStacks()); math.Abs(got-want) > 1e-9 {
+			t.Fatalf("at %v the target takes %v more fire damage at %d stacks, want %v", sim.CurrentTime, got, debuff.GetStacks(), want)
+		}
+	}
+	worn := ownedGuardian(sim.Raid.Parties[0].Players[0].GetCharacter(), "Arcanite Dragonling")
+	if landed := worn.GetSpell(core.ActionID{SpellID: 9658}).SpellMetrics[target.UnitIndex].Hits; landed == 0 {
+		t.Error("the worn dragonling landed no Flame Buffet")
+	}
+	if !full {
+		t.Errorf("6 dragonlings never reached %d stacks", debuff.MaxStacks)
+	}
+	if debuff.IsActive() {
+		t.Error("the debuff is still up 45 s after the dragonlings left")
 	}
 }
 
@@ -1864,42 +2008,10 @@ func TestPrismOfDualityRollsLandedHarmfulSpellsOnTheirCastTime(t *testing.T) {
 		checkCastTimeRate(t, sim, character, 1308128, func() int32 { return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) })
 	})
 
-	// An area channel's landing on each enemy rolls no proc (EV-0297).
-	t.Run("area channel's cast landing", func(t *testing.T) {
-		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
-		spell := fireSpell(&character.Unit)
-		spell.Flags |= core.SpellFlagAreaCastLanding
-		for range 400 {
-			landCastHits(t, sim, character, spell, time.Hour, 1308128)
-		}
-		if got := procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]); got != 0 {
-			t.Errorf("400 landings of an area channel's cast procced 1308128 %d times, want 0", got)
-		}
-	})
-
 	// A landing with no damage rolls only when its spell deals damage over time (EV-0297).
 	t.Run("landing with no damage", func(t *testing.T) {
 		sim, character, bolts := prismOfDualityWearer(t, proto.CreatureFamily_CreatureFamilyUnknown)
-		target := sim.Encounter.ActiveTargetUnits[0]
-		const landings = 400
-		land := func(spell *core.Spell) int32 {
-			before := procCasts(sim, bolts[0]) + procCasts(sim, bolts[1])
-			for range landings {
-				result := &core.SpellResult{Target: target, Outcome: core.OutcomeHit}
-				spell.CurCast.CastTime = time.Hour
-				character.OnCastResult(sim, spell, result)
-				spell.CurCast.CastTime = 0
-				character.OnSpellHitDealt(sim, spell, result)
-				stepTo(t, sim, sim.CurrentTime+spelldata.MustFind(1308128).ICD())
-			}
-			return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) - before
-		}
-		if got := land(fireSpell(&character.Unit)); got != 0 {
-			t.Errorf("%d landings that deal no damage procced 1308128 %d times, want 0", landings, got)
-		}
-		if got := land(character.GetSpell(stubInsectSwarm)); got != landings {
-			t.Errorf("%d certain landings of a damage over time spell with no damage procced 1308128 %d times, want each", landings, got)
-		}
+		checkNoDamageLandings(t, sim, character, 1308128, func() int32 { return procCasts(sim, bolts[0]) + procCasts(sim, bolts[1]) })
 	})
 
 	t.Run("school", func(t *testing.T) {

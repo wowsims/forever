@@ -41,9 +41,11 @@ func RegisterAllTemporaryEnchantConsumables() {
 		{itemID: 20750},  // Wizard Oil
 		{itemID: 274947}, // Scroll of Imbue Lesser Flame
 		{itemID: 277485}, // Scroll of Imbue Frost
+		{itemID: 277486, equipSpellIDs: []int32{1308935}},                                           // Scroll of Imbue Striking
 		{itemID: 277487, piercing: shared.SchoolPiercing{School: stats.SchoolIndexFire, Amount: 2}}, // Scroll of Imbue Baleflame
 		{itemID: 277489, equipSpellIDs: []int32{1307644}},                                           // Scroll of Imbue Spark
 		{itemID: 277494}, // Scroll of Imbue Accuracy
+		{itemID: 277495, equipSpellIDs: []int32{1309765}},                                            // Scroll of Imbue Quickening
 		{itemID: 277496, piercing: shared.SchoolPiercing{School: stats.SchoolIndexFrost, Amount: 3}}, // Scroll of Imbue Balefrost
 		{itemID: 277497}, // Scroll of Imbue Flame
 		{itemID: 277498, equipSpellIDs: []int32{1308913}}, // Scroll of Imbue Manablade

@@ -59,6 +59,7 @@ var Raid = []BuffSpec{
 			proto.Stat_StatShadowResistance,
 		},
 	},
+	// TODO: In-game testing required: whether the fire and frost auras add to Mark of the Wild as the shadow one does.
 	{
 		Field:          "fire_resistance_aura",
 		SpellID:        19900,
@@ -80,11 +81,13 @@ var Raid = []BuffSpec{
 		},
 	},
 	{
-		Field:          "shadow_resistance_aura",
-		SpellID:        19896,
-		Category:       "ShadowResistanceAura",
-		SharedCategory: "PaladinAura",
-		SingleAura:     true,
+		// Its resistance adds to Shadow Protection's and Mark of the Wild's (EV-0350).
+		Field:            "shadow_resistance_aura",
+		SpellID:          19896,
+		Category:         "ShadowResistanceAura",
+		SharedCategory:   "PaladinAura",
+		SingleAura:       true,
+		StacksResistance: true,
 		Stats: []proto.Stat{
 			proto.Stat_StatShadowResistance,
 		},
@@ -819,6 +822,19 @@ var Debuffs = []BuffSpec{
 		Proto:    ProtoInt32,
 		Stats: []proto.Stat{
 			proto.Stat_StatAttackPower,
+		},
+	},
+	// The state is how many other raiders summon one. The parse has no field for damage taken from fire alone, so the
+	// driver's aura adds it.
+	{
+		Field:         "arcanite_dragonlings",
+		SpellID:       9658,
+		TooltipItemID: 16022,
+		Kind:          KindManual,
+		Proto:         ProtoInt32,
+		Label:         "Arcanite Dragonlings",
+		Stats: []proto.Stat{
+			proto.Stat_StatFireDamage,
 		},
 	},
 }

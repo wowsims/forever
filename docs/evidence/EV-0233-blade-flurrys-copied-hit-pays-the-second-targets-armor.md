@@ -1,7 +1,7 @@
 # EV-0233: Blade Flurry's copied hit pays the second target's armor
 
 - Claim: Blade Flurry's copied hit (1230700) is the hit it copies with the first target's armor taken out and the
-  second target's armor applied, and lands about 10% below that for no reason the logs record.
+  second target's armor applied, less what the first target's level takes off (EV-0355).
 - Sources: Warcraft Logs (forever.warcraftlogs.com, zone 3000), every fight of the 2,476 indexed reports whose
   abilities list 1230700, under Reports, from the event streams of the 2,531 rogues in them that log it; the
   reciprocal pairs come from 654 of them
@@ -48,7 +48,11 @@ k(A to B) over k(B to A) reads:
 | 1.22 to 1.28 | 34    | 1.209                               |
 | 1.28 to 1.35 | 12    | 1.290                               |
 
-## The loss the armor does not explain
+## What the first target's level takes off
+
+EV-0355 counts this loss on raid creatures, by level. The copy of a hit on a level 60 creature is the whole hit, and above
+it the copy loses the health the first target's level adds. The pairs here are dungeon creatures, whose levels these
+event streams do not state. A dungeon's creatures lose by their dungeon's level (EV-0022).
 
 The square root of k(A to B) times k(B to A) is what the copy keeps once both targets' armor
 cancels. It is 0.897 over the 969 pairs. It is 0.896 on the 805 pairs before 2026-11-24, when armor debuffs did nothing,

@@ -12,6 +12,7 @@ func (warlock *Warlock) registerSummons() {
 	warlock.SummonVoidwalker = warlock.registerSummon(spellData.SummonVoidwalker.Highest(), warlock.Voidwalker)
 	warlock.SummonSuccubus = warlock.registerSummon(spellData.SummonSuccubus.Highest(), warlock.Succubus)
 	warlock.SummonFelhunter = warlock.registerSummon(spellData.SummonFelhunter.Highest(), warlock.Felhunter)
+	warlock.registerInferno()
 }
 
 func (warlock *Warlock) registerSummon(row *spelldata.Spell, pet *WarlockPet) *core.Spell {
@@ -38,11 +39,7 @@ func (warlock *Warlock) registerSummon(row *spelldata.Spell, pet *WarlockPet) *c
 // Summoning cancels Demonic Sacrifice's effect: any demon without Demonic Pact, and with it only the demon
 // sacrificed.
 func (warlock *Warlock) summonDemon(sim *core.Simulation, pet *WarlockPet) {
-	if warlock.ActivePet != nil {
-		// Before the dismissal, so the stun ending does not set the dismissed demon's swings going again
-		warlock.ActivePet.summonStun.Deactivate(sim)
-		warlock.ActivePet.Disable(sim)
-	}
+	warlock.dismissDemon(sim)
 	warlock.ActivePet = pet
 	// The demon appears beside the warlock, however close it stood when dismissed
 	pet.DistanceFromTarget = warlock.DistanceFromTarget
@@ -54,5 +51,18 @@ func (warlock *Warlock) summonDemon(sim *core.Simulation, pet *WarlockPet) {
 	if sacrificed := warlock.sacrificedDemon; sacrificed != proto.WarlockOptions_NoSummon && (!warlock.Talents.DemonicPact || pet.summon == sacrificed) {
 		warlock.DemonicSacrificeAuras[sacrificed].Deactivate(sim)
 		warlock.sacrificedDemon = proto.WarlockOptions_NoSummon
+	}
+}
+
+// Dismisses the demon out, the Infernal included.
+func (warlock *Warlock) dismissDemon(sim *core.Simulation) {
+	if warlock.ActivePet != nil {
+		// Before the dismissal, so the stun ending does not set the dismissed demon's swings going again
+		warlock.ActivePet.summonStun.Deactivate(sim)
+		warlock.ActivePet.Disable(sim)
+		warlock.ActivePet = nil
+	}
+	if warlock.Infernal.IsEnabled() {
+		warlock.Infernal.Disable(sim)
 	}
 }

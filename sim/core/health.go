@@ -14,16 +14,9 @@ const ThreatPerHealingDone = 0.5
 // The game's regen tick, counted from the pull and kept at 2.02 s. No base health regenerates in combat (EV-0158).
 const healthRegenTickDuration = time.Millisecond * 2020
 
-// HealingModelPlan lets an encounter distribute the tank's aggregate healing budget over the pull.
-type HealingModelPlan struct {
-	// BudgetSeconds returns the seconds of configured HPS due over a scheduled heal's interval.
-	BudgetSeconds func(sim *Simulation, from, to time.Duration) float64
-	// ShouldAdvance can deliver a scheduled heal early. Its usual slot still sets the next interval.
-	ShouldAdvance func(sim *Simulation, scheduledAt time.Duration) bool
-}
-
-func (unit *Unit) SetHealingModelPlan(plan HealingModelPlan) {
-	unit.healingModelPlan = &plan
+// The budget returns the seconds of configured HPS due over a scheduled heal's interval.
+func (unit *Unit) SetHealingModelBudget(budget func(from, to time.Duration) float64) {
+	unit.healingModelBudget = budget
 }
 
 type healthBar struct {
@@ -170,10 +163,10 @@ func (hb *healthBar) CurrentHealthPercent() float64 {
 const leechHealTag = 99996
 
 // The heal a leech makes on its caster for the damage it dealt (EV-0251), under the leech's id with its own tag: an
-// action with healing drops out of the damage and threat tabs. Only the caster's healing taken scales it. It never
-// crits, reads no healing power and takes no healing done bonus. It makes heal threat, an owner ruling the logs cannot
-// check. Its proc mask is empty, so only an on-heal listener that names no proc mask hears it.
-func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, dealt float64) {
+// action with healing drops out of the damage and threat tabs. Only the target's level (EV-0355) and the caster's healing
+// taken scale it. It never crits, reads no healing power and takes no healing done bonus. It makes heal threat, an owner
+// ruling the logs cannot check. Its proc mask is empty, so only an on-heal listener that names no proc mask hears it.
+func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, target *Unit, dealt float64) {
 	heal := unit.RegisterSpell(SpellConfig{
 		ActionID:    leech.ActionID.WithTag(leechHealTag),
 		SpellSchool: leech.SpellSchool,
@@ -185,11 +178,22 @@ func (unit *Unit) RegisterLeechHeal(leech SpellConfig) func(sim *Simulation, dea
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
 	})
-	return func(sim *Simulation, dealt float64) {
+	return func(sim *Simulation, target *Unit, dealt float64) {
 		if dealt > 0 {
-			heal.CalcAndDealHealing(sim, unit, dealt, heal.OutcomeHealing)
+			heal.CalcAndDealHealing(sim, unit, dealt*target.LevelBasedDamageMultiplier(), heal.OutcomeHealing)
 		}
 	}
+}
+
+// The share of a hit on this unit that a copy, burn, bleed, shield or leech heal made of the hit keeps (EV-0355): above
+// level 60, a level 60 creature's health over one of the unit's level. A level past 63 counts as 63. The hit itself
+// takes none of it.
+func (unit *Unit) LevelBasedDamageMultiplier() float64 {
+	level := min(unit.Level, CharacterLevel+3)
+	if level <= CharacterLevel {
+		return 1
+	}
+	return CreatureHealthMaxLevel / CreatureStatsByLevel[level].Health
 }
 
 // Puts current health at a share of the maximum with no healing or damage, so no metrics or TMI entry move.
@@ -360,7 +364,6 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 
 	healingModelActionID := ActionID{OtherID: proto.OtherAction_OtherActionHealingModel}
 	healthMetrics := character.NewHealthMetrics(healingModelActionID)
-	plan := character.healingModelPlan
 
 	// Register a shield aura on the tank to model the aggregate impact of
 	// shield spells that contribute towards the total modeled HPS.
@@ -386,10 +389,10 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 		healPerTick = 0.0
 		pa := &PendingAction{}
 
-		applyHeal := func(sim *Simulation) {
+		pa.OnAction = func(sim *Simulation) {
 			budgetSeconds := float64(timeToNextHeal) / float64(time.Second)
-			if plan != nil && plan.BudgetSeconds != nil {
-				budgetSeconds = plan.BudgetSeconds(sim, pa.NextActionAt-timeToNextHeal, pa.NextActionAt)
+			if budget := character.healingModelBudget; budget != nil {
+				budgetSeconds = budget(pa.NextActionAt-timeToNextHeal, pa.NextActionAt)
 			}
 			healPerTick = healingModel.Hps * budgetSeconds * character.PseudoStats.HealingTakenMultiplier * character.PseudoStats.ExternalHealingTakenMultiplier
 
@@ -402,15 +405,6 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 					absorbShield.Activate(sim)
 				}
 			}
-
-		}
-
-		advanced := false
-		pa.OnAction = func(sim *Simulation) {
-			if !advanced {
-				applyHeal(sim)
-			}
-			advanced = false
 
 			// Random roll for time to next heal. In the case where CadenceVariation exceeds CadenceSeconds, then
 			// CadenceSeconds is treated as the median, with two separate uniform distributions to the left and right
@@ -430,17 +424,6 @@ func (character *Character) applyHealingModel(healingModel *proto.HealingModel) 
 		}
 
 		sim.AddPendingAction(pa)
-		if plan != nil && plan.ShouldAdvance != nil {
-			StartPeriodicAction(sim, PeriodicActionOptions{
-				Period: 150 * time.Millisecond,
-				OnAction: func(sim *Simulation) {
-					if plan.ShouldAdvance(sim, pa.NextActionAt) && !advanced && pa.NextActionAt > sim.CurrentTime && pa.NextActionAt < sim.endOfCombatDuration {
-						advanced = true
-						applyHeal(sim)
-					}
-				},
-			})
-		}
 	})
 }
 
