@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools/database/overrides"
 )
@@ -100,7 +101,7 @@ var attSides = map[string]proto.Faction{
 }
 
 type attEntry struct {
-	kind string // The function that made it: "n" an NPC, "e" an encounter, "o" an object, "q" a quest.
+	kind string // "n" an NPC, "e" an encounter, "o" an object, "q" a quest.
 	id   int32
 	name string
 	npcs []int32 // An encounter's.
@@ -264,6 +265,10 @@ func (r *attReader) walk(value luaValue, ctx attContext) {
 			break
 		}
 		ctx.entry = attEntry{}
+		// A file's own header with creatures is a fight of several bosses, so its loot is the fight's.
+		if header, npcs := r.resolve(head), r.creatures(table); header.text == "createHeader" && len(header.list) == 1 && len(npcs) > 0 {
+			ctx.entry = attEntry{kind: "e", name: header.list[0].fields["readable"].text, npcs: npcs}
+		}
 		ctx.zoneDrops = attZoneDropHeaders[head.text]
 		if role, ok := attHeaderRoles[head.text]; ok {
 			ctx.role = role
@@ -297,9 +302,11 @@ func (r *attReader) addItem(id int32, table luaValue, ctx attContext) {
 			item.npcs[npc] = &proto.UINPC{Id: npc, Name: name, ZoneId: r.zone}
 		}
 	}
-	drop := func(name string, zone int32) {
-		if !slices.ContainsFunc(item.other, func(seen *proto.DropSource) bool { return seen.OtherName == name && seen.ZoneId == zone }) {
-			item.other = append(item.other, &proto.DropSource{OtherName: name, ZoneId: zone})
+	drop := func(name string, zone, npc int32) {
+		if !slices.ContainsFunc(item.other, func(seen *proto.DropSource) bool {
+			return seen.OtherName == name && seen.ZoneId == zone && seen.NpcId == npc
+		}) {
+			item.other = append(item.other, &proto.DropSource{OtherName: name, ZoneId: zone, NpcId: npc})
 		}
 	}
 	entry := ctx.entry
@@ -330,11 +337,16 @@ func (r *attReader) addItem(id int32, table luaValue, ctx attContext) {
 		if entry.name == "" || r.zone == 0 {
 			return
 		}
-		drop(entry.name, r.zone)
+		if len(entry.npcs) == 0 {
+			drop(entry.name, r.zone, 0)
+		}
+		for _, boss := range entry.npcs { // CreditGroupFights reads which bosses the fight has.
+			drop(entry.name, r.zone, boss)
+		}
 	case ctx.zoneDrops && r.zone != 0:
-		drop(multipleNpcsName, r.zone)
+		drop(multipleNpcsName, r.zone, 0)
 	case ctx.worldDrops:
-		drop(worldDropName, 0)
+		drop(worldDropName, 0, 0)
 	default:
 		return
 	}
@@ -418,15 +430,37 @@ func (r *questieReader) questSource(id int32, fallback string) (*proto.UIItemSou
 	return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: source}}, nil
 }
 
-// AllTheThings' sources for an item that already holds existing from every other source: none unless existing is empty.
+// Merges the drops allthethings_db.json lists once for each boss of a group fight into one under the fight's name. In a
+// raid that name also replaces the boss in a QuestieDB drop that is the item's only one.
+func CreditGroupFights(questie, allTheThings *WowDatabase, raidZones map[int32]bool) {
+	for id, item := range allTheThings.Items {
+		credited := core.FilterSlice(questie.Items[id].GetSources(), func(source *proto.UIItemSource) bool { return source.GetDrop() != nil })
+		for _, source := range item.Sources {
+			drop := source.GetDrop()
+			if drop.GetNpcId() == 0 || drop.GetOtherName() == "" {
+				continue
+			}
+			if len(credited) == 1 && raidZones[drop.ZoneId] {
+				if only := credited[0].GetDrop(); only.NpcId == drop.NpcId && only.ZoneId == drop.ZoneId {
+					only.NpcId, only.OtherName = 0, drop.OtherName
+				}
+			}
+			drop.NpcId = 0
+		}
+		item.Sources = withoutRepeats(item.Sources)
+	}
+}
+
+// AllTheThings' sources for an item that already holds existing from every other source. Any source but a drop in
+// DropZonesNotInForever keeps them out.
 func allTheThingsSourcesBeside(existing, allTheThings []*proto.UIItemSource) []*proto.UIItemSource {
-	if len(existing) > 0 {
+	if slices.ContainsFunc(existing, func(source *proto.UIItemSource) bool { return !dropNotInForever(source) }) {
 		return nil
 	}
 	return allTheThings
 }
 
-// Gives AllTheThings' sources to the items no other source reaches. A PvP item gets its source from its name.
+// Gives AllTheThings' sources to the items no other source reaches in Forever. A PvP item gets its source from its name.
 func FillAllTheThingsSources(db, allTheThings *WowDatabase) {
 	for id, listed := range allTheThings.Items {
 		if item, ok := db.Items[id]; ok && !isPvpItemName(item.Name) {
