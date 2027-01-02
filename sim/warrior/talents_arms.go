@@ -274,32 +274,29 @@ func (warrior *Warrior) registerWeaponmaster() {
 		core.MakePermanent(armorIgnoreAura)
 	}
 
-	// 1290261 states no proc flags at all, so the shape, the mask and the rate's effect are the caller's.
-	// The sword proc 12281 states the ICD, which keeps the rolls of a Whirlwind or an Execute to one swing (EV-0272).
-	// Hits that roll in EV-0002, EV-0054, Execute's cast attack in EV-0272. Cleave rolls it once a cast, on its
-	// first landed hit. No log measures Cleave. Swings other procs grant (Hand of Justice) roll it as well.
+	// For swords the talent states only the chance, and the sword proc 12281 the rest. Each landed Whirlwind strike
+	// rolls it (EV-0054), and so does Execute's cast attack, which deals no damage. The ICD keeps a cast to one swing
+	// (EV-0272). Windfury Totem hit rolls in EV-0002. Cleave rolls it once a cast, on its first landed hit. No log
+	// measures Cleave. Swings other procs grant (Hand of Justice) roll it as well.
 	firstCleaveHit, resetFirstCleaveHit := core.OncePerCast()
-	swordTrigger := core.ProcTrigger{
-		Name:            "Weaponmaster (Sword)",
-		ActionID:        actionID.WithTag(3),
-		MetricsActionID: actionID.WithTag(3),
-		Callback:        core.CallbackOnSpellHitDealt,
-		ProcMask:        core.ProcMaskMelee,
-		Outcome:         core.OutcomeLanded,
-		ProcChance:      spellData.Weaponmaster.EffectAt(3).FractionAt(rank),
-		ICD:             weaponmasterSwordProc.ICD(),
-		Duration:        core.NeverExpires,
-		ExtraCondition: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
-			if !spell.ProcMask.Matches(swordMask) || spell.ActionID.SpellID == sweepingStrikesHitID {
-				return false
-			}
-			if spell.ProcMask.Matches(core.ProcMaskMeleeSpecial) && spellData.Cleave.Contains(spell) {
-				return firstCleaveHit(sim, spell)
-			}
-			return true
-		},
+	swordTrigger := spelldata.ProcTrigger(&warrior.Character, weaponmasterSwordProc, nil,
+		spelldata.Chance(spellData.Weaponmaster.EffectAt(3).FractionAt(rank)))
+	swordTrigger.Name = "Weaponmaster (Sword)"
+	swordTrigger.ActionID = actionID.WithTag(3)
+	swordTrigger.MetricsActionID = actionID.WithTag(3)
+	swordTrigger.Duration = core.NeverExpires
+	swordTrigger.RequireDamageDealt = false
+	swordTrigger.ExtraCondition = func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
+		if !spell.ProcMask.Matches(swordMask) || spell.ActionID.SpellID == sweepingStrikesHitID {
+			return false
+		}
+		if spell.ProcMask.Matches(core.ProcMaskMeleeSpecial) && spellData.Cleave.Contains(spell) {
+			return firstCleaveHit(sim, spell)
+		}
+		return true
 	}
-	onInit := warrior.ExtraAttackProc(&swordTrigger, actionID.SpellID, 1)
+	extraAttacks := weaponmasterSwordProc.EffectN(1).Trigger().ExtraAttacksEffect()
+	onInit := warrior.ExtraAttackProc(&swordTrigger, actionID.SpellID, int(extraAttacks.BasePoints))
 	swordAura := warrior.MakeProcTriggerAura(swordTrigger).ApplyOnInit(onInit).ApplyOnInit(func(aura *core.Aura, _ *core.Simulation) {
 		aura.OnReset = func(aura *core.Aura, sim *core.Simulation) {
 			resetFirstCleaveHit()

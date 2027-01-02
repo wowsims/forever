@@ -108,8 +108,8 @@ these hold:
 - The warrior has no more white swings in the 40 ms after it than extra attacks.
 - No extra attack of another source logs within 60 ms of it.
 
-Leave out killing blows. Keep the warriors with 50 or more such white swings, of which at least 2% bring an extra
-attack. This leaves out those without the talent.
+Leave out killing blows. Keep the warriors with 50 or more white swings that meet these conditions. At least 2% of those
+swings have to bring an extra attack, which leaves out the warriors without the talent.
 
 Take each warrior's rate q from its own landed specials (50 or more): Mortal Strike, Heroic Strike, Bloodthirst,
 Overpower, Hamstring, Whirlwind, Victory Rush, Slam and Spearing Strike. Leave white swings out of q, since a granted
@@ -123,8 +123,10 @@ swing that logs in the same millisecond passes for a hit of its own. The rate pr
 | Landed  | 6,921 |           589 |    288.0 |     562.8 | 2.05 [1.87, 2.22]   |
 | Avoided |   716 |            34 |     30.8 |      60.2 | 1.10 [0.74, 1.48]   |
 
-- Landed Execute: it rolls twice. Against Mortal Strike alone it reads 2.25 [2.03, 2.48] times one roll, where two
-  rolls read 1.95.
+- Landed Execute: it rolls twice, which predicts 1.95 times one roll.
+- Mortal Strike alone as q: a landed Execute reads 2.25 [2.03, 2.48] times one roll, above the 1.95 of two rolls.
+  Mortal Strike's own rate reads lower, 3.8% against 4.2% for the specials together, weighted by each warrior's
+  Executes.
 - Avoided Execute: it rolls once, off the cast attack. The other specials, avoided, show an extra attack on 6 of 6,773.
 
 ### ICD
@@ -132,7 +134,8 @@ swing that logs in the same millisecond passes for a hit of its own. The rate pr
 The game files state a 200 ms ICD on 12281, the proc that grants the extra attack 1257049.
 
 Take every landed hit by its time since the warrior's last extra attack. Leave out the white swing that extra attack
-grants. Count the hits with an extra attack of their own.
+grants. Count the hits with an extra attack of their own. Leave out a report that logs more than 2% of the warrior's
+hits several times.
 
 | Time since the last extra attack |  Hits | With an extra attack | Share |
 | -------------------------------- | ----: | -------------------: | ----: |
@@ -141,4 +144,7 @@ grants. Count the hits with an extra attack of their own.
 | 200 to 999 ms                    | 5,988 |                  386 |  6.4% |
 
 - ICD: the closest two of 17,893 extra attacks log 191 ms apart, which fits 200 ms and the log's own spread.
-- Execute: none of 13,646 landed Executes brings two extra attacks, where two free rolls would give about 24.
+- Share from 200 ms on: it reads above the talent's 5%, since an extra attack counts for every hit within 25 ms of it.
+  The 386 hits share 277 extra attacks, 4.6% of the hits.
+- Execute: take the landed Executes with no other damage of the warrior in the 150 ms before. None of these 13,646
+  brings two extra attacks, where two free rolls would give about 24.

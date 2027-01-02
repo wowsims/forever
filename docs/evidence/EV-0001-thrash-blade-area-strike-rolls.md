@@ -19,4 +19,4 @@ column.
 | Cleave, 1               | 940   | 37                | 3.9%  | 4.0%              |
 | Cleave, 2               | 4661  | 318               | 6.8%  | 7.8%              |
 
-Weaponmaster's sword roll is not covered here and stays once a cast.
+Weaponmaster's sword roll on Whirlwind is in EV-0054.

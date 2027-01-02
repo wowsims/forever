@@ -1679,18 +1679,19 @@ func swordSpecSimWith(t *testing.T, targets int, raidBuffs *proto.RaidBuffs, mai
 	return sim, war, swings
 }
 
-// Whirlwind rolls Sword Specialization on every landed strike and Cleave once a cast, and neither
-// cast brings more than one extra swing.
-func TestSwordSpecializationBringsOneSwingAWhirlwindOrCleave(t *testing.T) {
+// Whirlwind rolls Sword Specialization on every landed strike, Execute on its cast and its damage, and
+// Cleave once a cast. No cast brings more than one extra swing.
+func TestSwordSpecializationBringsOneSwingACast(t *testing.T) {
 	for _, c := range []struct {
 		name              string
 		spell             core.ActionID
 		mainHand, offHand int32
 		targets           int
-		perStrike         bool
+		severalRolls      bool
 	}{
 		{"Whirlwind", core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand), 1982, 0, 4, true},
 		{"Whirlwind, a sword in each hand", core.ActionID{SpellID: 1680}.WithHand(proto.ItemSlot_ItemSlotMainHand), 15806, 6829, 4, true},
+		{"Execute", core.ActionID{SpellID: 20662}, 1982, 0, 1, true},
 		{"Cleave", core.ActionID{SpellID: 20569}, 1982, 0, 3, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -1700,9 +1701,10 @@ func TestSwordSpecializationBringsOneSwingAWhirlwindOrCleave(t *testing.T) {
 				t.Fatalf("the warrior has no %s", c.name)
 			}
 
+			const casts = 4000
 			swordSpec := war.GetAura("Weaponmaster (Sword)")
 			var total int32
-			for range 1000 {
+			for range casts {
 				swordSpec.Icd.Reset()
 				before := swings()
 				spell.SkipCastAndApplyEffects(sim, war.CurrentTarget)
@@ -1714,21 +1716,19 @@ func TestSwordSpecializationBringsOneSwingAWhirlwindOrCleave(t *testing.T) {
 				total += got
 			}
 			if total == 0 {
-				t.Fatalf("1000 casts of %s brought no extra swing, so the check above proves nothing", c.name)
+				t.Fatalf("%d casts of %s brought no extra swing, so the check above proves nothing", casts, c.name)
 			}
-			if c.perStrike {
-				const weaponmaster = 1290261
-				onceACast := 1000 * spelldata.Talent(weaponmaster, 5).EffectAt(3).FractionAt(war.Talents.Weaponmaster)
-				if float64(total) < 1.5*onceACast {
-					t.Errorf("1000 casts of %s on %d targets brought %d extra swings, want well above the %.0f one roll a cast brings", c.name, c.targets, total, onceACast)
-				}
+			const weaponmaster = 1290261
+			oneRoll := casts * spelldata.Talent(weaponmaster, 5).EffectAt(3).FractionAt(war.Talents.Weaponmaster)
+			if several := float64(total) >= 1.5*oneRoll; several != c.severalRolls {
+				t.Errorf("%d casts of %s on %d targets brought %d extra swings where one roll a cast brings %.0f: several rolls a cast %t, want %t",
+					casts, c.name, c.targets, total, oneRoll, several, c.severalRolls)
 			}
 		})
 	}
 }
 
-// Hits inside the ICD of Weaponmaster's sword proc (12281) bring no second swing, which keeps an Execute's two rolls
-// to one.
+// A hit inside the ICD of Weaponmaster's sword proc 12281 brings no second swing.
 func TestSwordSpecializationKeepsItsICD(t *testing.T) {
 	sim, war, swings := swordSpecSim(t, 1, &proto.RaidBuffs{}, 0)
 
@@ -1745,11 +1745,12 @@ func TestSwordSpecializationKeepsItsICD(t *testing.T) {
 	if got := hits(); got != 1 {
 		t.Errorf("1000 hits at once brought %d extra swings, want 1", got)
 	}
+	const beforeTheEnd = 3 * core.SpellBatchWindow
+	core.StepFor(t, sim, spelldata.MustFind(12281).ICD()-beforeTheEnd)
 	if got := hits(); got != 0 {
-		t.Errorf("1000 hits inside the ICD brought %d extra swings, want 0", got)
+		t.Errorf("1000 hits just before the ICD ends brought %d extra swings, want 0", got)
 	}
-	const swordProc = 12281
-	core.StepFor(t, sim, spelldata.MustFind(swordProc).ICD())
+	core.StepFor(t, sim, beforeTheEnd)
 	if got := hits(); got != 1 {
 		t.Errorf("1000 hits after the ICD brought %d extra swings, want 1", got)
 	}
