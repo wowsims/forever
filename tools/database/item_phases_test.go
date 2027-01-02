@@ -188,3 +188,29 @@ func TestInferPhases(t *testing.T) {
 		}
 	}
 }
+
+// Recipe 10 drops in a raid Forever does not open and, in AllTheThings, in the open world. Recipe 11 drops in the raid
+// alone.
+func TestPhaseSourcesTakeAllTheThingsDrops(t *testing.T) {
+	zones := DropZonesNotInForever
+	t.Cleanup(func() { DropZonesNotInForever = zones })
+	DropZonesNotInForever = map[int32]bool{4: true}
+	inputs := ItemSourceInputs{Atlas: NewWowDatabase(), Questie: NewWowDatabase(), AllTheThings: NewWowDatabase()}
+	inputs.Atlas.Items[10] = itemWithSources(10, dropSource(9, 4))
+	inputs.Atlas.Items[11] = itemWithSources(11, dropSource(9, 4))
+	inputs.AllTheThings.Items[10] = itemWithSources(10, dropSource(3, 28))
+
+	db := NewWowDatabase()
+	open := &proto.UIEnchant{EffectId: 1, RecipeItemIds: []int32{10}}
+	closed := &proto.UIEnchant{EffectId: 2, RecipeItemIds: []int32{11}}
+	db.Enchants[EnchantToDBKey(open)], db.Enchants[EnchantToDBKey(closed)] = open, closed
+	AddEnchantSources(db.Enchants, inputs)
+	InferPhases(db, PhaseInputs{Sources: PhaseSources(inputs), RaidMaps: map[int32]int32{4: 1 << 20}})
+	RemoveDropsNotInForever(db)
+	if open.Phase != phase1 || len(open.Sources) != 1 || open.Sources[0].GetDrop().GetNpcId() != 3 {
+		t.Errorf("recipe 10's enchant has phase %d and sources %v, want phase %d and NPC 3's drop", open.Phase, open.Sources, phase1)
+	}
+	if closed.Phase != unknownPhase || len(closed.Sources) != 0 {
+		t.Errorf("recipe 11's enchant has phase %d and sources %v, want phase %d and none", closed.Phase, closed.Sources, unknownPhase)
+	}
+}

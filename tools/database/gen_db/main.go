@@ -219,6 +219,7 @@ func main() {
 		database.PruneZonelessSources(sources, raidZones, dungeonZones, areaNames)
 		database.ApplyQuestZones(sources, questieQuests, areaNames)
 	}
+	database.CreditGroupFights(questieDB, allTheThingsDB, raidZones)
 
 	// The presets carry the tables this binary was built with, so they take the rows just read.
 	expectedStatMods, err := database.LoadExpectedStatMods(helper)
