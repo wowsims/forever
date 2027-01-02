@@ -1288,7 +1288,7 @@ message BulkRankingStepMetrics {
 	int32 concurrency = 5;
 	double duration_seconds = 6;
 	double target_error_pct = 7;
-	double observed_error_pct = 8;
+	double observed_error_pct = 8; // As BulkRankingDecideResult.error_pct.
 	double baseline_avg_dps = 9; // The baseline's mean of the ranked metric (BulkSimRequest.ranking_metric), DPS by default.
 	double best_candidate_avg_dps = 10; // The best candidate's mean of the ranked metric.
 }

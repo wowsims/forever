@@ -387,7 +387,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - Stated error:
     - A threshold drop drops a candidate against a rival that is no better at most α(C) = 2 · (1 − Φ(m(C))) of the time
       over the whole ranking. An adjacent shown pair is settled in the wrong order at most 5 % of the time. The walk
-      tests in `ranking_test.go` (200,000 seeded Gaussian walks, one look per block) hold both.
+      tests in `ranking_test.go` (200,000 seeded Gaussian walks, one look per block) hold both. Deaths are not Gaussian:
+      on a Score with rare deaths a near-tie can leave more often than α(C), `cullError` or not.
     - A tie makes no order claim. It says the pair's difference is measured to the tie margin. So an adjacent
       pair settled as a tie differs by at most about twice that. That is the gap seen plus 3.0 paired standard
       errors, each within the margin. A row and its tie group's first row further up are not measured to the margin. At
@@ -615,7 +616,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       gives it a third name.
     - No text calls the numbers weights, because players read that as EP weights. The names are "Score" and "Score mix".
     - `BulkResults.scoreWeights` holds the weights a run ranked with. A Gear row compares with its own
-      `scoreTargetErrorPct`, which its deaths widen: a Score above it says so (`scoreAboveTarget`), and with power tools a
+      `scoreTargetErrorPct`, which its deaths widen. With power tools a Score above it says so (`scoreAboveTarget`), and a
       metric looser than it has an amber ±. Drops compares none, as its clear rows stop early.
     - Gear and Builds store theirs per spec under `bulk-ranking-metrics.v1` as `BulkRankingMetrics` (`proto/ui.proto`).
       Their change does not bump `settings`, since a metric moves neither the count nor `BulkSettings`.

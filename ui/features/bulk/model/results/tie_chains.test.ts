@@ -117,14 +117,6 @@ describe('buildTieChains', () => {
 		expect(isTiedWithBaseline(at50k(1030, { pairedErrorToBaseline: 1, pairedDiffToBaseline: 0 }), at50k(1000), 100)).toBe(true);
 	});
 
-	it('boxes a row with the baseline by the rule that decides its delta, on a row with a paired error but no paired difference', () => {
-		// The averages decide: 5 DPS at stdev 1 over 100 iterations each is far past Z95, though its paired margin of 19.6 covers it.
-		const baseline = result(1000, 1);
-		const row = result(1005, 1, { pairedErrorToBaseline: 10 });
-		expect(isTiedWithBaseline(row, baseline, 100)).toBe(false);
-		expect(shape(buildTieChains([row, baseline], baseline, 100))).toEqual([[1005], [1000]]);
-	});
-
 	it('reads two rows with no paired error at each row’s own iteration count', () => {
 		// 5 DPS at stdev 300: z ≈ 2.4 at 40,000 iterations each, ≈ 1.5 at 40,000 against a cached row's 10,000.
 		const at = (avg: number, n: number) => result(avg, 300, { dpsMetrics: { avg, stdev: 300, aggregatorData: { n, sumSq: 0 } } as DistributionMetrics });

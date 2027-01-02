@@ -3900,7 +3900,7 @@
 			"empty": "Set at least one number above 0 in the Score mix.",
 			"note": {
 				"off_target": "The target follows TPS.",
-				"on_target": "Runs until your Score meets the target. Deaths are random, so they get ten times the room. Save a run as reference to see your Score.",
+				"on_target": "Runs until your Score meets the target. Deaths are random, so CoD may be off by more. Save a run as reference to see your Score.",
 				"on": "Save a run as reference to see your Score."
 			}
 		},

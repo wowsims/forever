@@ -37,7 +37,7 @@ type rankingLane struct {
 	weighted []rounds.RankedValues // What a Score's blocks are made from: the weighted metrics' values by block. Kept as long as blocks.
 	sums     rounds.Sums           // Over every value, in iteration order.
 	slack    float64               // On a Score, how many times the Target ± the lane may be off by for its deaths (deathSlack).
-	others   *[6]otherMetric       // By rounds.RankedIndex, the ranked metric's empty. Kept as long as blocks.
+	others   *[6]otherMetric       // By rounds.RankedIndex, a single ranked metric's empty. Kept as long as blocks.
 	state    rankingLaneState
 }
 

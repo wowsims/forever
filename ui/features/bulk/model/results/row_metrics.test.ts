@@ -43,9 +43,13 @@ describe('bulkRowMetrics', () => {
 		});
 	});
 
-	it('shows the baseline and a Drops row with no paired difference at their own mean and ±', () => {
+	it('shows the baseline and a Drops row with no paired error at their own mean and ±', () => {
 		// 1.96 * 100 / sqrt(2,500), and / sqrt(10,000).
-		const unpaired = bulkRowMetrics(paired(760, { dpsMetrics: dropsMetrics(760, 2_500), pairedDiffToBaseline: undefined }), RESULTS, { drops: true });
+		const unpaired = bulkRowMetrics(
+			paired(760, { dpsMetrics: dropsMetrics(760, 2_500), pairedErrorToBaseline: undefined, pairedDiffToBaseline: undefined }),
+			RESULTS,
+			{ drops: true },
+		);
 		const baseline = bulkRowMetrics(BASELINE, RESULTS, { drops: true });
 		expect([unpaired.avg, unpaired.diff, baseline.avg, baseline.diff]).toEqual([760, 10, DROPS_CURRENT_DPS, 0]);
 		expect(unpaired.plusMinus).toBeCloseTo(ROUND_Z95 * 2);

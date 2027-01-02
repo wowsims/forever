@@ -241,14 +241,14 @@ describe('dropsRunGroups items', () => {
 		expect(itemChains(results)).toHaveLength(1);
 	});
 
-	it('boxes an item with the current gear exactly when it is no proven upgrade, on a row with a paired error and no paired difference', () => {
+	it('boxes an item with the current gear exactly when it is no proven upgrade', () => {
 		const beltAt = (avg: number, error: number) => {
-			const results = rank([paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), avg, { pairedDiffToBaseline: undefined }, error)]);
+			const results = rank([paired(wearing({ [ItemSlot.ItemSlotWaist]: BELT }), avg, {}, error)]);
 			return { upgrade: runOf(results).items[0].upgrade, boxes: itemChains(results).length };
 		};
-		// Both read the averages by the unpaired test at ±1.41: 5 DPS above is past Z95 (z ≈ 3.5), 2.5 DPS above is not (z ≈ 1.8).
-		expect(beltAt(755, 10)).toEqual({ upgrade: true, boxes: 2 });
-		expect(beltAt(752.5, 1)).toEqual({ upgrade: false, boxes: 1 });
+		// 5 DPS above at a paired error of 1 is z = 5. At one of 10 it is 0.5.
+		expect(beltAt(755, 1)).toEqual({ upgrade: true, boxes: 2 });
+		expect(beltAt(755, 10)).toEqual({ upgrade: false, boxes: 1 });
 	});
 
 	it('ranks the items, and an item’s rows, by gain, not by average', () => {

@@ -657,12 +657,13 @@ describe('DropsResults', () => {
 		expect(screen.queryByTestId('drops-results')).toBeNull();
 	});
 
-	it('reads a row’s margin from its paired error, and a row at fewer iterations with no paired difference at its own count', () => {
+	it('reads a row’s margin from its paired error, and a row at fewer iterations with no paired error at its own count', () => {
 		mount({
 			view: 'items',
 			chains: chains => {
 				const felstriker = chains.flat()[0];
 				felstriker.dpsMetrics = { ...felstriker.dpsMetrics, aggregatorData: { n: 2500, sumSq: 0 } };
+				felstriker.pairedErrorToBaseline = undefined;
 				felstriker.pairedDiffToBaseline = undefined;
 				return chains;
 			},
