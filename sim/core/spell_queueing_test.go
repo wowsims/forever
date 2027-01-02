@@ -286,6 +286,91 @@ func TestRotationPicksAtCastEndBeforeLanding(t *testing.T) {
 		}
 	})
 
+	t.Run("a walk above the pick starts at the cast end, once the cast has landed", func(t *testing.T) {
+		move := &proto.APLAction{Action: &proto.APLAction_Move{Move: &proto.APLActionMove{RangeFromTarget: constValue("20")}}}
+		moveDuration := &proto.APLAction{Action: &proto.APLAction_MoveDuration{MoveDuration: &proto.APLActionMoveDuration{Duration: constValue("1s")}}}
+		schedule := &proto.APLAction{Action: &proto.APLAction_Schedule{Schedule: &proto.APLActionSchedule{Schedule: "1s", InnerAction: moveDuration}}}
+		sequence := func(actions ...*proto.APLAction) *proto.APLAction {
+			return &proto.APLAction{Action: &proto.APLAction_Sequence{Sequence: &proto.APLActionSequence{Actions: actions}}}
+		}
+		strictSequence := func(actions ...*proto.APLAction) *proto.APLAction {
+			return &proto.APLAction{Action: &proto.APLAction_StrictSequence{StrictSequence: &proto.APLActionStrictSequence{Actions: actions}}}
+		}
+		slow, nuke := aplCast(910140), aplCast(910110)
+		for _, line := range []struct {
+			name   string
+			action *proto.APLAction // Nil for the group, which the test builds.
+			casts  int              // The slow casts that land before the walk.
+		}{
+			{"a Move", move, 1},
+			{"a Move Duration", moveDuration, 1},
+			{"a Schedule", schedule, 1},
+			{"a group reference", nil, 1},
+			{"a Sequence's next step", sequence(slow, moveDuration), 2},
+			{"a Strict Sequence's first step", strictSequence(moveDuration, nuke), 1},
+			{"a Strict Sequence's next step", strictSequence(slow, moveDuration), 2},
+		} {
+			for _, lookBefore := range []time.Duration{0, 300 * time.Millisecond} { // An event wakes the rotation then.
+				cb := newHardcastTest()
+				var walkAt []time.Duration
+				landed := 0
+				cb.fw.RegisterMovementCallback(func(sim *Simulation, _ float64, kind MovementUpdateType) {
+					if kind == MovementStart {
+						walkAt = append(walkAt, sim.CurrentTime)
+						landed = len(cb.slowAt)
+					}
+				})
+				walk := cb.groupReferenceOf(cb.rot.newAPLAction(move))
+				if line.action != nil {
+					walk = cb.rot.newAPLAction(line.action)
+				}
+				cb.startEntries(newAPLActionEntry(nil, cb.slowAtPull()), walk, newAPLActionEntry(nil, cb.castOf(cb.slow)))
+
+				walkDue := time.Duration(line.casts) * castEnd
+				if lookBefore > 0 {
+					cb.runUntil(walkDue - lookBefore)
+					cb.fw.ReactToEvent(cb.sim, false, false)
+				}
+				cb.runUntil(walkDue)
+				if !slices.Equal(walkAt, []time.Duration{walkDue}) || landed != line.casts {
+					t.Errorf("%s should start a walk at the cast end at %v, after the cast lands, with a look %v before it, started at %v with %d of %d casts landed", line.name, walkDue, lookBefore, walkAt, landed, line.casts)
+				}
+			}
+		}
+	})
+
+	t.Run("a line that turns ready as the cast lands goes ahead of a Strict Sequence led by a walk", func(t *testing.T) {
+		cb := newHardcastTest()
+		walk := cb.rot.newAPLAction(&proto.APLAction{Action: &proto.APLAction_MoveDuration{MoveDuration: &proto.APLActionMoveDuration{Duration: constValue("1s")}}})
+		strictSequence := &APLActionStrictSequence{unit: &cb.fw.Unit, subactions: []*APLAction{walk, newAPLActionEntry(nil, cb.castOf(cb.nuke))}}
+		var inSequence []bool
+		afterLanding := &gatedAction{APLActionImpl: cb.castOf(cb.nuke), ready: func(sim *Simulation) bool {
+			if sim.CurrentTime == castEnd {
+				inSequence = append(inSequence, cb.rot.inSequence)
+			}
+			return len(cb.slowAt) == 1 && len(cb.nukeAt) == 0
+		}}
+		cb.start(cb.slowAtPull(), afterLanding, strictSequence)
+
+		cb.runUntil(castEnd)
+		if !slices.Equal(cb.nukeAt, []time.Duration{castEnd}) || cb.fw.Moving || slices.Contains(inSequence, true) {
+			t.Fatalf("the line above should go at the cast end ahead of the walk, read outside the sequence, went at %v, moving %t, in a sequence %v", cb.nukeAt, cb.fw.Moving, inSequence)
+		}
+	})
+
+	t.Run("a step that is ready only in a sequence, above a walk in its group, holds no pick back", func(t *testing.T) {
+		cb := newHardcastTest()
+		walk := cb.rot.newAPLAction(&proto.APLAction{Action: &proto.APLAction_MoveDuration{MoveDuration: &proto.APLActionMoveDuration{Duration: constValue("1s")}}})
+		sequence := &APLActionSequence{unit: &cb.fw.Unit, subactions: []*APLAction{cb.groupReferenceOf(cb.rot.newAPLAction(changeTargetTo(0)), walk)}}
+		beforeLanding := &gatedAction{APLActionImpl: cb.castOf(cb.slow), ready: func(*Simulation) bool { return len(cb.slowAt) == 0 }}
+		cb.start(cb.slowAtPull(), sequence, beforeLanding)
+
+		cb.runUntil(2 * castEnd)
+		if cb.fw.Moving || sequence.curIdx != 1 || !slices.Equal(cb.slowAt, []time.Duration{castEnd, 2 * castEnd}) {
+			t.Fatalf("the sequence should pass its Change Target and the pick at 2 s queue the slow cast below it, moving %t, at step %d, slow casts landed at %v", cb.fw.Moving, sequence.curIdx, cb.slowAt)
+		}
+	})
+
 	t.Run("a major cooldown off the GCD goes at the cast end, ahead of the pick", func(t *testing.T) {
 		potion := &testCooldown{}
 		cb := newHardcastTest(potion)

@@ -9,7 +9,7 @@ result afterwards. The sim does the same.
 ```mermaid
 flowchart TD
     A[A hardcast that holds the rotation ends] --> B[Pick: the rotation looks before the cast lands]
-    B --> C{A cast is ready?}
+    B --> C{Is the first ready action a cast?}
     C -- yes --> D[Queue it for the cast end; the pick stops]
     C -- no --> E[Nothing queued]
     D --> F[The cast lands: hit roll, damage, procs, debuffs]
@@ -43,6 +43,18 @@ The cast-end pass asks the entries that can be a major cooldown:
 
 When none is ready, the queued pick goes off without a scan of the list. The pick itself never queues a major
 cooldown: every major cooldown decides at the cast end, with the outcome visible.
+
+The caster stands still until the cast has landed. If the first ready action is a walk, the pick queues nothing and the
+walk starts in the cast-end pass. These actions are a walk:
+
+- A Move or a Move Duration.
+- A Schedule of a walk.
+- A group reference whose first ready action is a walk.
+- A Sequence or a Strict Sequence whose next step is a walk.
+
+A line above the walk can still go first in the cast-end pass. If the pick queued a cast from a line above the walk and
+that cast is ready at the cast end, the walk waits for it. A Strict Sequence that is already running reads no other
+line, so its walk goes first.
 
 A Sequence, Strict Sequence or Strict Multidot step queued by the pick lets a major cooldown go ahead
 of it in the same way. If a Strict Sequence's next step is a ready major cooldown or a spell off the GCD,
@@ -113,7 +125,7 @@ If a line must re-queue the spell behind itself, leave it unguarded:
 
 - `sim/core/gcd.go`: `pickAtCastEnd` and `hardcastHoldsRotation`.
 - `sim/core/spell_queueing.go`: the spell queued after the hardcast, `queuedSpellDue` and `castDueQueuedSpell`.
-- `sim/core/apl.go`: the cast-end pass, `majorCooldownMayGo` and `isMajorCooldown`.
+- `sim/core/apl.go`: the cast-end pass, `majorCooldownMayGo`, `isMajorCooldown` and `startsWalk`.
 - `sim/core/apl_values_aura.go`: `readLanding`, the own dot and aura readings.
 - `sim/core/spell.go`: `rotationTimeToReady`, the own cooldown reading.
 - `sim/core/apl_values_spell.go`: `Spell Is Casting`.
