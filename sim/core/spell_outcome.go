@@ -536,8 +536,13 @@ func (spell *Spell) OutcomeEnemyMeleeSpecial(sim *Simulation, result *SpellResul
 	}
 }
 
-// An enemy's spell that always lands. Spell blocks in EV-0228.
+// An enemy's spell. The target's resistance resists a binary one in full or not at all, and any other lands (EV-0294).
+// Spell blocks in EV-0228.
 func (spell *Spell) OutcomeEnemySpellHit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
+	if spell.Flags.Matches(SpellFlagBinary) && !spell.MagicHitCheck(sim, attackTable) {
+		result.avoid(OutcomeMiss, &spell.SpellMetrics[result.Target.UnitIndex].Misses)
+		return
+	}
 	if result.Target.PseudoStats.CanBlockSpells {
 		chance := 0.0
 		if result.applyEnemyAttackTableBlock(sim, spell, attackTable, sim.RandomFloat("Enemy Spell Block"), &chance) {
@@ -545,16 +550,6 @@ func (spell *Spell) OutcomeEnemySpellHit(sim *Simulation, result *SpellResult, a
 		}
 	}
 	spell.OutcomeAlwaysHit(sim, result, attackTable)
-}
-
-// An enemy's binary spell: the target's resistance resists it in full or not at all, then it lands as
-// OutcomeEnemySpellHit does (EV-0294).
-func (spell *Spell) OutcomeEnemyBinarySpellHit(sim *Simulation, result *SpellResult, attackTable *AttackTable) {
-	if !spell.MagicHitCheck(sim, attackTable) {
-		result.avoid(OutcomeMiss, &spell.SpellMetrics[result.Target.UnitIndex].Misses)
-		return
-	}
-	spell.OutcomeEnemySpellHit(sim, result, attackTable)
 }
 
 func (spell *Spell) GetPhysicalMissChance(attackTable *AttackTable) float64 {

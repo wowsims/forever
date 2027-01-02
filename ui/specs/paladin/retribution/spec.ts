@@ -131,6 +131,7 @@ export default defineSpec<Spec.SpecRetributionPaladin>({
 		],
 		settings: [Presets.DefaultSettings, Presets.HolyShockSettings],
 		builds: [Presets.DefaultBuild, Presets.HolyShockBuild],
+		encounters: [Presets.Defaults.encounter!, Presets.OnyxiaEncounter],
 	},
 
 	autoRotation: aplFor,

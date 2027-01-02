@@ -1079,7 +1079,7 @@ func MakeDashAura(unit *Unit, label string, actionID ActionID, duration time.Dur
 		},
 	})
 
-	unit.RegisterMovementCallback(func(sim *Simulation, _ float64, kind MovementUpdateType) {
+	unit.RegisterMovementCallback(func(sim *Simulation, kind MovementUpdateType) {
 		if kind == MovementEnd && aura.IsActive() {
 			aura.Deactivate(sim)
 			if onArrive != nil {

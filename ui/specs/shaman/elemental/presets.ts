@@ -1,6 +1,7 @@
 import * as PresetUtils from '@app/preset_utils';
 import { Spec, Stat } from '@generated/proto/common';
 import { Stats } from '@sim/proto/stats';
+import { onyxiaRangedEncounter } from '@sim/raid/onyxia';
 
 import DefaultsJson from './defaults.siml';
 import PreRaidGearJson from './gear_sets/pre_raid.gear.siml';
@@ -40,3 +41,5 @@ export const DefaultEpWeights = PresetUtils.makePresetEpWeights(
 export const ManaTideTalents = PresetUtils.makePresetTalents('Mana Tide', Defaults.talents);
 
 export const ShamanisticFocusTalents = PresetUtils.makePresetTalents('Shamanistic Focus', '4500331023101351-05500001-053');
+
+export const OnyxiaEncounter = onyxiaRangedEncounter();

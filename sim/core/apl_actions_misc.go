@@ -17,8 +17,13 @@ type APLActionChangeTarget struct {
 }
 
 func (rot *APLRotation) newActionChangeTarget(config *proto.APLActionChangeTarget) APLActionImpl {
-	newTarget := rot.GetSourceUnit(config.NewTarget)
+	newTarget := rot.GetTargetUnit(config.NewTarget)
 	if newTarget.Get() == nil {
+		return nil
+	}
+	// Auto attacks, pets, procs and every cast that names no target go at the current target, so it is always an enemy.
+	if !rot.unit.IsOpponent(newTarget.Get()) {
+		rot.ValidationMessage(proto.LogLevel_Warning, "Change Target takes an enemy, not %s. A heal or buff names its friend on its own cast line.", newTarget.Get().Label)
 		return nil
 	}
 	return &APLActionChangeTarget{
@@ -44,10 +49,8 @@ func (action *APLActionChangeTarget) Execute(sim *Simulation) {
 	if newTarget == action.unit.CurrentTarget {
 		return
 	}
-	if sim.Log != nil {
-		action.unit.Log(sim, "Changing target to %s", newTarget.Label)
-	}
-	action.unit.CurrentTarget = newTarget
+	action.unit.SetCurrentTarget(sim, newTarget)
+	action.unit.choseTarget = true
 }
 func (action *APLActionChangeTarget) String() string {
 	return fmt.Sprintf("Change Target(%s)", action.newTarget.Get().Label)
@@ -306,8 +309,7 @@ type APLActionMove struct {
 	moveRange APLValue
 
 	recheckWhileMoving bool
-	entry              *APLAction      // The rotation entry, whose condition the walk is held to.
-	walk               *MovementAction // The walk this action started, while it is under way.
+	entry              *APLAction // The rotation entry, whose condition the walk is held to.
 }
 
 func (rot *APLRotation) newActionMove(config *proto.APLActionMove) APLActionImpl {
@@ -336,38 +338,75 @@ func (action *APLActionMove) ReplaceAPLValues(replace func(APLValue) APLValue) {
 // At each look of the rotation during this action's walk: the walk stops where it is once the condition is
 // false, and turns to the range once it changes. A walk something else replaced or that ended is let go.
 func (action *APLActionMove) recheck(sim *Simulation) {
-	if action.walk == nil {
-		return
-	}
-	if action.unit.movementAction != action.walk {
-		action.walk = nil
+	walk := action.unit.movementAction
+	if walk == nil || walk.move != action {
 		return
 	}
 	if action.entry != nil && action.entry.condition != nil && !action.entry.condition.GetBool(sim) {
-		action.walk = nil
 		if sim.Log != nil {
-			action.unit.Log(sim, "[DEBUG] Stopping at %.1f yards", action.unit.DistanceFromTarget)
+			action.unit.Log(sim, "[DEBUG] Stopping at %.1f yards", action.unit.targetYardsFrom(action.unit.at))
 		}
 		action.unit.StopMoving(sim)
 		return
 	}
-	if action.moveRange.GetFloat(sim) != action.walk.dest {
+	if unit := action.unit; action.yards(sim) != walk.yards || unit.spotOf(unit.CurrentTarget) != unit.spotOf(walk.target) {
 		action.Execute(sim)
 	}
 }
+
+// Walks along with a target on its way that is at the range now, unless it outruns the unit.
+func (action *APLActionMove) keepUp(sim *Simulation) bool {
+	unit, target, yards := action.unit, action.unit.CurrentTarget, action.yards(sim)
+	if !unit.caughtUp(target, yards, 0) {
+		return false
+	}
+	lead := target.movementAction
+	if lead.NextActionAt <= sim.CurrentTime || lead.velocity.length() > unit.GetMovementSpeed() {
+		return false
+	}
+	dest := lead.dest.toward(unit.at.plus(lead.dest.minus(target.at)), yards)
+	way, seconds := dest.minus(unit.at), (lead.NextActionAt - sim.CurrentTime).Seconds()
+	unit.walkAlong(sim, target, yards, Spot{way.X / seconds, way.Y / seconds}, dest, true)
+	unit.movementAction.move = action
+	return true
+}
+
+// A range below 0 is as close as the target itself.
+func (action *APLActionMove) yards(sim *Simulation) float64 {
+	return max(action.moveRange.GetFloat(sim), 0)
+}
 func (action *APLActionMove) IsReady(sim *Simulation) bool {
 	isPrepull := sim.CurrentTime < 0
-	return !action.unit.Moving && (action.moveRange.GetFloat(sim) != action.unit.DistanceFromTarget || isPrepull) && action.unit.Hardcast.Expires <= sim.CurrentTime
+	return !action.unit.Moving && !action.unit.heldOut && (!action.inPlace(sim) || isPrepull) && action.unit.Hardcast.Expires <= sim.CurrentTime && !action.unit.walkEndsChannel()
+}
+
+// How far a walking target gets off the range before a unit in Auto Shot's steps after it. Each step cuts a windup short.
+const autoShotSlack = 2.0
+
+// A walking target at the range now is one to walk along with for a Move that re-checks and one to stay put for otherwise.
+func (action *APLActionMove) inPlace(sim *Simulation) bool {
+	unit, target, yards := action.unit, action.unit.CurrentTarget, action.yards(sim)
+	if unit.inPlace(target, yards) {
+		return true
+	}
+	if action.recheckWhileMoving || target == nil || target.movementAction == nil {
+		return false
+	}
+	aa := &unit.AutoAttacks
+	return unit.caughtUp(target, yards, TernaryFloat64(aa.AutoSwingRanged && aa.ranged.IsInRange(), autoShotSlack, 0))
 }
 func (action *APLActionMove) Execute(sim *Simulation) {
-	moveRange := action.moveRange.GetFloat(sim)
+	yards := action.yards(sim)
 	if sim.Log != nil {
-		action.unit.Log(sim, "[DEBUG] Moving to %.1f yards", moveRange)
+		action.unit.Log(sim, "[DEBUG] Moving to %.1f yards", yards)
 	}
 
-	action.unit.moveTo(moveRange, sim, true)
+	if action.recheckWhileMoving && action.keepUp(sim) {
+		return
+	}
+	action.unit.moveTo(action.unit.CurrentTarget, yards, sim, true)
 	if action.recheckWhileMoving && action.unit.Moving {
-		action.walk = action.unit.movementAction
+		action.unit.movementAction.move = action
 	}
 }
 func (action *APLActionMove) String() string {
@@ -489,8 +528,9 @@ func (action *APLActionMoveDuration) Execute(sim *Simulation) {
 
 func (action *APLActionMoveDuration) IsReady(sim *Simulation) bool {
 
-	// only alow us to move if we're not already moving or movement action is running out this step
-	if action.unit.Moving && action.unit.movementAction.NextActionAt != sim.CurrentTime {
+	// only alow us to move if we're not already moving or movement action is running out this step, and no planned move is under way
+	walk := action.unit.movementAction
+	if action.unit.heldOut || walk != nil && (walk.then != nil || walk.NextActionAt != sim.CurrentTime) {
 		return false
 	}
 

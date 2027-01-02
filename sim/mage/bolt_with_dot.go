@@ -23,7 +23,7 @@ func (mage *Mage) registerBoltWithDot(rank *spelldata.Spell, boltMask, dotMask i
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		result := spell.CalcDamage(sim, target, damage.Roll(sim), spell.OutcomeMagicHitAndCrit)
 		spell.DealCastResult(sim, result)
-		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 			spell.DealDamage(sim, result)
 			if result.Landed() {
 				dot.Cast(sim, target)

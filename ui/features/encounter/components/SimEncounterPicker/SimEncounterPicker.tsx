@@ -1,57 +1,50 @@
 import i18n from '@i18n/config';
-import { useSimHost } from '@sim/context/SimHostContext';
 
-import { usePickableEncounters } from '../../hooks/usePickableEncounters';
-import { formatEncounterSummary, isLoadedEncounter, loadEncounter } from '../../model/encounter_list';
-import { ConnectedEncounterCard } from '../EncounterCard';
+import { useEncounterChoice } from '../../hooks/useEncounterChoice';
+import { CUSTOM_ENCOUNTER, encounterOptions, formatEncounterSummary, type PickableEncounter } from '../../model/encounter_list';
 import { EncounterChoice, type EncounterChoiceProps } from '../EncounterChoice';
-
-const CUSTOM = -1;
 
 export interface SimEncounterPickerViewProps {
 	/** The block's test id, which the select's and the summary's ids are built from. Two pickers on one page each take their own. */
 	id?: string;
-	/** The spec's preset encounters, then the saved ones. */
-	names: readonly string[];
-	/** The index in `names` of the first encounter the live one equals, or -1 when none does, which shows Custom. */
+	/** The spec's preset encounters, then My encounters, then the saved ones. */
+	entries: ReadonlyArray<Pick<PickableEncounter, 'name' | 'preset' | 'myEncounter'>>;
+	/** The index in `entries` of the one the live encounter is, CUSTOM_ENCOUNTER, which lists Custom, or a value no entry has, which shows `shown`. */
 	picked: number;
+	/** The text the trigger shows in place of the picked entry's name, or with no entry picked: an edited or imported encounter's. */
+	shown?: string;
 	summary: string;
 	onPick(index: number): void;
 	renderOptionTooltip?: EncounterChoiceProps<number>['renderOptionTooltip'];
 }
 
-export const SimEncounterPickerView = ({ id = 'sim-encounter', names, picked, summary, onPick, renderOptionTooltip }: SimEncounterPickerViewProps) => (
+export const SimEncounterPickerView = ({ id = 'sim-encounter', entries, picked, shown, summary, onPick, renderOptionTooltip }: SimEncounterPickerViewProps) => (
 	<EncounterChoice
 		id={id}
 		className="gap-0"
 		label={i18n.t('sidebar.encounter.label')}
 		labelTooltip={i18n.t('sidebar.encounter.tooltip')}
-		options={[
-			...(picked === CUSTOM ? [{ value: CUSTOM, label: i18n.t('common.custom') }] : []),
-			...names.map((name, index) => ({ value: index, label: name })),
-		]}
+		options={encounterOptions(entries, picked === CUSTOM_ENCOUNTER)}
 		value={picked}
+		shown={shown}
 		summary={summary}
 		renderOptionTooltip={renderOptionTooltip}
-		onChange={index => index !== CUSTOM && onPick(index)}
+		onChange={index => index !== CUSTOM_ENCOUNTER && onPick(index)}
 	/>
 );
 
 export const SimEncounterPicker = ({ id }: Pick<SimEncounterPickerViewProps, 'id'>) => {
-	const host = useSimHost();
-	const { current, encounters } = usePickableEncounters();
+	const { current, encounters, value, shown, renderOptionTooltip, onPick } = useEncounterChoice();
 
 	return (
 		<SimEncounterPickerView
 			id={id}
-			names={encounters.map(({ name }) => name)}
-			picked={encounters.findIndex(({ encounter }) => isLoadedEncounter(encounter, current))}
+			entries={encounters}
+			picked={value}
+			shown={shown}
 			summary={formatEncounterSummary(current)}
-			onPick={index => loadEncounter(host, encounters[index])}
-			renderOptionTooltip={({ value }) => {
-				const entry = encounters[value];
-				return entry && <ConnectedEncounterCard {...entry} />;
-			}}
+			onPick={onPick}
+			renderOptionTooltip={renderOptionTooltip}
 		/>
 	);
 };

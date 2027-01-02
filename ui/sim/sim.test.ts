@@ -214,7 +214,7 @@ describe('Sim.runSim', () => {
 		await expect(sim.runSim()).rejects.toThrow('sim.run_errors.no_targets');
 	});
 
-	it('sends out the result it returns', async () => {
+	it('sends out the result it returns, and keeps a silent one from the page', async () => {
 		const sim = makeSim();
 		const result = {} as SimResult;
 		vi.mocked(SimResult.makeNew).mockResolvedValue(result);
@@ -223,6 +223,9 @@ describe('Sim.runSim', () => {
 
 		expect(await sim.runSim()).toBe(result);
 		expect(emitted.mock.calls).toEqual([[result]]);
+
+		expect(await sim.runSim({ silent: true })).toBe(result);
+		expect(emitted).toHaveBeenCalledTimes(1);
 	});
 
 	it('returns an aborted outcome instead of throwing, and unregisters its signals', async () => {
@@ -505,6 +508,15 @@ describe('Sim.makeRaidSimRequest seed', () => {
 		sim.setFixedRngSeed(42);
 
 		expect(seedOf(sim)).toBe(42n);
+	});
+
+	it('runs the encounter and the seed it is given and leaves the last used seed alone', () => {
+		const sim = makeSim();
+		vi.mocked(sim.makeRaidSimRequest).mockRestore();
+		const used = sim.getLastUsedRngSeed();
+		const request = sim.makeRaidSimRequest({ encounter: EncounterProto.create({ duration: 42 }), rngSeed: 7 });
+		expect([request.encounter!.duration, request.simOptions!.randomSeed]).toEqual([42, 7n]);
+		expect(sim.getLastUsedRngSeed()).toBe(used);
 	});
 });
 

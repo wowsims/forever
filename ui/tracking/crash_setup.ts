@@ -12,10 +12,21 @@ const isSimCrash = ({ tags, exception }: Event) =>
 			RUNTIME_STOPPED.test(value) || stacktrace?.frames?.some(({ filename = '' }) => filename.startsWith('wasm:') || filename.endsWith('/sim_worker.js')),
 	);
 
-// JSON the importer reads. The notes in the rotation are the user's own text. The host gives every player the name
-// `Player`.
-const setupJson = (settings: IndividualSimSettings) =>
-	JSON.stringify(IndividualSimSettings.toJson(settings), (key, value) => (key === 'notes' ? undefined : value));
+// JSON the importer reads. The notes in the rotation and the names in the encounter are the user's own text. A number
+// replaces each name, so a condition still finds its boss ability. The host gives every player the name `Player`.
+const setupJson = (settings: IndividualSimSettings) => {
+	const aliases = new Map<string, string>();
+	const alias = (name: string) => {
+		if (!aliases.has(name)) aliases.set(name, `Name ${aliases.size + 1}`);
+		return aliases.get(name);
+	};
+	return JSON.stringify(IndividualSimSettings.toJson(settings), (key, value) => {
+		if (key === 'notes') return undefined;
+		if (key === 'abilityName') return alias(value);
+		if (key === 'encounter') return JSON.parse(JSON.stringify(value, (key, value) => (key === 'name' ? alias(value) : value)));
+		return value;
+	});
+};
 
 /** Attaches the page's setup to each sim crash it reports. In the binary its server attaches the request instead. */
 export const attachSetupToCrashes = (readSetup: () => IndividualSimSettings) =>

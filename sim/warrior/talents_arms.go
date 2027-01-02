@@ -426,7 +426,10 @@ func (warrior *Warrior) registerSweepingStrikes() {
 				return
 			}
 
-			nextTarget := warrior.Env.NextActiveTargetUnit(result.Target)
+			nextTarget := warrior.NextTargetInMeleeReach(result.Target)
+			if nextTarget == nil {
+				return
+			}
 			// The second target's health decides which hit an Execute brings (EV-0213).
 			if spellData.Execute.Contains(spell) && !nextTarget.IsExecutePhase20() {
 				warrior.SweepingStrikesNormalizedAttack.Cast(sim, nextTarget)

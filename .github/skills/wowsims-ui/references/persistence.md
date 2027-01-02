@@ -31,9 +31,11 @@ back the character-stat recomputation until the load ends and then runs it once:
    `opts.linkImport` (`ui/sim/state/link_import_prompt.ts`), and `LinkImportDialog` asks the user. The answer applies
    the ticked categories, or nothing on cancel. Then it clears the hash and the offer. An offer is answered once.
    In the browser, an empty hash leaves no bare `#` in the address and keeps the query string.
-   `SimHostObject` runs `repairTargetInputs` after `applyDefaults` and after every `fromProto` that loads the encounter.
-   That covers the defaults, the saved settings, the answered link and the imports. `SimHostObject` runs
-   `applyTargetDummies` (`ui/features/encounter/model/target_dummies.ts`) after every `fromProto` that loads the
+   `SimHostObject` runs `repairTargetInputs` after `applyDefaults` and after every `fromProto` that loads the encounter,
+   and `loadEncounter` (`ui/features/encounter/model/encounter_list.ts`) after each picked or saved encounter. It gives
+   every target and plan add its preset target's inputs, and none with no preset target. The encounter pickers and the
+   Saved Encounters panel compare each entry repaired the same way (`repairedEncounter`).
+   `SimHostObject` runs `applyTargetDummies` (`ui/features/encounter/model/target_dummies.ts`) after every `fromProto` that loads the
    External settings. The link trial and an External import then keep only a dummy count the spec may use.
 6. `opts.autosaveSubscribe(schedulePersist)`, last, so initialization does not re-store what it just loaded
 7. `opts.statWeightSettings.load()`, then `opts.statSweepSettings.load()`
@@ -97,8 +99,9 @@ imports load. The envelope functions never touch it (`wowsims-bulk-sim` §The se
 
 **Stat filters belong to the viewer.** `DatabaseFilters.stat_filters` never travels. The link, JSON and SIML exporters
 strip it with `withoutStatFilters` whatever the categories: `ui/features/import-export/exporters/link.ts`, and
-`exportedSettings` in `ui/features/import-export/exporters/json.ts` for both file exports. The JSON importer (`ui/features/import-export/importers/json.ts`)
-and the link import write the viewer's filters into the envelope with `withViewerStatFilters` before `fromProto`.
+`exportedSettings` in `ui/features/import-export/exporters/json.ts` for both file exports. The file importers' `loadImportedSettings`
+(`ui/features/import-export/importers/load_imported_settings.ts`) and the link import write the viewer's filters into
+the envelope with `withViewerStatFilters` before `fromProto`.
 Both helpers change the envelope they are given and return it. An envelope without filters needs nothing, since the
 defaults it loads keep the viewer's. The autosaved envelope keeps them. There are five per-panel filters (EP,
 character stats, buffs, debuffs, consumables). An unset one means the spec default. A pick a filter hides stays

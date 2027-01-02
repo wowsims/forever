@@ -1,5 +1,5 @@
 import { APLActionItemSwap_SwapSet } from '@generated/proto/apl';
-import { ActionID as ActionIdProto, ItemRandomSuffix, ItemSlot, OtherAction } from '@generated/proto/common';
+import { ActionID as ActionIdProto, DamageAmpType, ItemRandomSuffix, ItemSlot, OtherAction } from '@generated/proto/common';
 import { ResourceType } from '@generated/proto/spell';
 import { IconData, UIItem as Item } from '@generated/proto/ui';
 import { WarlockOptions_Summon as Summon } from '@generated/proto/warlock';
@@ -8,6 +8,7 @@ import i18n from '@i18n/config';
 import { CHARACTER_LEVEL } from '../../constants/mechanics';
 import { escapeRegExp } from '../../utils/misc';
 import { Database } from '../database';
+import { PLAN_BOSS_ABILITY_TAG } from '../sim_tables_auto_gen';
 import { wowheadEntityUrl, wowheadIconUrl } from '../wowhead';
 
 // Shieldsworn's talent id, the tag on the Shield Specialization mana its Holy Strike causes.
@@ -173,17 +174,23 @@ export class ActionId {
 				const hand = weaponHandName(this.tag);
 				if (hand) {
 					name += ` (${hand})`;
-				} else if (this.tag == 99999) {
-					name += ` (${i18n.t('common.action_tags.boss')})`;
-				} else if (this.isAddAttack) {
-					name += ` (${i18n.t('common.action_tags.add')})`;
-				} else if (this.tag == 100000) {
-					name += ` (${i18n.t('common.action_tags.custom_boss')})`;
-				} else if (this.tag == 100000 + 1) {
-					name += ` (${i18n.t('common.action_tags.custom_boss')}) - ${i18n.t('common.action_tags.thrash')}`;
+				} else if (this.tag >= PLAN_BOSS_ABILITY_TAG) {
+					// A boss ability of the encounter plan: the extra swings of its Thrash.
+					name += ` (${i18n.t('common.action_tags.thrash')} ${this.tag - PLAN_BOSS_ABILITY_TAG + 1})`;
 				}
 				break;
 			}
+			case OtherAction.OtherActionDamageAmplifier:
+				baseName = i18n.t('common.action_names.damage_amplifier');
+				iconUrl = wowheadIconUrl('spell_shadow_shadowwordpain');
+				if (this.tag == DamageAmpType.DamageAmpTypeCasterBuff) {
+					name = `${baseName} (${i18n.t('common.action_tags.caster_buff')})`;
+				} else if (this.tag == DamageAmpType.DamageAmpTypeEnvironmentBuff) {
+					name = `${baseName} (${i18n.t('common.action_tags.environment_buff')})`;
+				} else if (this.tag == DamageAmpType.DamageAmpTypeTargetDebuff) {
+					name = `${baseName} (${i18n.t('common.action_tags.target_debuff')})`;
+				}
+				break;
 			case OtherAction.OtherActionShoot:
 				name = i18n.t('common.action_names.shoot');
 				iconUrl = wowheadIconUrl('ability_marksmanship');
@@ -335,7 +342,12 @@ export class ActionId {
 	async fill(playerIndex?: number): Promise<ActionId> {
 		// The constructor names a hand's swing and a unit's attack by their tags, so a tagged attack
 		// it left bare is an extra attack.
-		if (this.otherId == OtherAction.OtherActionAttack && this.name == i18n.t('common.action_names.attack') && this.tag != 0) {
+		if (
+			this.otherId == OtherAction.OtherActionAttack &&
+			this.name == i18n.t('common.action_names.attack') &&
+			this.tag != 0 &&
+			this.tag < PLAN_BOSS_ABILITY_TAG
+		) {
 			return this.fillExtraAttack();
 		}
 		if (this.name || this.iconUrl) {
@@ -531,22 +543,6 @@ export class ActionId {
 					name += ` (${i18n.t('common.action_tags.external')})`;
 				}
 				break;
-			case 'Dummy Spell':
-				if (tag === 100000) {
-					[
-						i18n.t('common.spell_schools.arcane'),
-						i18n.t('common.spell_schools.fire'),
-						i18n.t('common.spell_schools.frost'),
-						i18n.t('common.spell_schools.holy'),
-						i18n.t('common.spell_schools.shadow'),
-						i18n.t('common.spell_schools.nature'),
-					].forEach((school, index) => {
-						if (tag === 100000 + index) {
-							name += ` (${school})`;
-						}
-					});
-				}
-				break;
 			case 'Penance':
 				if (tag === 1) {
 					name += ' (Heal)';
@@ -600,6 +596,11 @@ export class ActionId {
 				}
 				break;
 			default: {
+				if (tag >= PLAN_BOSS_ABILITY_TAG) {
+					// An encounter plan's ability, numbered by its place among the boss abilities.
+					name += ` ${tag - PLAN_BOSS_ABILITY_TAG + 1}`;
+					break;
+				}
 				if (Object.hasOwn(TAG_LABELS, baseName)) {
 					const label = TAG_LABELS[baseName][tag]?.();
 					if (label) name += ` (${label})`;
@@ -695,30 +696,21 @@ export class ActionId {
 		return ActionIdProto.toJsonString(this.toProto());
 	}
 
+	private with(changes: ActionIdOptions): ActionId {
+		const { itemId, spellId, otherId, tag, baseName, name, iconUrl, randomSuffixId, rank, definitionId } = this;
+		return new ActionId({ itemId, spellId, otherId, tag, baseName, name, iconUrl, randomSuffixId, rank, definitionId, ...changes });
+	}
+
 	withoutTag(): ActionId {
-		return new ActionId({
-			itemId: this.itemId,
-			spellId: this.spellId,
-			otherId: this.otherId,
-			baseName: this.baseName,
-			iconUrl: this.iconUrl,
-			randomSuffixId: this.randomSuffixId,
-			rank: this.rank,
-		});
+		return this.with({ tag: 0, name: undefined, definitionId: 0 });
+	}
+
+	withName(name: string): ActionId {
+		return this.with({ name });
 	}
 
 	withoutRank(): ActionId {
-		return new ActionId({
-			itemId: this.itemId,
-			spellId: this.spellId,
-			otherId: this.otherId,
-			tag: this.tag,
-			baseName: this.baseName,
-			name: this.nameWithoutRank,
-			iconUrl: this.iconUrl,
-			randomSuffixId: this.randomSuffixId,
-			definitionId: this.definitionId,
-		});
+		return this.with({ name: this.nameWithoutRank, rank: 0 });
 	}
 
 	static fromEmpty(): ActionId {

@@ -250,7 +250,7 @@ That field replaces the rate those give and may reshape the listener. Blade of E
 (`castTimePPM` in `sim/common/forever/items_weapons.go`). Each landed harmful spell rolls 21978's procs per minute, and
 that includes a spell that deals no damage. The roll uses the cast time of the cast that launched the spell, at least
 1.5 s. The time is read where the cast deals the hit's result, so a missile keeps it after the next cast starts. An area
-channel's cast makes a landing on each enemy (`spelldata.RegisterAreaCastLanding`, which sets
+channel's cast makes a landing on each enemy (`spelldata.AreaChannelConfig`, which sets
 `SpellFlagAreaCastLanding`). That landing is priced on 1 s, as Moonshadow Stave's rolls on Hurricane read (EV-0115). A
 manager on the main hand's speed would price every hit on the 1.5 s dagger. Lord Sakrasis' Scepter 5028, whose spell
 hears no swing, takes the same pricing. If a proc hears weapon hits and spell hits, it takes

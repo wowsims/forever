@@ -3,12 +3,18 @@ import { expect, fn, within } from 'storybook/test';
 
 import { SimEncounterPickerView } from './SimEncounterPicker';
 
+const ENTRIES = [
+	{ name: 'Patchwerk', preset: true },
+	{ name: 'Two adds', preset: false, myEncounter: true },
+	{ name: 'Council', preset: false },
+];
+
 const meta = {
 	title: 'Features/Encounter/SimEncounterPicker',
 	component: SimEncounterPickerView,
 	tags: ['autodocs'],
-	args: { names: ['Patchwerk', 'Council'], picked: 0, summary: '3:00 ±5s · 1 target', onPick: fn() },
-	argTypes: { names: { control: false } },
+	args: { entries: ENTRIES, picked: 0, summary: '3:00 ±5s · 1 target', onPick: fn() },
+	argTypes: { entries: { control: false } },
 	decorators: [
 		Story => (
 			<div className="w-80">
@@ -30,6 +36,9 @@ export const Picked: Story = {
 // The live encounter matches none of them: it was edited in the Settings tab.
 export const Custom: Story = { args: { picked: -1 } };
 
-export const LongName: Story = { args: { names: ['Patchwerk, three targets, long fight with every add up'], picked: 0 } };
+// A loaded entry of My encounters, edited since it was stored.
+export const Edited: Story = { args: { picked: 1, shown: 'Two adds (edited)' } };
 
-export const NoneSaved: Story = { args: { names: [], picked: -1 } };
+export const LongName: Story = { args: { entries: [{ name: 'Patchwerk, three targets, long fight with every add up', preset: true }], picked: 0 } };
+
+export const NoneSaved: Story = { args: { entries: [], picked: -1 } };

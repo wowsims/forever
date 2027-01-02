@@ -13,34 +13,37 @@ import (
 // A multidot counts active targets only.
 func TestMultidotsCountActiveTargetsOnly(t *testing.T) {
 	const dotID = 910105
+	plan := &proto.EncounterPlan{AddWaves: []*proto.AddWave{testAddWave(1, 0.8, 0.1, nil), testAddWave(1, 0.1, 0.5, nil)}}
 	var spell *Spell
-	sim, fw := setupLifecycleSimWith(lifecycleTargets(3), nil, func(char *Character) {
+	sim, fw := setupPlanSim(planTestRequest(1, plan), func(char *Character) {
 		spell = char.RegisterSpell(fakeWarlockDot(dotID, "Multidot Test", ClassFlags{}, SpellFlagAPL))
 	})
 	spell.finalize()
-	runLifecycleUntil(sim, time.Second)
-	first, disabled, active := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1], sim.Encounter.AllTargets[2]
-	disabled.Disable(sim, false)
-	spell.Dot(&first.Unit).Apply(sim)
+	runLifecycleUntil(sim, planAt(0.2))
+	boss, idle, active := sim.Encounter.AllTargets[0], sim.Encounter.AllTargets[1], sim.Encounter.AllTargets[2]
+	if idle.IsEnabled() || !active.IsEnabled() {
+		t.Fatal("test setup: expected the first wave's slot idle and the second wave's add up")
+	}
+	spell.Dot(&boss.Unit).Apply(sim)
 	spellID := ActionID{SpellID: dotID}.ToProto()
 
 	multidot := fw.Rotation.newActionMultidot(&proto.APLActionMultidot{SpellId: spellID, MaxDots: 2}).(*APLActionMultidot)
 	if !multidot.IsReady(sim) || multidot.nextTarget != &active.Unit {
-		t.Errorf("Multidot of 2: expected it ready on the third target, got %s", unitLabel(multidot.nextTarget))
+		t.Errorf("Multidot of 2: expected it ready on the add that is up, got %s", unitLabel(multidot.nextTarget))
 	}
 	strict := fw.Rotation.newActionStrictMultidot(&proto.APLActionStrictMultidot{SpellId: spellID, MaxDots: 2}).(*APLActionStrictMultidot)
 	if !strict.IsReady(sim) || len(strict.readyActions) != 1 {
 		t.Fatalf("Strict Multidot of 2: expected one cast ready, got %d", len(strict.readyActions))
 	}
 	if got := strict.readyActions[0].impl.(*APLActionCastSpell).target.Get(); got != &active.Unit {
-		t.Errorf("Strict Multidot of 2: expected its cast on the third target, got %s", unitLabel(got))
+		t.Errorf("Strict Multidot of 2: expected its cast on the add that is up, got %s", unitLabel(got))
 	}
 
 	if fw.Rotation.newActionMultidot(&proto.APLActionMultidot{SpellId: spellID, MaxDots: 1}).IsReady(sim) {
-		t.Error("Multidot of 1: expected nothing to do with the first target dotted")
+		t.Error("Multidot of 1: expected nothing to do with the boss dotted")
 	}
 	if fw.Rotation.newActionStrictMultidot(&proto.APLActionStrictMultidot{SpellId: spellID, MaxDots: 1}).IsReady(sim) {
-		t.Error("Strict Multidot of 1: expected nothing to do with the first target dotted")
+		t.Error("Strict Multidot of 1: expected nothing to do with the boss dotted")
 	}
 }
 
@@ -269,7 +272,7 @@ func TestManualCastsCountTheMovesTheRotationStarts(t *testing.T) {
 	}
 
 	ct.fw.StopMoving(ct.sim)
-	ct.fw.MoveTo(5, ct.sim)
+	ct.fw.MoveTo(ct.fw.CurrentTarget, 5, ct.sim)
 	if got := metrics(); got.ManualCasts != 1 || got.Casts != 2 {
 		t.Errorf("a walk a spell starts: ManualCasts = %d, Casts = %d, want 1 and 2", got.ManualCasts, got.Casts)
 	}
@@ -278,5 +281,58 @@ func TestManualCastsCountTheMovesTheRotationStarts(t *testing.T) {
 	moveFor.Execute(ct.sim)
 	if got := metrics(); got.ManualCasts != 2 || got.Casts != 3 {
 		t.Errorf("a MoveDuration from standing: ManualCasts = %d, Casts = %d, want 2 and 3", got.ManualCasts, got.Casts)
+	}
+}
+
+// A cast line aimed at a friend keeps him for a heal or a buff, the spells the editor offers for a friend. An attack there goes
+// at the current target, with a warning.
+func TestOnlyHealsAndBuffsAreCastOnAFriend(t *testing.T) {
+	const spellID = 910110
+	self := &proto.UnitReference{Type: proto.UnitReference_Self}
+	id := &proto.ActionID{RawId: &proto.ActionID_SpellId{SpellId: spellID}}
+	lines := map[string]*proto.APLAction{
+		"cast":          {Action: &proto.APLAction_CastSpell{CastSpell: &proto.APLActionCastSpell{SpellId: id, Target: self}}},
+		"friendly cast": {Action: &proto.APLAction_CastFriendlySpell{CastFriendlySpell: &proto.APLActionCastFriendlySpell{SpellId: id, Target: self}}},
+		"channel":       {Action: &proto.APLAction_ChannelSpell{ChannelSpell: &proto.APLActionChannelSpell{SpellId: id, Target: self, InterruptIf: constValue("false")}}},
+	}
+	for _, tc := range []struct {
+		name     string
+		flags    SpellFlag
+		procMask ProcMask
+		onFriend bool
+	}{
+		{"attack", 0, ProcMaskSpellDamage, false},
+		{"debuff", 0, ProcMaskEmpty, false},
+		{"attack that starts with a buff", SpellFlagHelpful, ProcMaskSpellDamage, false},
+		{"buff", SpellFlagHelpful, ProcMaskEmpty, true},
+		{"heal", 0, ProcMaskSpellHealing, true},
+	} {
+		for line, action := range lines {
+			t.Run(tc.name+" in a "+line, func(t *testing.T) {
+				var hit *Unit
+				var spell *Spell
+				sim, fw, _ := setupFakeRageRotationWith(func(char *Character) {
+					spell = char.RegisterSpell(SpellConfig{
+						ActionID:     ActionID{SpellID: spellID},
+						Flags:        tc.flags | SpellFlagAPL | SpellFlagChanneled,
+						ProcMask:     tc.procMask,
+						ApplyEffects: func(_ *Simulation, target *Unit, _ *Spell) { hit = target },
+					})
+				})
+				spell.finalize()
+				rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL, PriorityList: aplItems(action)})
+
+				rot.priorityList[0].Execute(sim)
+				if want := map[bool]*Unit{true: &fw.Unit, false: fw.CurrentTarget}[tc.onFriend]; hit != want {
+					t.Errorf("landed on %v, want %v", hit.Label, want.Label)
+				}
+				if warned := len(rot.priorityListValidations[0]) > 0; warned == tc.onFriend {
+					t.Errorf("warned = %v: %v", warned, rot.priorityListValidations[0])
+				}
+				if offered := fw.GetMetadata().Spells[slices.Index(fw.Spellbook, spell)].IsFriendly; offered != tc.onFriend {
+					t.Errorf("offered for a friend = %v, want %v", offered, tc.onFriend)
+				}
+			})
+		}
 	}
 }

@@ -6,6 +6,8 @@ import { DpsWarrior_Options as WarriorOptions, DpsWarrior_Rotation, DpsWarriorSp
 import { Player } from '@sim/player/player';
 import type { PresetSettings } from '@sim/presets/types';
 import { Stats } from '@sim/proto/stats';
+import { Encounter } from '@sim/raid/encounter';
+import { onyxiaMeleeEncounter } from '@sim/raid/onyxia';
 
 import * as WarriorPresets from '../shared/presets';
 import DefaultArmsApl from './apls/arms.apl.json';
@@ -383,3 +385,7 @@ export const BiSArmsBuild = PresetUtils.makePresetBuild('BiS', {
 	epWeights: BiSArmsEpWeights,
 	settings: { name: 'BiS - Arms', consumables: ArmsConsumables },
 });
+
+export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
+
+export const OnyxiaEncounter = onyxiaMeleeEncounter();

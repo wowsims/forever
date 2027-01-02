@@ -127,11 +127,14 @@ interface SimProps {
 }
 
 export type RunSimOptions = {
+	silent?: boolean; // If true, the result reaches the caller alone and not the page's results.
 	debug?: boolean;
 	singleIteration?: boolean; // If true, only run a single iteration (for testing purposes).
 	iterations?: number;
 	precision?: boolean; // In Target ± mode, runs until the setting's ± is reached, in place of singleIteration or iterations.
 	targetErrorPct?: number; // Runs until this ± is reached in any precision mode, with the setting's cap.
+	encounter?: EncounterProto; // Runs in place of the page's encounter.
+	rngSeed?: number; // Runs in place of the next seed and is not recorded as the last used one.
 	onProgress?: WorkerProgressCallback;
 };
 
@@ -335,7 +338,7 @@ export class Sim {
 	// With `recordSeed` false the seed is not recorded as the last used, for a request that runs another seed or none.
 	makeRaidSimRequest(options: RunSimOptions = {}, recordSeed = true): RaidSimRequest {
 		const raid = this.getModifiedRaidProto();
-		const encounter = this.encounter.toProto();
+		const encounter = options.encounter ?? this.encounter.toProto();
 
 		const runPrecision = this.getRunPrecision();
 		const precise = options.targetErrorPct !== undefined || (options.precision && runPrecision.precisionMode === 'target');
@@ -349,7 +352,7 @@ export class Sim {
 			encounter: encounter,
 			simOptions: SimOptions.create({
 				iterations: precise ? 0 : fixedIterations,
-				randomSeed: BigInt(this.nextRngSeed(recordSeed)),
+				randomSeed: BigInt(options.rngSeed ?? this.nextRngSeed(recordSeed)),
 				debugFirstIteration: true,
 				debug: options.debug ?? false,
 				precision: precise
@@ -424,7 +427,7 @@ export class Sim {
 			if (result.error) return result.error;
 
 			const simResult = await SimResult.makeNew(request, result);
-			this.simResultEmitter.emit(simResult);
+			if (!options.silent) this.simResultEmitter.emit(simResult);
 			return simResult;
 		});
 	}

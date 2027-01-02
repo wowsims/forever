@@ -1373,3 +1373,28 @@ func TestPoisedReturnsWhenEnergyRefillsBeforeThePull(t *testing.T) {
 		t.Errorf("Sinister Strike costs %v with Poised and %v without, want less with it", withBuff, without)
 	}
 }
+
+// Mutilate's first effect is the combo points on the rogue, which must not make it a cast on a friend that reaches anywhere.
+func TestMutilateNeedsATargetInReach(t *testing.T) {
+	items := core.EmptyItemSpecs()
+	items[proto.ItemSlot_ItemSlotMainHand].Id = 2632 // Curved Dagger
+	items[proto.ItemSlot_ItemSlotOffHand].Id = 18392 // Distracting Dagger
+	player := &proto.Player{
+		Name:               "Rogue",
+		Race:               proto.Race_RaceHuman,
+		Class:              proto.Class_ClassRogue,
+		Equipment:          &proto.EquipmentSpec{Items: items},
+		TalentsString:      "00530311231251031-32030302020103-001",
+		Spec:               DefaultOptions,
+		Rotation:           &proto.APLRotation{},
+		DistanceFromTarget: 5,
+	}
+	far := core.FreshDefaultTargetConfig()
+	far.StandsAt = 20
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}),
+		&proto.Encounter{Duration: core.LongDuration, Targets: []*proto.Target{core.NewDefaultTarget(), far}})
+	mutilate := sim.Raid.Parties[0].Players[0].(RogueAgent).GetRogue().Mutilate
+	if near, away := mutilate.CanCast(sim, sim.Encounter.AllTargetUnits[0]), mutilate.CanCast(sim, sim.Encounter.AllTargetUnits[1]); !near || away {
+		t.Errorf("Mutilate goes off in reach %t and 20 yd away %t", near, away)
+	}
+}

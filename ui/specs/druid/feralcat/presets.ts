@@ -3,6 +3,7 @@ import * as Consumables from '@features/settings/model/consumables_auto_gen';
 import { AreaType, ConsumesSpec, MobType, Profession, Race } from '@generated/proto/common';
 import { FeralCatDruid_Options as FeralDruidOptions } from '@generated/proto/druid';
 import { Encounter } from '@sim/raid/encounter';
+import { onyxiaMeleeEncounter } from '@sim/raid/onyxia';
 
 import { CatEp, HybridEp } from '../feral_ep';
 import AdaptiveApl from './apls/adaptive.apl.siml';
@@ -70,3 +71,5 @@ encounter.durationVariation = 70;
 encounter.areaTypes.push(AreaType.AreaTypeHaunted);
 encounter.targets[0].mobType = MobType.MobTypeHumanoid;
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', encounter);
+
+export const OnyxiaEncounter = onyxiaMeleeEncounter();

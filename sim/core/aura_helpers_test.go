@@ -137,7 +137,7 @@ func TestProcCooldownModScalesTheICDsItNames(t *testing.T) {
 		want  time.Duration
 	}{
 		{"a trigger the mod names", unit, omen, icd / 2},
-		{"a pet's trigger", &Unit{procChanceOwner: unit}, omen, icd / 2},
+		{"a pet's trigger", &Unit{petOwner: unit}, omen, icd / 2},
 		{"a trigger of other class flags", unit, other, icd},
 		{"a trigger stating no class flags", unit, ClassFlags{}, icd},
 	} {
@@ -197,7 +197,7 @@ func TestProcChanceModReachesTheTriggersItNames(t *testing.T) {
 		}
 	}
 
-	pet := &Unit{procChanceOwner: unit}
+	pet := &Unit{petOwner: unit}
 	target := &Unit{}
 	for _, test := range []struct {
 		name   string

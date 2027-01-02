@@ -29,6 +29,7 @@ type Simulation struct {
 
 	rand          *SplitMix64
 	deathRand     Rand // The kill rolls of target deaths, apart from the combat rolls, so gear does not move them.
+	planRand      Rand // The encounter plan's jitter, apart from the combat rolls.
 	addDebuffRand Rand // The rolls of the add debuff jitter, apart from the combat rolls, so gear does not move them.
 	rseed         int64
 	currentSeed   int64
@@ -66,10 +67,11 @@ type Simulation struct {
 	tasks       []Task
 
 	movingUnits []*Unit // Units on a walk, whose position advance keeps current.
+	rangeEdge   PendingAction
 	manaTicks   manaTicks
 
 	isInPrepull bool
-	isResetting bool // A target disabled now starts the iteration disabled, with the raid moved off it at the pull.
+	isResetting bool // A health curve set now waits for the first advance to move the target's execute phase.
 }
 
 func (sim *Simulation) rescheduleTracker(trackerTime time.Duration) {
@@ -98,6 +100,10 @@ func (sim *Simulation) addWeaponAttack(weaponAttack *WeaponAttack) {
 func (sim *Simulation) removeWeaponAttack(weaponAttack *WeaponAttack) {
 	if idx := slices.Index(sim.weaponAttacks, weaponAttack); idx != -1 {
 		sim.weaponAttacks = removeBySwappingToBack(sim.weaponAttacks, idx)
+		// advanceWeaponAttacks can be walking the attacks, and its walk can miss the one moved here.
+		if idx < len(sim.weaponAttacks) {
+			sim.rescheduleWeaponAttack(sim.weaponAttacks[idx].swingAt)
+		}
 	}
 }
 
@@ -404,6 +410,7 @@ func newSimWithEnv(env *Environment, simOptions *proto.SimOptions, signals simsi
 
 		rand:          NewSplitMix(uint64(rseed)),
 		deathRand:     NewSplitMix(uint64(deathRandSeed(rseed))),
+		planRand:      NewSplitMix(uint64(planRandSeed(rseed))),
 		addDebuffRand: NewSplitMix(uint64(addDebuffRandSeed(rseed))),
 		rseed:         rseed,
 		currentSeed:   rseed,
@@ -453,6 +460,7 @@ func (sim *Simulation) reseedRands(i int64) {
 	sim.currentSeed = rseed
 	sim.rand.Seed(rseed)
 	sim.deathRand.Seed(deathRandSeed(rseed))
+	sim.planRand.Seed(planRandSeed(rseed))
 	sim.addDebuffRand.Seed(addDebuffRandSeed(rseed))
 
 	if sim.isTest {
@@ -672,7 +680,13 @@ func (sim *Simulation) PrePull() {
 				unit.startPull(sim)
 			}
 		}
+		for _, unit := range sim.Raid.AllUnits {
+			if unit.enabled {
+				unit.logTarget(sim)
+			}
+		}
 		sim.Encounter.moveRaidOffDisabledTargets(sim)
+		sim.Encounter.startPlaces(sim)
 	})
 }
 
@@ -770,7 +784,11 @@ func (sim *Simulation) advanceWeaponAttacks() {
 
 	sim.minWeaponAttackTime = NeverExpires
 	for _, wa := range sim.weaponAttacks {
-		sim.minWeaponAttackTime = min(sim.minWeaponAttackTime, wa.trySwing(sim))
+		// A swing earlier in the walk can have stopped this one.
+		if wa.enabled {
+			next := wa.trySwing(sim) // can lower minWeaponAttackTime itself, so it runs before the min reads it
+			sim.minWeaponAttackTime = min(sim.minWeaponAttackTime, next)
+		}
 	}
 }
 
@@ -791,8 +809,8 @@ func (sim *Simulation) advance(nextTime time.Duration) {
 
 	// Whatever happens next reads where a walking unit is now: a range check, a missile's travel time,
 	// whether an auto attack still reaches.
-	for i := 0; i < len(sim.movingUnits); i++ {
-		sim.movingUnits[i].UpdatePosition(sim, false)
+	if len(sim.movingUnits) > 0 {
+		sim.stepWalks()
 	}
 
 	if sim.CurrentTime >= sim.nextExecuteDuration {

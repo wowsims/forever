@@ -14,5 +14,3 @@ export const TARGET_FLAGS: ReadonlyArray<TargetFlag> = [
 	{ key: 'dual_wield', get: target => target.dualWield },
 	{ key: 'suppress_dodge', get: target => target.suppressDodge },
 ];
-
-export const targetFlag = (key: TargetFlag['key']): TargetFlag => TARGET_FLAGS.find(flag => flag.key === key)!;

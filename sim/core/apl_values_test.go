@@ -770,7 +770,7 @@ func TestValueAutoAttacks(t *testing.T) {
 
 func TestValueUnitDistanceAndMoving(t *testing.T) {
 	sim := &Simulation{}
-	rot := &APLRotation{unit: &Unit{DistanceFromTarget: 12.5, CurrentTarget: &Unit{Moving: true}}}
+	rot := &APLRotation{unit: &Unit{Env: &Environment{}, at: Spot{X: 12.5}, CurrentTarget: &Unit{Moving: true}}}
 	targetRef := &proto.UnitReference{Type: proto.UnitReference_CurrentTarget}
 
 	if got := rot.newValueUnitDistance(&proto.APLValueUnitDistance{}, nil).GetFloat(sim); got != 12.5 {
@@ -1057,7 +1057,7 @@ func TestValueSpellCastState(t *testing.T) {
 		t.Errorf("Travel Time without a missile = %s, want 0s", travel.GetDuration(sim))
 	}
 	rend.MissileSpeed = 20
-	fw.DistanceFromTarget = 40
+	fw.StandAt(sim, 40)
 	if travel.GetDuration(sim) != 2*time.Second {
 		t.Errorf("Travel Time at 20 speed over 40 yards = %s, want 2s", travel.GetDuration(sim))
 	}
@@ -2174,5 +2174,55 @@ func TestCastSpellWithoutSpellID(t *testing.T) {
 
 	if action := rot.newActionCastSpell(&proto.APLActionCastSpell{}); action != nil {
 		t.Fatalf("Expected no action for a cast without a spell, got %v", action)
+	}
+}
+
+// The enemies within 8 yd of the player's target or of the player count, and all do while they stand on one spot.
+func TestNumberOfTargetsCountsTheEnemiesNearTheTargetOrThePlayer(t *testing.T) {
+	for _, tc := range []struct {
+		player   float64 // From the boss, target 0.
+		standsAt []float64
+		target   int
+		want     int32
+	}{
+		{20, []float64{0, 0}, 0, 3},
+		{20, []float64{18, 18, 18, 18, 18, 18, 30}, 0, 1},
+		{20, []float64{18, 18, 18, 18, 18, 18, 30}, 1, 6},
+		{5, []float64{0, 0, 30, 30, 30}, 0, 3},
+		{0, []float64{8, 9, 30}, 0, 2},
+		{20, []float64{5, 30, 38, 39}, 2, 3},
+	} {
+		sim, fw, targets := hitAreaSim(tc.player, tc.standsAt, nil)
+		fw.CurrentTarget = targets[tc.target]
+		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
+		value := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_NumberTargets{NumberTargets: &proto.APLValueNumberTargets{}}})
+		if got := value.GetInt(sim); got != tc.want {
+			t.Errorf("the player at %v yd and targets %v yd to his side, target %d: counted %d, want %d", tc.player, tc.standsAt, tc.target, got, tc.want)
+		}
+	}
+}
+
+// The adds walking in count once they are near. With one of them as the target, it and the adds walking in with it count, and
+// the boss beside the player.
+func TestNumberOfTargetsCountsAnAddOnceItIsNear(t *testing.T) {
+	for _, tc := range []struct {
+		after  time.Duration // Since the adds' spawn.
+		target int
+		want   int32
+	}{
+		{time.Second, 0, 1},
+		{time.Second, 1, 3},
+		{6 * time.Second, 0, 3},
+		{6 * time.Second, 3, 4},
+		{9 * time.Second, 0, 4},
+	} {
+		sim, fw := setupPlanSim(twoWavesWalkingIn(), nil)
+		runLifecycleUntil(sim, planAt(0.1)+tc.after)
+		fw.CurrentTarget = sim.Encounter.AllTargetUnits[tc.target]
+		rot := fw.newAPLRotation(&proto.APLRotation{Type: proto.APLRotation_TypeAPL})
+		value := rot.newAPLValue(&proto.APLValue{Value: &proto.APLValue_NumberTargets{NumberTargets: &proto.APLValueNumberTargets{}}})
+		if got := value.GetInt(sim); got != tc.want {
+			t.Errorf("%s after the adds spawn, target %d: counted %d, want %d", tc.after, tc.target, got, tc.want)
+		}
 	}
 }

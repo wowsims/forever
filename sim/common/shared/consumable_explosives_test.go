@@ -64,6 +64,11 @@ func newExplosiveSimAt(t *testing.T, consumes *proto.ConsumesSpec, profession pr
 	for i := range targets {
 		targets[i] = &proto.Target{Name: "target", Level: level, MobType: proto.MobType_MobTypeDemon}
 	}
+	return newExplosiveSimAgainst(t, consumes, profession, targets)
+}
+
+func newExplosiveSimAgainst(t *testing.T, consumes *proto.ConsumesSpec, profession proto.Profession, targets []*proto.Target) (*core.Simulation, *testCaster) {
+	t.Helper()
 
 	sim := core.NewTestSim(&proto.Raid{Parties: []*proto.Party{{
 		Players: []*proto.Player{{
@@ -188,6 +193,38 @@ func TestAnAreaExplosivesCapCountsOnlyTheCreatureTypesItsRowNames(t *testing.T) 
 	}
 }
 
+// A bomb thrown at a pack 30 yd away (Ez-Thro Dynamite 23000, 5 yd) hits the pack and not the target beside the thrower,
+// and a sapper (13241, 10 yd) the reverse.
+func TestExplosivesReachTheEnemiesAroundTheirCentre(t *testing.T) {
+	target := func(yards float64) *proto.Target {
+		return &proto.Target{Name: "target", Level: 60, MobType: proto.MobType_MobTypeDemon, StandsAt: yards}
+	}
+	sim, caster := newExplosiveSimAgainst(t, &proto.ConsumesSpec{ExtraIds: []int32{goblinSapperID, testDynamiteID}}, proto.Profession_Engineering,
+		[]*proto.Target{target(0), target(30), target(33)})
+	sim.PrePull()
+	stepPast(t, sim, time.Millisecond)
+	targets := sim.Encounter.ActiveTargetUnits
+	for _, tc := range []struct {
+		item   int32
+		castOn int
+		hit    [3]bool
+	}{
+		{testDynamiteID, 1, [3]bool{false, true, true}},
+		{goblinSapperID, 0, [3]bool{true, false, false}},
+	} {
+		bomb := onUseSpell(t, caster, tc.item)
+		bomb.SkipCastAndApplyEffects(sim, targets[tc.castOn])
+		for sim.CurrentTime < 5*time.Second && bomb.SpellMetrics[targets[tc.castOn].UnitIndex].TotalDamage == 0 {
+			sim.Step()
+		}
+		for i, want := range tc.hit {
+			if got := bomb.SpellMetrics[targets[i].UnitIndex].TotalDamage > 0; got != want {
+				t.Errorf("item %d on target %d: hits target %d %t, want %t", tc.item, tc.castOn, i, got, want)
+			}
+		}
+	}
+}
+
 // An explosive whose damage lands on an area around the thrower and whose spell states no range reaches
 // as far as the area's radius: 13241 is usable from its 10 yd and not a yard past it.
 func TestAnExplosiveAroundTheThrowerReachesOnlyItsRadius(t *testing.T) {
@@ -200,13 +237,13 @@ func TestAnExplosiveAroundTheThrowerReachesOnlyItsRadius(t *testing.T) {
 	sapper := onUseSpell(t, caster, goblinSapperID)
 	target := sim.Encounter.ActiveTargetUnits[0]
 
-	caster.DistanceFromTarget = float64(effect.RadiusMax)
+	caster.StandAt(sim, float64(effect.RadiusMax))
 	if !sapper.CanCast(sim, target) {
 		t.Errorf("the sapper cannot be used from its %v yd radius", effect.RadiusMax)
 	}
-	caster.DistanceFromTarget = float64(effect.RadiusMax) + 1
+	caster.StandAt(sim, float64(effect.RadiusMax)+1)
 	if sapper.CanCast(sim, target) {
-		t.Errorf("the sapper can be used from %v yd, past its %v yd radius", caster.DistanceFromTarget, effect.RadiusMax)
+		t.Errorf("the sapper can be used from %v yd, past its %v yd radius", caster.DistanceTo(caster.CurrentTarget), effect.RadiusMax)
 	}
 }
 
@@ -242,7 +279,7 @@ func TestDynamiteLandsAfterItsCastAndFlight(t *testing.T) {
 		t.Errorf("the dynamite casts in %v, want the row's %v", got, cast)
 	}
 
-	caster.DistanceFromTarget = 14
+	caster.StandAt(sim, 14)
 	start := sim.CurrentTime
 	if !dynamite.Cast(sim, target) {
 		t.Fatalf("the dynamite could not be used from 14 yards")
@@ -345,7 +382,7 @@ func TestCrystalChargeLandsAfterItsFlight(t *testing.T) {
 	charge := onUseSpell(t, caster, testCrystalID)
 	target := sim.Encounter.ActiveTargetUnits[0]
 
-	caster.DistanceFromTarget = 14
+	caster.StandAt(sim, 14)
 	start := sim.CurrentTime
 	if !charge.Cast(sim, target) {
 		t.Fatalf("the charge could not be used from 14 yards")

@@ -886,7 +886,7 @@ func TestACastingOrStunnedUnitAvoidsNothing(t *testing.T) {
 	for _, defenderType := range []UnitType{EnemyUnit, PlayerUnit} {
 		var strike, hardcast, channel, shoot *Spell
 		var stun *Aura
-		sim, fw := setupLifecycleSimWith(lifecycleTargets(1), nil, func(char *Character) {
+		sim, fw := setupPlanSim(planTestRequest(1, nil), func(char *Character) {
 			attacker, defender := &char.Unit, &char.Env.Encounter.AllTargets[0].Unit
 			if defenderType == PlayerUnit {
 				attacker, defender = defender, attacker

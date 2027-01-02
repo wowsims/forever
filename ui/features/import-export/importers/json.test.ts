@@ -109,6 +109,18 @@ describe('JSON_IMPORTER', () => {
 		expect(sim.getFilters().statFilters).toBeUndefined();
 	});
 
+	it("carries the encounter's name from one sim's settings into another sim, and never as one of My encounters", async () => {
+		const sender = await makeIndividualSim();
+		sender.sim.encounter.setName('Phase two');
+		sender.sim.encounter.setMyEncounter(true);
+		const { sim, host } = await makeIndividualSim();
+
+		await JSON_IMPORTER.onImport(host, IndividualSimSettings.toJsonString(sender.host.toProto()));
+
+		expect(sim.encounter.getName()).toBe('Phase two');
+		expect(sim.encounter.isMyEncounter()).toBe(false);
+	});
+
 	it('refuses a file from another class, and changes nothing', async () => {
 		const paladin = await makeIndividualSim({ spec: Spec.SpecRetributionPaladin });
 		const { host } = await makeIndividualSim({ spec: Spec.SpecDpsWarrior });

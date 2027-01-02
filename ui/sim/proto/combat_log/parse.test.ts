@@ -134,6 +134,14 @@ describe('parseAll on sim log lines', () => {
 		expect(log.actionId).toBeNull();
 	});
 
+	it('reads the spots a walk states, and none where it states only yards', async () => {
+		const walk = '[1.00] [Target 1] Walking from 5.00 to 20.00 yards over 1.875s';
+		expect(((await parseLine(walk)) as MovementLog).spots).toBeNull();
+		const log = (await parseLine(`${walk}, (0.00, 0.00) to (-15.00, 2.50)`)) as MovementLog;
+		expect([log.fromYards, log.toYards, log.duration]).toEqual([5, 20, 1.875]);
+		expect(log.spots).toEqual({ from: { x: 0, y: 0 }, to: { x: -15, y: 2.5 } });
+	});
+
 	it('reads a stop as a walk of no duration on the spot', async () => {
 		// movement.go's logStop.
 		const log = (await parseLine('[-17.14] [Player (#1)] Stopped walking at 25.00 yards')) as MovementLog;

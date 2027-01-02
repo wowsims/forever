@@ -459,15 +459,10 @@ func TestVampiricEmbraceHealsThePriestMoreThanTheParty(t *testing.T) {
 	}
 }
 
-// Steps to the moment the targets cross 20% health.
-func stepToExecute20(t *testing.T, sim *core.Simulation) {
-	t.Helper()
-	core.StepFor(t, sim, time.Duration((1-sim.Encounter.ExecuteProportion_20)*float64(sim.Duration))-sim.CurrentTime)
-}
-
 // Early Demise reads the health of each Shadow Word: Death's own target.
 func TestEarlyDemiseFollowsTheCastsTarget(t *testing.T) {
 	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Targets = append(encounter.Targets, core.FreshDefaultTargetConfig())
 	sim := core.NewTestSim(core.SinglePlayerRaidProto(&proto.Player{
 		Name:      "Early Demise",
 		Race:      proto.Race_RaceTroll,
@@ -492,18 +487,22 @@ func TestEarlyDemiseFollowsTheCastsTarget(t *testing.T) {
 	if spell == nil {
 		t.Fatalf("the priest has no %s %d", rank.Name, rank.ID)
 	}
-	target := sim.Encounter.AllTargetUnits[0]
+	full, low := sim.Encounter.AllTargetUnits[0], sim.Encounter.AllTargets[1]
+	low.SetHealthCurve(sim, 0, sim.Duration, core.HealthKnot{At: 0, Percent: 15}, core.HealthKnot{At: 1, Percent: 0})
 	base := spell.BonusCritPercent
 	bonus := spellData.EarlyDemise.EffectAt(1).ValueAt(2)
 
-	spell.SkipCastAndApplyEffects(sim, target)
-	if got := spell.BonusCritPercent - base; math.Abs(got) > 1e-9 {
-		t.Errorf("Shadow Word: Death at a target above 20%% has %v bonus crit, want 0", got)
-	}
-	stepToExecute20(t, sim)
-	spell.SkipCastAndApplyEffects(sim, target)
-	if got := spell.BonusCritPercent - base; math.Abs(got-bonus) > 1e-9 {
-		t.Errorf("Shadow Word: Death at a target below 20%% has %v bonus crit, want %v", got, bonus)
+	for _, c := range []struct {
+		target *core.Unit
+		want   float64
+	}{
+		{&low.Unit, bonus},
+		{full, 0},
+	} {
+		spell.SkipCastAndApplyEffects(sim, c.target)
+		if got := spell.BonusCritPercent - base; math.Abs(got-c.want) > 1e-9 {
+			t.Errorf("Shadow Word: Death at %s has %v bonus crit, want %v", c.target.Label, got, c.want)
+		}
 	}
 }
 

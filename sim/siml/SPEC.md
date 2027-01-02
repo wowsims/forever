@@ -309,8 +309,8 @@ where its message has one, a raw JSON line too. The schema leaves every flag out
 of a set flag even at its zero. So `tank_ref_stat strength` reads as a chosen Strength, the `Stat` enum's zero, sets
 `has_tank_ref_stat`, and prints back as written. Only the EP reference stats of `IndividualSimSettings` have flags.
 
-**Skipped fields.** These are never written or read: `Player.database`, every `api_version`, every field of type
-`UUID`, and the written flags above. `Player.class` comes from `spec` (§8.4).
+**Skipped fields.** These are never written or read: `Player.database`, `Encounter.my_encounter`, every
+`api_version`, every field of type `UUID`, and the written flags above. `Player.class` comes from `spec` (§8.4).
 
 **Categories.** A category is **present** when any of its sections is present, including empty, or when its
 top-level line is present (`talents` for t). A present category's unwritten fields are zero in the file's
@@ -375,8 +375,8 @@ An entry line sets fields of the section's message. How each field type is writt
   set as its own entry would set it.
 - **Messages in arguments.** A message field in a kind's or a message's arguments is written as in an entry,
   `field(...)` with the field's own name. It may instead be raw JSON, or `none` for the empty message. Each message
-  of a list of messages is a `field(...)` argument of its own (`targets(…, target_inputs(…), target_inputs(…))`). In a
-  section, each is an entry line of its own. The list may instead be written whole,
+  of a list of messages is a `field(...)` argument of its own (`plan(…, add_waves(…), add_waves(…))`). In a section,
+  each is an entry line of its own. The list may instead be written whole,
   `field=[field(…), …]`, but not both ways (`duplicate-field`). An array indexed by an enum is the argument
   `field(<short name>=<number>, …)`.
 - **Field names.** A field is written by its proto name. A proto name that is not lower snake case is written
@@ -1297,7 +1297,7 @@ same schema (`wowsimcli siml grammar`).
 | `refs`        | `proto.ItemSpec.id`→item, `proto.ItemSpec.enchant`→enchant, `proto.ItemSpec.random_suffix`→suffix, `proto.BulkDropsSelection.excluded_item_ids`→item, `proto.BulkEnchantSlotOptions.effect_ids`→enchant, `proto.ConsumesSpec.*_id`, `*_ids`, `potions` and `conjured_items`→item, `*.stat_type1`, `stat_type2` and `stat_type3`→stat, `proto.ActionID.spell_id` and `item_id`, `proto.Target.id` and `proto.Encounter.zone_id`→number |
 | `indexed`     | `proto.UnitStats.stats`→`proto.Stat`, `proto.UnitStats.pseudo_stats`→`proto.PseudoStat`, `proto.Target.stats`→`proto.Stat`                                                                                                                                                                                                                                                                                                            |
 | `flag_values` | `proto.TristateEffect`→`TristateEffectRegular`                                                                                                                                                                                                                                                                                                                                                                                        |
-| `skip`        | `proto.Player.database`, `*.api_version`, fields of type `proto.UUID`                                                                                                                                                                                                                                                                                                                                                                 |
+| `skip`        | `proto.Player.database`, `proto.Encounter.my_encounter`, `*.api_version`, fields of type `proto.UUID`                                                                                                                                                                                                                                                                                                                                 |
 
 **The Go tests that guard this table:**
 

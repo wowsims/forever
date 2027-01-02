@@ -15,12 +15,23 @@ type APLActionCastSpell struct {
 	target UnitReference
 }
 
+// The unit a cast line aims its spell at, the current target when it names none. Only a spell marked as a heal or buff goes at
+// a friend: any other one aimed there goes at the current target.
+func (rot *APLRotation) CastTarget(spell *Spell, ref *proto.UnitReference) UnitReference {
+	target := rot.GetTargetUnit(ref)
+	if unit := target.Get(); unit != nil && !rot.unit.IsOpponent(unit) && !spell.isHealOrBuff() {
+		rot.ValidationMessage(proto.LogLevel_Warning, "%s takes no friend as its target: the line uses the current target, not %s.", spell.ActionID, unit.Label)
+		return rot.GetTargetUnit(nil)
+	}
+	return target
+}
+
 func (rot *APLRotation) newActionCastSpell(config *proto.APLActionCastSpell) APLActionImpl {
 	spell := rot.GetAPLSpell(config.SpellId)
 	if spell == nil {
 		return nil
 	}
-	target := rot.GetTargetUnit(config.Target)
+	target := rot.CastTarget(spell, config.Target)
 	if target.Get() == nil {
 		return nil
 	}
@@ -87,13 +98,14 @@ func castSpellOf(impl APLActionImpl) *Spell {
 	return nil
 }
 
-// The range check refuses a cast from farther than the spell's MaxRange, so a spell that does not
+// The range check (castReaches) refuses a cast from farther than the spell's MaxRange, so a spell that does not
 // reach the distance the character starts at is never cast unless the rotation moves it closer. A
-// range mod that is not active yet may still lengthen the reach, so the spell gets the benefit of it.
+// range mod that is not active yet may still lengthen the reach, so the spell gets the benefit of it, and so does one
+// in an encounter that spreads the enemies, where one may stand nearer than the boss.
 func (rot *APLRotation) warnIfNeverInRange(spell *Spell) {
 	reach := spell.EffectiveMaxRange()
 	start := rot.unit.StartDistanceFromTarget
-	if reach == 0 || start <= reach || rot.canMoveCloser() || hasInactiveRangeMod(spell) {
+	if reach == 0 || start <= reach || rot.unit.Env.Encounter.spread || rot.canMoveCloser() || hasInactiveRangeMod(spell) {
 		return
 	}
 	rot.ValidationMessage(proto.LogLevel_Warning, "%s reaches %.0f yd and the character starts %.0f yd from the target; nothing in the rotation moves it closer, so it is never cast.", spell.ActionID, reach, start)
@@ -123,9 +135,14 @@ func anyMovesCloser(actions []*APLAction) bool {
 	return false
 }
 
+var rangeModKinds = []SpellModType{SpellMod_Range_Flat, SpellMod_Range_Pct}
+var radiusModKinds = []SpellModType{SpellMod_Radius_Flat, SpellMod_Radius_Pct}
+
+// A radius mod moves the range of a spell whose range is its radius.
 func hasInactiveRangeMod(spell *Spell) bool {
 	for _, mod := range spell.Unit.spellMods {
-		if !mod.IsActive && (mod.Kind == SpellMod_Range_Flat || mod.Kind == SpellMod_Range_Pct) && slices.Contains(mod.AffectedSpells, spell) {
+		movesRange := slices.Contains(rangeModKinds, mod.Kind) || spell.rangeIsRadius && slices.Contains(radiusModKinds, mod.Kind)
+		if !mod.IsActive && movesRange && slices.Contains(mod.AffectedSpells, spell) {
 			return true
 		}
 	}
@@ -143,7 +160,7 @@ func (rot *APLRotation) newActionCastFriendlySpell(config *proto.APLActionCastFr
 	if spell == nil {
 		return nil
 	}
-	target := rot.GetTargetUnit(config.Target)
+	target := rot.CastTarget(spell, config.Target)
 	if target.Get() == nil {
 		return nil
 	}
@@ -187,7 +204,7 @@ func (rot *APLRotation) newActionChannelSpell(config *proto.APLActionChannelSpel
 		return nil
 	}
 
-	target := rot.GetTargetUnit(config.Target)
+	target := rot.CastTarget(spell, config.Target)
 	if target.Get() == nil {
 		return nil
 	}
@@ -280,7 +297,7 @@ func (action *APLActionMultidot) IsReady(sim *Simulation) bool {
 			}
 		}
 	} else {
-		// The first maxDots active targets, since a target can be disabled or dead.
+		// The first maxDots active targets: a target can be down and a wave's pool slot idle.
 		dots := int32(0)
 		for _, target := range sim.Encounter.AllTargetUnits {
 			if !target.IsEnabled() {

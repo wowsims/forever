@@ -272,7 +272,10 @@ func (x *APLActionCastWarlockAssignedCurse) GetSpellFromAction(sim *core.Simulat
 }
 
 func (warlock *Warlock) newActionWarlockAssignedCurseAction(rot *core.APLRotation, config *proto.APLActionCastWarlockAssignedCurse) core.APLActionImpl {
-	target := rot.GetTargetUnit(config.Target)
+	target := rot.GetTargetUnit(nil)
+	if curse := warlock.GetAssignedCurse(); curse != nil {
+		target = rot.CastTarget(curse, config.Target)
+	}
 	if target.Get() == nil {
 		return nil
 	}

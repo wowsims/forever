@@ -1,5 +1,5 @@
 import { Tabs } from '@base-ui/react/tabs';
-import { EncounterPicker, SavedEncounter, TargetsPicker } from '@features/encounter';
+import { EncounterPicker, SavedEncounter } from '@features/encounter';
 import { SelectorModal } from '@features/gear/components/SelectorModal';
 import { OpenSelectorModalContext, useSelectorModalState } from '@features/gear/hooks/useSelectorModal';
 import { inputPicked } from '@features/inputs/icon_input_values';
@@ -116,26 +116,15 @@ const CharacterBlocks = () => {
 	);
 };
 
-// The fight across the row, and under it the tank inputs beside the targets, which take the whole row without them.
-// The tank inputs come first, so a long list of targets does not push them down the page where the two stack.
+// The fight across the row, and the tank inputs under it. The encounter planner holds the targets.
 const EncounterBlocks = () => {
-	const host = useSimHost();
 	const config = useSpecConfig();
 	const { encounter } = splitOtherInputs(config.otherInputs.inputs);
 
 	return (
 		<TabPanelColumns.Col>
-			<ContentBlock rootDataAttributes={{ 'data-block': 'encounter-settings' }} config={{ header: { title: i18n.t('settings_tab.encounter.title') } }}>
-				<EncounterPicker />
-			</ContentBlock>
-			<div className="grid grid-cols-auto-fit-220 gap-section max-lg:flex max-lg:flex-col">
-				{encounter.length > 0 && <TankSettings inputs={encounter} />}
-				<ContentBlock
-					rootDataAttributes={{ 'data-block': 'targets-settings' }}
-					config={{ header: { title: i18n.t('settings_tab.encounter.groups.targets') } }}>
-					<TargetsPicker encounter={host.sim.encounter} />
-				</ContentBlock>
-			</div>
+			<EncounterPicker />
+			{encounter.length > 0 && <TankSettings inputs={encounter} />}
 		</TabPanelColumns.Col>
 	);
 };

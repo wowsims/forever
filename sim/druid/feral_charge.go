@@ -28,6 +28,9 @@ func (druid *Druid) registerFeralChargeSpell() {
 			druid.FeralChargeMovementAura = chargeMovement
 			config.RelatedAuraArrays = roots.ToMap()
 		}
+		// Cat Form's lands on the target. Bear Form's overshoots the discrete range updates to reach melee.
+		landsAt := core.TernaryFloat64(rank.ID == 414924, 0, core.MaxMeleeRange-1)
+		config.LandsAt = func(float64) float64 { return landsAt }
 		config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 			if druid.InForm(Cat) {
 				// Cat Charge ends Prowl in game, even though its row carries ATTR_EX_1_NO_STEALTH_BREAK:
@@ -36,9 +39,9 @@ func (druid *Druid) registerFeralChargeSpell() {
 				// Timed movement must not restore the position of an earlier walk.
 				druid.StopMoving(sim)
 				// TODO: Verify the modeled travel speed and landing delay in game.
-				travel := core.DurationFromSeconds(druid.DistanceFromTarget / 80)
+				travel := core.DurationFromSeconds(druid.DistanceTo(target) / 80)
 				druid.ExtendGCDUntil(sim, max(druid.NextGCDAt(), sim.CurrentTime+travel))
-				druid.DistanceFromTarget = 0
+				druid.StandAt(sim, landsAt)
 				druid.MoveDuration(travel, sim)
 				landingDelay := core.DurationFromSeconds(0.150 + sim.RandomFloat("Cat Charge")*0.6)
 				druid.AutoAttacks.CancelMeleeSwing(sim)
@@ -49,7 +52,7 @@ func (druid *Druid) registerFeralChargeSpell() {
 				return
 			}
 			chargeMovement.Activate(sim)
-			druid.MoveTo(core.MaxMeleeRange-1, sim) // Overshoot the discrete range updates to reach melee.
+			druid.MoveTo(target, landsAt, sim)
 			roots.Get(target).Activate(sim)
 		}
 		charge := druid.RegisterSpell(config)

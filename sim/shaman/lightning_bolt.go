@@ -24,7 +24,7 @@ func (shaman *Shaman) newLightningBoltSpellConfig(row *spelldata.Spell, overload
 
 		// The bolt lands before its overload is priced, so a debuff charge the bolt uses does
 		// not also raise the overload. DealDamage disposes the result, so Landed is read first.
-		spell.WaitTravelTime(sim, func(sim *core.Simulation) {
+		spell.WaitTravelTime(sim, target, func(sim *core.Simulation) {
 			landed := result.Landed()
 			spell.DealDamage(sim, result)
 			if overload != nil && landed && sim.Proc(shaman.GetOverloadChance(), "Lightning Overload") {

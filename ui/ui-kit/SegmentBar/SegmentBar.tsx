@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
 
-export type SegmentTone = 'warning' | 'danger';
+export type SegmentTone = 'neutral' | 'warning' | 'danger';
 
 export interface SegmentBarSegment {
 	/** Percent of the bar's width. */
@@ -27,6 +27,7 @@ export interface SegmentBarProps {
 }
 
 const TONE_CLASSES: Record<SegmentTone, string> = {
+	neutral: 'bg-muted/40',
 	warning: 'bg-warning/75',
 	danger: 'bg-danger/85',
 };

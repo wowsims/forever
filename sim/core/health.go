@@ -296,6 +296,9 @@ func (character *Character) trackChanceOfDeath(healingModel *proto.HealingModel)
 			character.Unit.Metrics.isTanking = true
 		}
 	}
+	if character.Env.Encounter.plan.swapsOnto(&character.Unit) {
+		character.Unit.Metrics.isTanking = true
+	}
 
 	MakePermanent(character.RegisterAura(Aura{
 		Label: ChanceOfDeathAuraLabel,

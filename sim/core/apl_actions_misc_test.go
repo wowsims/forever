@@ -69,3 +69,31 @@ func TestSequenceStepChangeTargetToCurrentTargetPasses(t *testing.T) {
 		t.Errorf("after the sequence, current target is %q, want %q", fw.CurrentTarget.Label, second.Label)
 	}
 }
+
+// Change Target with no unit set means the current target, and one to a friend is dropped with a warning.
+func TestChangeTargetTakesAnEnemy(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		unit *proto.UnitReference
+		rows int
+	}{
+		{"no unit", nil, 1},
+		{"an empty unit", &proto.UnitReference{}, 1},
+		{"the player", &proto.UnitReference{Type: proto.UnitReference_Self}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sim, fw := setupTwoTargetRotationSim(&proto.APLListItem{Action: &proto.APLAction{Action: &proto.APLAction_ChangeTarget{
+				ChangeTarget: &proto.APLActionChangeTarget{NewTarget: tc.unit},
+			}}})
+			if got := len(fw.Rotation.priorityList); got != tc.rows {
+				t.Fatalf("rows = %d, want %d", got, tc.rows)
+			}
+			if got := len(fw.Rotation.priorityListValidations[0]); got != 1-tc.rows {
+				t.Errorf("warnings = %d, want %d: %v", got, 1-tc.rows, fw.Rotation.priorityListValidations[0])
+			}
+			if tc.rows == 1 && fw.Rotation.priorityList[0].IsReady(sim) {
+				t.Errorf("ready to change to %q, which is the current target", fw.Rotation.priorityList[0])
+			}
+		})
+	}
+}

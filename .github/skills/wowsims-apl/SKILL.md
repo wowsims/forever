@@ -89,8 +89,8 @@ A value or action reaches the rotation and the kind picker in five places, all i
   `priority N`, `group G.N` and `step N`. In `group G.N`, G is the group's index in the rotation's groups and N is the
   action's index in it. `step N` is a step inside a Sequence or Strict Sequence. `assignEntryPaths`
   (`sim/core/apl_entry_path.go`) builds the paths, `aplEntrySuffix` (`sim/core/spell_queueing.go`) writes them and
-  `parseAplEntryPath` (`ui/sim/proto/combat_log/apl_entry_path.ts`) reads them. Auto and Simple rotations, pets and boss
-  AI log none. A queued spell and a next-swing attack carry the entry path of the press that queued them.
+  `parseAplEntryPath` (`ui/sim/proto/combat_log/apl_entry_path.ts`) reads them. Auto and Simple rotations, pets and
+  targets log none. A queued spell and a next-swing attack carry the entry path of the press that queued them.
 
 ## Presets
 
@@ -205,14 +205,37 @@ The branches were for another race's racial or an untaken talent.
   condition holds fires again on each look. A multi-target APL cycled targets 20 to 40 times a second (PR #734). Gate a
   Change Target on what the new target needs, such as a DoT the current target already has and some target lacks.
   A Change Target to the current target is not ready (`APLActionChangeTarget.IsReady`).
+- **The current target is always an enemy.** Change Target to a friend warns and drops its line, and with no unit set it
+  means the current target (`newActionChangeTarget`). A heal or buff names its friend on its own cast line.
+  Only a spell with a healing proc mask, or with `SpellFlagHelpful` and no spell damage mask, is cast on a friend. Any
+  other spell uses the current target there and warns (`CastTarget` in `sim/core/apl_actions_casting.go`).
 - **`GCD Is Ready` is true from 400 ms before the GCD ends** (`MaxSpellQueueWindow`, `APLValueGCDIsReady`), so a
   line gated on it fires on every look in that window. `GCD Time To Ready` ≤ `0ms` holds only at the GCD's end.
 - **`Is Execute Phase` takes a target**, the current target when none is set (`sim/core/apl_values_encounter.go`). An
   enemy has no health bar, so `Current Health` and `Current Health %` on one warn and do not resolve. Fights are
   time-based: a fight lasts its rolled duration, and every target of a plain encounter crosses 35% and 20% at the
-  encounter's execute proportions. The 25% phase between them has no APL threshold. Item code reads it.
+  encounter's execute proportions. A plan's boss and adds each cross them at their own times. The 25% phase between
+  them has no APL threshold. Item code reads it.
 - **Multidot and Strict Multidot count active targets**: a disabled or dead target is skipped, so `max_dots` dots the
   first targets still up (`sim/core/apl_actions_casting.go`).
+
+## Encounter values
+
+The values that read an encounter plan are in `sim/core/apl_values_targets.go`, `apl_values_plan.go` and
+`apl_values_encounter.go`: `Target Is Active`, `Time Until Target Active` and `Time Until Target Dies` (each takes an enemy target and warns on
+a unit that is not one), `Num Active Adds`, `Time Until Next Move`, `Next Move Duration`, `Amp Is Active` and
+`Time Until Amp` (by damage amp type), and four values by a boss ability's exact event name: `Boss Ability Is Active`
+(only a window kind: Thrash, Swing Timing, Pulse), `Time Until Boss Ability`, `Boss Ability Cast Time Remaining` (the
+hardcast of a Spell Hit or a Boss Pulse or Area Hit. A name with none of them whose cast time is above 0 reads a
+constant 0 with a warning) and `Boss Ability Is Known`, which does not warn when false. The other three warn on an
+unknown name and are left out. Each takes an optional unit: empty reads the abilities of the name on every unit, a
+set unit only those whose target it is (a fixed target picked when the rotation is built, a current, previous or next
+target resolved at each read), and an Environment Pulse or Area Hit, which comes from no target, never matches a set
+unit, while a Boss one matches its target. With no unit or a fixed target,
+`Is Known` folds to a constant like `Spell Is Known`. With a current, previous or next target it reads at each
+evaluation, and folds to false when no target has an ability of the name. An ability construction skipped (its
+construct note says why) is never active, never next, never casts and is not known, though its name draws no
+unknown-name warning. Without a plan the times are never, and `Next Move Duration` is 0.
 
 ## Traps
 

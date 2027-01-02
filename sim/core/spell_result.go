@@ -704,7 +704,7 @@ func (spell *Spell) DealCastResult(sim *Simulation, result *SpellResult) {
 // Deals the cast result now and the result itself once the spell's travel time has passed.
 func (spell *Spell) DealDamageAfterTravel(sim *Simulation, result *SpellResult) {
 	spell.DealCastResult(sim, result)
-	spell.WaitTravelTime(sim, func(sim *Simulation) {
+	spell.WaitTravelTime(sim, result.Target, func(sim *Simulation) {
 		spell.DealDamage(sim, result)
 	})
 }
@@ -754,19 +754,23 @@ func (spell *Spell) ownVersusShare(readTarget *Unit, read StatRead) SpellResultI
 }
 
 // Every target's hit takes the versus stats read before the iteration, which the base damage they
-// share read once, and the encounter's AoE cap (R-0061).
+// share read once, and the AoE cap for the targets the area reaches (R-0061).
 func (spell *Spell) aoeIteration(sim *Simulation, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
-	spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())
-	results := spell.unitsIteration(sim, sim.Encounter.ActiveTargetUnits, outcomeApplier, baseDamageCalculator, singleResultCalculator)
+	targets := spell.ReachedTargets(sim)
+	spell.CapAreaDamage(len(targets))
+	results := spell.unitsIteration(sim, targets, outcomeApplier, baseDamageCalculator, singleResultCalculator)
 	spell.UncapAreaDamage()
 	return results
 }
 
-// Each hit the spell calculates from here to UncapAreaDamage keeps this share of its damage, the power
-// its coefficient adds included, before its own crit and Spell Piercing rolls: the AoE cap of an area's
-// hits (R-0061).
-func (spell *Spell) CapAreaDamage(share float64) {
-	spell.areaDamageShare = share
+// The AoE cap of an area with no MaxTargets that reaches that many targets (R-0061): each hit the spell calculates
+// from here to UncapAreaDamage keeps all of its damage up to 20 targets and 20 / targets of it past them, the power
+// its coefficient adds included, before its own crit and Spell Piercing rolls. With no target the division gives
+// +Inf, which the min keeps at 1.
+// TODO: In-game testing required: whether a target the area misses counts among the targets. The
+// logs hold no miss past 20 targets (EV-0236).
+func (spell *Spell) CapAreaDamage(targets int) {
+	spell.areaDamageShare = min(20/float64(targets), 1)
 }
 
 func (spell *Spell) UncapAreaDamage() {
@@ -805,21 +809,11 @@ func (spell *Spell) CalcAndDealPeriodicAoeDamage(sim *Simulation, baseDamage flo
 	return spell.aoeIteration(sim, outcomeApplier, fixedBaseDamageFactory(baseDamage), spell.CalcAndDealPeriodicDamage)
 }
 
-// Every target's hit takes the versus stats read before the iteration, as in aoeIteration.
+// The enemies in reach from the first target on, each hit taking the versus stats read before the iteration, as in
+// aoeIteration.
 func (spell *Spell) cleaveIteration(sim *Simulation, firstTarget *Unit, maxTargets int32, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator, singleResultCalculator SpellResultIteration) SpellResultSlice {
-	spell.resultSlice = spell.resultSlice[:0]
-	numTargets := min(maxTargets, sim.Environment.ActiveTargetCount())
-	curTarget := firstTarget
-	versusRead := spell.versusRead
-
-	for range numTargets {
-		spell.versusRead = versusRead
-		baseDamage := baseDamageCalculator(sim, spell)
-		spell.resultSlice = append(spell.resultSlice, singleResultCalculator(sim, curTarget, baseDamage, outcomeApplier))
-		curTarget = sim.Environment.NextActiveTargetUnit(curTarget)
-	}
-
-	return spell.resultSlice
+	targets := spell.reachedFrom(sim, spell.Unit.spotOf(firstTarget), firstTarget, maxTargets)
+	return spell.unitsIteration(sim, targets, outcomeApplier, baseDamageCalculator, singleResultCalculator)
 }
 
 func (spell *Spell) CalcAndDealCleaveDamageWithVariance(sim *Simulation, firstTarget *Unit, maxTargets int32, outcomeApplier OutcomeApplier, baseDamageCalculator BaseDamageCalculator) SpellResultSlice {
@@ -1032,9 +1026,10 @@ func (dot *Dot) CalcAndDealPeriodicSnapshotHealing(sim *Simulation, target *Unit
 	return result
 }
 
-// WaitTravelTime calls RegisterTravelTimeCallback
-func (spell *Spell) WaitTravelTime(sim *Simulation, callback func(*Simulation)) {
-	spell.RegisterTravelTimeCallback(sim, spell.TravelTime(), callback)
+// Runs the callback once the missile has flown to the target. A spell that hits several flies once, to the one it was
+// cast on.
+func (spell *Spell) WaitTravelTime(sim *Simulation, target *Unit, callback func(*Simulation)) {
+	spell.RegisterTravelTimeCallback(sim, spell.TravelTimeTo(target), callback)
 }
 
 // When NextActionAt needs custom timing, register the callback here. Otherwise use WaitTravelTime.

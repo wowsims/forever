@@ -3,9 +3,12 @@ import {
 	ArmorType,
 	Class,
 	CreatureFamily,
+	DamageAmpType,
+	EnemySide,
 	ItemQuality,
 	ItemSlot,
 	MobType,
+	PlanBossAbility_Kind,
 	Profession,
 	PseudoStat,
 	Race,
@@ -179,6 +182,28 @@ export const spellSchoolI18nKeys: Record<SpellSchool, string> = {
 	[SpellSchool.SpellSchoolShadow]: 'shadow',
 };
 
+export const damageAmpTypeI18nKeys: Record<DamageAmpType, string> = {
+	[DamageAmpType.DamageAmpTypeCasterBuff]: 'caster_buff',
+	[DamageAmpType.DamageAmpTypeEnvironmentBuff]: 'environment_buff',
+	[DamageAmpType.DamageAmpTypeTargetDebuff]: 'target_debuff',
+};
+
+export const bossAbilityKindI18nKeys: Record<PlanBossAbility_Kind, string> = {
+	[PlanBossAbility_Kind.SpellHit]: 'spell_hit',
+	[PlanBossAbility_Kind.Strike]: 'strike',
+	[PlanBossAbility_Kind.Thrash]: 'thrash',
+	[PlanBossAbility_Kind.SwingTiming]: 'swing_timing',
+	[PlanBossAbility_Kind.Pulse]: 'pulse',
+	[PlanBossAbility_Kind.AreaHit]: 'area_hit',
+};
+
+export const enemySideI18nKeys: Record<EnemySide, string> = {
+	[EnemySide.EnemySideLeft]: 'left',
+	[EnemySide.EnemySideRight]: 'right',
+	[EnemySide.EnemySideBehind]: 'behind',
+	[EnemySide.EnemySideFront]: 'front',
+};
+
 export const classI18nKeys: Record<Class, string> = {
 	[Class.ClassUnknown]: 'unknown',
 	[Class.ClassWarrior]: 'warrior',
@@ -252,12 +277,6 @@ export const statusI18nKeys: Record<LaunchStatus, string> = {
 	[LaunchStatus.Alpha]: 'alpha',
 	[LaunchStatus.Beta]: 'beta',
 	[LaunchStatus.Launched]: 'launched',
-};
-
-export const targetInputI18nKeys: Record<string, string> = {
-	'Frenzy time': 'frenzy_time',
-	'Spiritual Grasp frequency': 'spiritual_grasp_frequency',
-	'Kill share %': 'kill_share',
 };
 
 export const mobTypeI18nKeys: Record<MobType, string> = {
@@ -473,8 +492,6 @@ export const getClassI18nKey = (classID: Class): string => classI18nKeys[classID
 export const getSpecI18nKey = (specID: Spec): string => specI18nKeys[specID] || Spec[specID].toLowerCase();
 
 export const getStatusI18nKey = (status: LaunchStatus): string => statusI18nKeys[status] || LaunchStatus[status].toLowerCase();
-
-export const getTargetInputI18nKey = (label: string): string => targetInputI18nKeys[label] || label.toLowerCase().replace(/[()]/g, '').replace(/\s+/g, '_');
 
 export const getMobTypeI18nKey = (mobType: MobType): string => mobTypeI18nKeys[mobType] || MobType[mobType].toLowerCase();
 

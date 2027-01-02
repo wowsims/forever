@@ -33,6 +33,8 @@ type Hunter struct {
 	weaveRolledAt time.Duration
 	weaveTaken    bool
 
+	trap *core.PendingAction // The checks of the trap placed last, nil before the first.
+
 	RapidFire         *core.Spell
 	RaptorStrike      *core.Spell
 	raptorStrikeQueue *core.Aura

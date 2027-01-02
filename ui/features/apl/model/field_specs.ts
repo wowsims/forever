@@ -7,11 +7,11 @@ import {
 	APLValueMath_MathOperator as MathOperator,
 	APLValueWarlockTimeToHalfTick_WrackDot as WrackDot,
 } from '@generated/proto/apl';
-import { ActionID, AreaType, MobType, OtherAction, RangedWeaponType, Stat } from '@generated/proto/common';
+import { ActionID, AreaType, DamageAmpType, MobType, OtherAction, RangedWeaponType, Stat } from '@generated/proto/common';
 import { ShamanTotems_TotemType as TotemType } from '@generated/proto/shaman';
 import { WarlockOptions_CurseOptions as CurseOptions, WarlockOptions_Summon as Summon } from '@generated/proto/warlock';
 import i18n from '@i18n/config';
-import { translateAreaType, translateMobType, translateStat } from '@i18n/localization';
+import { translateAreaType, translateDamageAmpType, translateMobType, translateStat } from '@i18n/localization';
 import { getClassRangedWeaponTypes } from '@sim/player/classes/capabilities';
 import type { Player } from '@sim/player/player';
 import { getEnumValues } from '@sim/utils/collections';
@@ -63,6 +63,7 @@ export type AplFieldSpec =
 	| (FieldBase & { kind: 'rotationName'; source: 'variables' | 'groups' })
 	| (FieldBase & { kind: 'placeholderName' })
 	| (FieldBase & { kind: 'groupVariables'; groupNameField: string })
+	| (FieldBase & { kind: 'bossAbilityName' })
 	| (FieldBase & { kind: 'value' })
 	| (FieldBase & { kind: 'valueList' })
 	| (FieldBase & { kind: 'action' })
@@ -208,6 +209,11 @@ const AREA_TYPES: EnumTable = {
 		.map(areaType => ({ value: areaType, label: translateAreaType(areaType) })),
 };
 
+const DAMAGE_AMP_TYPES: EnumTable = {
+	defaultLabel: none(),
+	options: getEnumValues<DamageAmpType>(DamageAmpType).map(value => ({ value, label: translateDamageAmpType(value) })),
+};
+
 /**
  * Resolves one DOM-free descriptor to the picker shape, its label and its unset-field default.
  *
@@ -253,6 +259,8 @@ export const resolveField = (descriptor: APLFieldDescriptor, player: Player<any>
 			return { ...base, kind: 'placeholderName', field: descriptor.field, newValue: () => '' };
 		case 'groupReferenceVariables':
 			return { ...base, kind: 'groupVariables', field: descriptor.field, newValue: () => [], groupNameField: descriptor.groupNameField };
+		case 'bossAbilityName':
+			return { ...base, kind: 'bossAbilityName', field: descriptor.field, newValue: () => '' };
 		case 'curseType':
 			return asEnum(descriptor.field, CURSE_TYPES, () => CurseOptions.Elements);
 		case 'summonType':
@@ -291,6 +299,9 @@ export const resolveField = (descriptor: APLFieldDescriptor, player: Player<any>
 			return asEnum(descriptor.field, MOB_TYPES, () => MobType.MobTypeUnknown);
 		case 'areaType':
 			return asEnum(descriptor.field, AREA_TYPES, () => AreaType.AreaTypeForestGrassland);
+		case 'damageAmpType':
+			// The caster buff is 0, which fieldInputConfig reads as unset and replaces with this default, so it has to be the default to stay selectable.
+			return asEnum(descriptor.field, DAMAGE_AMP_TYPES, () => DamageAmpType.DamageAmpTypeCasterBuff);
 		case 'minIcd':
 			return {
 				kind: 'number',

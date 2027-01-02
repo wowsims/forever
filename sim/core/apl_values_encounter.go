@@ -70,16 +70,30 @@ func (value *APLValueRemainingTimePercent) String() string {
 type APLValueNumberTargets struct {
 	APLIntValue
 	DefaultAPLValueImpl
+	unit *Unit
 }
 
 func (rot *APLRotation) newValueNumberTargets(config *proto.APLValueNumberTargets, _ *proto.UUID) APLValue {
-	return &APLValueNumberTargets{}
+	return &APLValueNumberTargets{unit: rot.unit}
 }
+
+// Once the encounter spreads the enemies, only those within 8 yd of the unit's target or of the unit count.
 func (value *APLValueNumberTargets) GetInt(sim *Simulation) int32 {
-	return sim.ActiveTargetCount()
+	if !sim.Encounter.spread {
+		return sim.ActiveTargetCount()
+	}
+	const near = 8
+	unit, count := value.unit, int32(0)
+	target := unit.spotOf(unit.CurrentTarget)
+	for _, enemy := range sim.Encounter.ActiveTargetUnits {
+		if enemy.at.yardsTo(target) <= near || unit.DistanceTo(enemy) <= near {
+			count++
+		}
+	}
+	return count
 }
 func (value *APLValueNumberTargets) GetFloat(sim *Simulation) float64 {
-	return float64(sim.ActiveTargetCount())
+	return float64(value.GetInt(sim))
 }
 func (value *APLValueNumberTargets) String() string {
 	return "Num Active Targets"

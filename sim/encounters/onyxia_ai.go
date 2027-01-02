@@ -54,9 +54,13 @@ func addOnyxia() {
 		ExpectedStatMod: onyxiaExpectedStatMod,
 		AI:              func() core.TargetAI { return &OnyxiaAI{} },
 	})
+	// Her first ground phase ends at 65% health, so no execute phase is reached (EV-0294).
+	onyxia := core.AddPresetEncounter("Onyxia", []string{"Onyxia's Lair/Onyxia"}, &proto.EncounterPlan{
+		BossHealth: []*proto.HealthKeyframe{{At: 1, HealthPercent: 65}},
+	})
 	// The healing her first ground phase's tank receives, overhealing included, the median over every tank class
 	// (EV-0294).
-	core.AddPresetEncounter("Onyxia", []string{"Onyxia's Lair/Onyxia"}).HealingModel = &proto.HealingModel{
+	onyxia.HealingModel = &proto.HealingModel{
 		Hps:               1689,
 		CadenceSeconds:    0.24,
 		CadenceVariation:  0.5,
@@ -64,6 +68,8 @@ func addOnyxia() {
 		BurstWindow:       6,
 		InspirationUptime: 0.3,
 	}
+	// Her first ground phase lasts from the pull to 65% health (EV-0294).
+	onyxia.Duration, onyxia.DurationVariation = 145, 23
 }
 
 type OnyxiaAI struct {
@@ -138,9 +144,8 @@ func (ai *OnyxiaAI) registerCast(row *spelldata.Spell, first, gap [2]float64) on
 	}
 	average := damage.Percent() * creature.SpellDamage * tuning.CreatureSpellDamageMod
 	spread := average * damage.Variance / 2
-	binary := !row.SpellSchool().Matches(core.SpellSchoolPhysical)
 	flags := core.SpellFlag(0)
-	if binary {
+	if !row.SpellSchool().Matches(core.SpellSchoolPhysical) {
 		flags = core.SpellFlagBinary
 	}
 
@@ -167,11 +172,7 @@ func (ai *OnyxiaAI) registerCast(row *spelldata.Spell, first, gap [2]float64) on
 
 		ApplyEffects: func(sim *core.Simulation, tank *core.Unit, spell *core.Spell) {
 			baseDamage := sim.RollWithLabel(average-spread, average+spread, "Onyxia Spell Damage")
-			outcome := spell.OutcomeEnemySpellHit
-			if binary {
-				outcome = spell.OutcomeEnemyBinarySpellHit
-			}
-			spell.CalcAndDealDamage(sim, tank, baseDamage, outcome)
+			spell.CalcAndDealDamage(sim, tank, baseDamage, spell.OutcomeEnemySpellHit)
 		},
 	})
 	return onyxiaCast{spell: spell, ready: ready, first: first}

@@ -4,6 +4,8 @@ import { Debuffs, IndividualBuffs, PartyBuffs, RaidBuffs } from '@generated/prot
 import { ConsumesSpec, Profession } from '@generated/proto/common';
 import { Mage_Options as MageOptions, MageArmor } from '@generated/proto/mage';
 import type { PresetSettings } from '@sim/presets/types';
+import { Encounter } from '@sim/raid/encounter';
+import { onyxiaRangedEncounter } from '@sim/raid/onyxia';
 
 import { Phase } from '../../../sim/constants/other';
 import arcane from './apls/arcane.apl.json';
@@ -183,3 +185,7 @@ export const FrostMedBuild = PresetUtils.makePresetBuild('Frost Med', {
 
 	settings: { ...DefaultSettings, consumables: { ...DefaultConsumables, mhWeaponImbueId: Consumables.ScrollOfImbueGreaterFrost.id } },
 });
+
+export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
+
+export const OnyxiaEncounter = onyxiaRangedEncounter();

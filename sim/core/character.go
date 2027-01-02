@@ -115,7 +115,6 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 			ChannelClipDelay:        max(0, time.Duration(player.ChannelClipDelayMs)*time.Millisecond),
 			channelClipDelayMax:     time.Duration(player.ChannelClipDelayMaxMs) * time.Millisecond,
 			StartDistanceFromTarget: player.DistanceFromTarget,
-			DistanceFromTarget:      player.DistanceFromTarget,
 		},
 
 		Name:  player.Name,
@@ -139,6 +138,7 @@ func NewCharacter(party *Party, partyIndex int, player *proto.Player) Character 
 
 		majorCooldownManager: newMajorCooldownManager(player.Cooldowns),
 	}
+	character.standAtStart()
 	character.GCD = character.NewTimer()
 	character.RotationTimer = character.NewTimer()
 

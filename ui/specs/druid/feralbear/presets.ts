@@ -5,7 +5,7 @@ import { ConsumesSpec, Profession, Race, UnitReference_Type } from '@generated/p
 import { FeralBearDruid_Options as DruidOptions } from '@generated/proto/druid';
 import { RAID_TARGET_HEALING_MODEL } from '@sim/proto/sim_tables_auto_gen';
 import { Encounter } from '@sim/raid/encounter';
-import { onyxiaPresetEncounter } from '@sim/raid/onyxia';
+import { onyxiaTankEncounter } from '@sim/raid/onyxia';
 import { umbrinothPresetEncounter } from '@sim/raid/umbrinoth';
 import { OtherDefaults as SimUIOtherDefaults } from '@sim/spec_config';
 
@@ -21,7 +21,7 @@ export const OffensiveTalents = PresetUtils.makePresetTalents('Offensive', '0500
 
 export const DefaultEncounter = PresetUtils.makePresetEncounter('Default', Encounter.defaultEncounterProto());
 export const UmbrinothEncounter = umbrinothPresetEncounter();
-export const OnyxiaEncounter = onyxiaPresetEncounter();
+export const OnyxiaEncounter = onyxiaTankEncounter();
 
 export const DefensiveEpWeights = PresetUtils.makePresetEpWeights('Defensive', DefensiveEp);
 export const OffensiveEpWeights = PresetUtils.makePresetEpWeights('Offensive', OffensiveEp);

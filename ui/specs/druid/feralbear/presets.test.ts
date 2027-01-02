@@ -41,7 +41,7 @@ it('loads the Umbrinoth build on a fresh session and restores it after edits', a
 	expect(config.presets.epWeights.map(preset => preset.name)).toEqual(['Defensive', 'Offensive']);
 	expectDefensiveDefaults();
 	expect(sim.encounter.primaryTarget.name).toBe('Umbrinoth');
-	expect(sim.encounter.matchesPreset(preset)).toBe(true);
+	expect(sim.encounter.toProto().targets).toEqual(preset.targets.map(({ target }) => target));
 	expect(slashSoakers()).toBe(6);
 	expect(sim.encounter.getDuration()).toBe(493);
 	expect(sim.encounter.getDurationVariation()).toBe(22);
@@ -49,7 +49,7 @@ it('loads the Umbrinoth build on a fresh session and restores it after edits', a
 	expect(sim.raid.getBuffs().fireResistanceAura).toBe(true);
 	expect(isBuildActive(DefaultBuild, host)).toBe(true);
 
-	const loaded = pickableEncounters(config.presets.encounters, [], sim).filter(({ encounter }) => isLoadedEncounter(encounter, sim.encounter.toProto()));
+	const loaded = pickableEncounters(config.presets.encounters, [], [], sim).filter(({ encounter }) => isLoadedEncounter(encounter, sim.encounter.toProto()));
 	expect(loaded).toMatchObject([{ name: 'Umbrinoth', healingModel: preset.healingModel }]);
 
 	sim.encounter.applyDefaults();

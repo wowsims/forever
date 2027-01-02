@@ -27,9 +27,15 @@ func newBearWithTalents(t *testing.T, talents string) (*core.Simulation, *Guardi
 
 func newBearAgainst(t *testing.T, talents string, numTargets int) (*core.Simulation, *GuardianDruid) {
 	t.Helper()
-	targets := make([]*proto.Target, numTargets)
-	for i := range targets {
-		targets[i] = &proto.Target{Name: "target", Level: 60}
+	return newBearAgainstTargetsAt(t, talents, make([]float64, numTargets)...)
+}
+
+// A bear against one target for each distance to its side, 0 beside the boss.
+func newBearAgainstTargetsAt(t *testing.T, talents string, standsAt ...float64) (*core.Simulation, *GuardianDruid) {
+	t.Helper()
+	targets := make([]*proto.Target, len(standsAt))
+	for i, yards := range standsAt {
+		targets[i] = &proto.Target{Name: "target", Level: 60, StandsAt: yards}
 	}
 	items := core.EmptyItemSpecs()
 	items[proto.ItemSlot_ItemSlotMainHand].Id = 1613
@@ -320,14 +326,14 @@ func TestMaulReplacesTheNextSwing(t *testing.T) {
 
 func TestFeralChargeCastsOutsideMelee(t *testing.T) {
 	sim, bear := newBearWithTalents(t, "0000000000000000-00000000100000000000-0000000000000000")
-	bear.DistanceFromTarget = 10
+	bear.StandAt(sim, 10)
 	if !bear.FeralCharge.Cast(sim, bear.CurrentTarget) {
 		t.Fatal("feral charge did not cast at 10 yards")
 	}
 	if bear.FeralCharge.CD.Timer != nil {
 		bear.FeralCharge.CD.Reset()
 	}
-	bear.DistanceFromTarget = 0
+	bear.StandAt(sim, 0)
 	if bear.FeralCharge.CanCast(sim, bear.CurrentTarget) {
 		t.Error("feral charge could be cast in melee")
 	}
@@ -547,6 +553,28 @@ func TestSwipeGainsThreePercentOfAttackPower(t *testing.T) {
 	armor, _ := bear.Swipe.ResistanceMultiplier(sim, false, bear.AttackTables[bear.CurrentTarget.UnitIndex])
 	if got, want := high-low, 30*armor; math.Abs(got-want) > 1e-6 {
 		t.Errorf("1000 attack power adds %g to a Swipe, want %g", got, want)
+	}
+}
+
+// Swipe on an add 3 yd away takes the add 8 yd from the bear, past melee reach, and neither the one 9 yd away nor the boss
+// 20 yd away.
+func TestSwipeReachesPastMeleeReach(t *testing.T) {
+	sim, bear := newBearAgainstTargetsAt(t, "", 0, 9, 3, 8)
+	bear.StartDistanceFromTarget = 20
+	sim.Cleanup()
+	sim.Reset()
+	sim.PrePull()
+	for sim.CurrentTime < time.Millisecond {
+		sim.Step()
+	}
+	targets := sim.Encounter.AllTargetUnits
+	for range 20 {
+		bear.Swipe.SkipCastAndApplyEffects(sim, targets[2])
+	}
+	for i, want := range []bool{false, false, true, true} {
+		if got := bear.Swipe.SpellMetrics[targets[i].UnitIndex].TotalDamage; (got > 0) != want {
+			t.Errorf("20 Swipes dealt %v to enemy %d, want some %t", got, i, want)
+		}
 	}
 }
 
@@ -794,7 +822,7 @@ func TestBearChargeMovement(t *testing.T) {
 				if bear.NextGCDAt() != gcd {
 					t.Fatal("Bear Charge triggered the global cooldown")
 				}
-				if !bear.Moving || bear.DistanceFromTarget != distance || bear.GetMovementSpeed() != speed*3 {
+				if !bear.Moving || bear.DistanceTo(bear.CurrentTarget) != distance || bear.GetMovementSpeed() != speed*3 {
 					t.Fatal("Charge did not begin accelerated movement from the starting distance")
 				}
 				if bear.AutoAttacks.MHAuto().SpellMetrics[bear.CurrentTarget.UnitIndex].Casts != 0 {
@@ -805,7 +833,7 @@ func TestBearChargeMovement(t *testing.T) {
 						t.Fatal("simulation ended during Charge")
 					}
 				}
-				if bear.DistanceFromTarget != core.MaxMeleeRange-1 || math.Abs(bear.GetMovementSpeed()-speed) > 1e-9 {
+				if bear.DistanceTo(bear.CurrentTarget) != core.MaxMeleeRange-1 || math.Abs(bear.GetMovementSpeed()-speed) > 1e-9 {
 					t.Fatal("Charge did not finish in melee and restore movement speed")
 				}
 				if sim.CurrentTime <= 0 || sim.CurrentTime > time.Second+time.Millisecond {
@@ -853,7 +881,7 @@ func TestBearChargeRequiresRangeRageAndTalent(t *testing.T) {
 			if bear.FeralCharge.Cast(sim, bear.CurrentTarget) {
 				t.Fatal("Charge cast without meeting its requirements")
 			}
-			if bear.Moving || bear.DistanceFromTarget != tc.distance || bear.GetMovementSpeed() != speed || bear.CurrentRage() != tc.rage {
+			if bear.Moving || bear.DistanceTo(bear.CurrentTarget) != tc.distance || bear.GetMovementSpeed() != speed || bear.CurrentRage() != tc.rage {
 				t.Fatal("Failed Charge changed movement or rage")
 			}
 		})

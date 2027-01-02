@@ -97,6 +97,8 @@ type Pet struct {
 	timeoutAction *PendingAction
 
 	startAttackDelay time.Duration
+
+	summonedAtTarget bool // Whether it comes in in melee range of its target.
 }
 
 func NewPet(config PetConfig) Pet {
@@ -121,10 +123,9 @@ func NewPet(config PetConfig) Pet {
 				reactionTimeMax:     config.Owner.reactionTimeMax,
 				ChannelClipDelay:    config.Owner.ChannelClipDelay,
 				channelClipDelayMax: config.Owner.channelClipDelayMax,
-				procChanceOwner:     &config.Owner.Unit,
+				petOwner:            &config.Owner.Unit,
 
 				StartDistanceFromTarget: distanceFromTarget,
-				DistanceFromTarget:      distanceFromTarget,
 			},
 			Name:       config.Name,
 			Party:      config.Owner.Party,
@@ -144,8 +145,10 @@ func NewPet(config PetConfig) Pet {
 		hasResourceRegenInheritance:      config.HasResourceRegenInheritance,
 		enabledOnStart:                   config.EnabledOnStart,
 		isGuardian:                       config.IsGuardian,
+		summonedAtTarget:                 config.StartsInMeleeRange,
 	}
 
+	pet.standAtStart()
 	pet.GCD = pet.NewTimer()
 	pet.RotationTimer = pet.NewTimer()
 
@@ -323,6 +326,10 @@ func (pet *Pet) Enable(sim *Simulation, petAgent PetAgent) {
 		pet.wakeHealthRegen(sim)
 	}
 
+	if pet.summonedAtTarget && sim.Encounter.spread {
+		pet.standOn(sim, pet.spotOf(pet.CurrentTarget).toward(pet.at, MaxMeleeRange))
+	}
+
 	if pet.OnPetEnable != nil {
 		pet.OnPetEnable(sim)
 	}
@@ -344,6 +351,7 @@ func (pet *Pet) Enable(sim *Simulation, petAgent PetAgent) {
 
 	pet.SetGCDTimer(sim, max(0, sim.CurrentTime+pet.startAttackDelay, sim.CurrentTime))
 	pet.AutoAttacks.EnableAutoSwing(sim)
+	pet.startChase(sim)
 
 	if pet.startAttackDelay > 0 {
 		pet.AutoAttacks.StopMeleeUntil(sim, max(SpellBatchWindow, sim.CurrentTime+pet.startAttackDelay)-pet.AutoAttacks.MainhandSwingSpeed())
@@ -493,6 +501,7 @@ func (pet *Pet) Disable(sim *Simulation) {
 	pet.energyBar.disable(sim)
 	pet.AutoAttacks.CancelAutoSwing(sim)
 	pet.enabled = false
+	pet.StopMoving(sim)
 
 	// If a pet is immediately re-summoned it might try to use GCD, so we need to clear it.
 	pet.Hardcast = Hardcast{}

@@ -561,7 +561,7 @@ func TestArcaneMissilesGiveRevelationsChargeToTheNextMissileLaunched(t *testing.
 			t.Fatalf("Arcane Missiles %v or its missile %v is not registered", cast, missile)
 		}
 		// A missile flies 1.25 s, past the next one's launch a second later.
-		mage.DistanceFromTarget = 25
+		mage.StandAt(sim, 25)
 		tick := cast.Dot(target).TickPeriod()
 		if missile.TravelTime() <= tick {
 			t.Fatalf("a missile flies %v and the channel ticks every %v, want the flight longer", missile.TravelTime(), tick)
@@ -673,6 +673,18 @@ func longEncounter(targets int) *proto.Encounter {
 	return encounter
 }
 
+// An hour against one default target for each distance to the mage's side, 0 beside the boss.
+func encounterAt(standsAt ...float64) *proto.Encounter {
+	encounter := longEncounter(1)
+	encounter.Targets = nil
+	for _, yards := range standsAt {
+		target := core.FreshDefaultTargetConfig()
+		target.StandsAt = yards
+		encounter.Targets = append(encounter.Targets, target)
+	}
+	return encounter
+}
+
 // The burn Flamestrike's cast leaves on the ground, the first spell registered under the cast's id with
 // tag 1.
 func flamestrikeBurn(t *testing.T, mage *Mage) *core.Spell {
@@ -706,6 +718,57 @@ func newRevelationMage(t *testing.T, talents string, targets int) (*core.Simulat
 		t.Fatal("the mage has no Revelation buff")
 	}
 	return sim, mage, buff
+}
+
+// Flamestrike (10216) stays on the boss and the add beside it, 30 yd away, once the mage has walked to 10 yd. It leaves out
+// the add 10 yd to the side of where he stood.
+func TestFlamestrikeStaysWhereItLanded(t *testing.T) {
+	sim, mage := newMageSimAgainst(FrostTalents, encounterAt(0, 0, 10))
+	targets := sim.Encounter.AllTargetUnits
+	mage.StartDistanceFromTarget = 30
+	sim.Cleanup()
+	sim.Reset()
+	sim.PrePull()
+	core.StepFor(t, sim, time.Millisecond-sim.CurrentTime)
+	mage.GetSpell(core.ActionID{SpellID: 10216}).SkipCastAndApplyEffects(sim, targets[0])
+	mage.StandAt(sim, 10)
+	core.StepFor(t, sim, 9*time.Second)
+	tick := flamestrikeTick(t, mage)
+	for i, want := range []bool{true, true, false} {
+		if hit := tick.SpellMetrics[targets[i].UnitIndex].TotalDamage > 0; hit != want {
+			t.Errorf("the burn hits target %d: %t, want %t", i, hit, want)
+		}
+	}
+}
+
+// Arctic Reach (16757) widens Frost Nova's 10 yd to 12, hit and cast range.
+func TestArcticReachWidensFrostNova(t *testing.T) {
+	frostNova := core.ActionID{SpellID: spellData.FrostNova.Highest().ID}
+	for _, tc := range []struct {
+		talents  string
+		standsAt float64
+		castable bool
+	}{
+		{"", 10, true},
+		{"", 12, false},
+		{FrostTalents, 12, true},
+		{FrostTalents, 12.5, false},
+	} {
+		// An enemy a distance away, so the hit reads its radius too.
+		sim, mage := newMageSimAgainst(tc.talents, encounterAt(0, 40))
+		mage.StandAt(sim, tc.standsAt)
+		nova := mage.GetSpell(frostNova)
+		for range 20 {
+			nova.CD.Reset()
+			mage.GCD.Reset()
+			if cast := nova.Cast(sim, mage.CurrentTarget); cast != tc.castable {
+				t.Fatalf("talents %q, the target at %v yd: Frost Nova cast %t, want %t", tc.talents, tc.standsAt, cast, tc.castable)
+			}
+		}
+		if hit := nova.SpellMetrics[mage.CurrentTarget.UnitIndex].TotalDamage > 0; hit != tc.castable {
+			t.Errorf("talents %q, the target at %v yd: Frost Nova hit %t, want %t", tc.talents, tc.standsAt, hit, tc.castable)
+		}
+	}
 }
 
 // How many of the given Flamestrike ground ticks proc Revelation, the buff taken down after every tick.

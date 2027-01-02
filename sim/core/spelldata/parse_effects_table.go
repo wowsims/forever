@@ -681,6 +681,7 @@ var flatModTable = map[dbcenums.SpellModOp]row{
 	dbcenums.SPELLMOD_DURATION: modRow((*parser).modTime, "SpellMod_Duration_Flat", core.SpellMod_Duration_Flat),
 	dbcenums.SPELLMOD_CHARGES:  modRow((*parser).modInt, "SpellMod_BuffMaxStacks_Flat", core.SpellMod_BuffMaxStacks_Flat),
 	dbcenums.SPELLMOD_RANGE:    modRow((*parser).rangeMod, "SpellMod_Range_Flat", core.SpellMod_Range_Flat),
+	dbcenums.SPELLMOD_RADIUS:   modRow((*parser).modFloat, "SpellMod_Radius_Flat", core.SpellMod_Radius_Flat),
 	// The chance of the procs the class mask names, in percentage points: the rows the mask names are the
 	// proc auras themselves, and a trigger built from one rolls at the raised chance, wherever it sits.
 	dbcenums.SPELLMOD_CHANCE_OF_SUCCESS: modRow((*parser).modFloat, "SpellMod_ProcChance_Flat", core.SpellMod_ProcChance_Flat),
@@ -713,6 +714,7 @@ var pctModTable = map[dbcenums.SpellModOp]row{
 	dbcenums.SPELLMOD_PROC_COOLDOWN:     modRow((*parser).modFloat, "SpellMod_ProcCooldown_Pct", core.SpellMod_ProcCooldown_Pct),
 	dbcenums.SPELLMOD_GLOBAL_COOLDOWN:   modRow((*parser).modFloat, "SpellMod_GlobalCooldown_Pct", core.SpellMod_GlobalCooldown_Pct),
 	dbcenums.SPELLMOD_RANGE:             modRow((*parser).rangeMod, "SpellMod_Range_Pct", core.SpellMod_Range_Pct),
+	dbcenums.SPELLMOD_RADIUS:            modRow((*parser).modFloat, "SpellMod_Radius_Pct", core.SpellMod_Radius_Pct),
 	// The chance a hit does not push back a hardcast, or cut a channel short, of the spells the class mask names.
 	dbcenums.SPELLMOD_NOT_LOSE_CASTING_TIME: modRow((*parser).modFloat, "SpellMod_PushbackProtection_Pct", core.SpellMod_PushbackProtection_Pct),
 	dbcenums.SPELLMOD_EFFECT1:               pctEffectAmount,

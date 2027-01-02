@@ -268,12 +268,12 @@ func (hp *HunterPet) ExecuteCustomRotation(sim *core.Simulation) {
 	target := hp.CurrentTarget
 	// The pet starts beside the hunter and walks in to melee range, casting on the way what reaches
 	// from where it stands.
-	if hp.DistanceFromTarget > core.MaxMeleeRange {
+	if hp.DistanceTo(target) > core.MaxMeleeRange {
 		if !hp.castFirstReady(sim, target, hp.closers) {
 			hp.castFirstReady(sim, target, hp.abilities)
 		}
-		if !hp.Moving && hp.DistanceFromTarget > core.MaxMeleeRange {
-			hp.MoveTo(core.MaxMeleeRange-1, sim)
+		if !hp.Moving && hp.DistanceTo(target) > core.MaxMeleeRange {
+			hp.MoveTo(target, core.MaxMeleeRange-1, sim)
 		}
 		return
 	}
@@ -346,17 +346,22 @@ func (hp *HunterPet) registerAbility(rank *spelldata.Spell) {
 	default:
 		return
 	}
+	// Area autocast in EV-0187. An ability that states several targets and no area, such as Pinch, goes by the pet's melee
+	// reach. Its hit strikes one enemy (EV-0342).
+	// TODO: In-game testing required. No radius in game files.
+	if rank.MaxTargets > 1 {
+		castable := spell.ExtraCastCondition
+		spell.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
+			return castable(sim, target) && len(spell.ReachedTargetsAround(sim, target)) > 1
+		}
+	}
 	hp.abilities = append(hp.abilities, spell)
 }
 
-// Area autocast in EV-0187.
 func (hp *HunterPet) spellConfig(rank *spelldata.Spell, opts ...spelldata.SpellOpt) core.SpellConfig {
 	config := spelldata.SpellConfig(&hp.Unit, rank, opts...)
 	config.Flags &^= core.SpellFlagAPL
-	cleave := rank.MaxTargets > 1
-	config.ExtraCastCondition = func(sim *core.Simulation, target *core.Unit) bool {
-		return hp.IsEnabled() && (!cleave || len(sim.Encounter.ActiveTargetUnits) > 1)
-	}
+	config.ExtraCastCondition = func(*core.Simulation, *core.Unit) bool { return hp.IsEnabled() }
 	return config
 }
 
@@ -398,7 +403,7 @@ func targetsOf(rank *spelldata.Spell, damage *spelldata.Effect) int32 {
 	if damage.ChainTargets > 0 {
 		return int32(damage.ChainTargets)
 	}
-	if damage.Target[0] == dbcenums.TARGET_UNIT_SRC_AREA_ENEMY && rank.MaxTargets > 0 {
+	if damage.HitsAnArea() && rank.MaxTargets > 0 {
 		return int32(rank.MaxTargets)
 	}
 	return 1
@@ -432,8 +437,9 @@ func (hp *HunterPet) registerDemoralizingScreech(rank *spelldata.Spell) *core.Sp
 	auras := hp.NewEnemyAuraArray(func(target *core.Unit) *core.Aura {
 		return buffs.NewSpellDataDemoralizingScreechAura(target, true, 0)
 	})
-	spell := hp.registerStrike(rank, func(sim *core.Simulation, _ *core.Unit) {
-		for _, enemy := range sim.Encounter.ActiveTargetUnits {
+	var spell *core.Spell
+	spell = hp.registerStrike(rank, func(sim *core.Simulation, _ *core.Unit) {
+		for _, enemy := range spell.ReachedTargets(sim) {
 			auras.Get(enemy).Activate(sim)
 		}
 	})
@@ -545,10 +551,10 @@ func (hp *HunterPet) registerCharge(rank *spelldata.Spell) *core.Spell {
 
 	config := hp.spellConfig(rank, spelldata.Flags(core.SpellFlagMovesToTarget))
 	run := core.MakeDashAura(&hp.Unit, "Charge - Run", config.ActionID, config.Cast.CD.Duration, nil)
-	config.ApplyEffects = func(sim *core.Simulation, _ *core.Unit, _ *core.Spell) {
+	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, _ *core.Spell) {
 		buff.Activate(sim)
 		run.Activate(sim)
-		hp.MoveTo(core.MaxMeleeRange-1, sim)
+		hp.MoveTo(target, core.MaxMeleeRange-1, sim)
 	}
 	return hp.RegisterSpell(config)
 }

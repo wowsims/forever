@@ -79,10 +79,15 @@ type Unit struct {
 	ChannelClipDelay    time.Duration
 	channelClipDelayMax time.Duration // Above ChannelClipDelay, each channel draws its clip delay evenly between the two.
 
-	// How far this unit is from its target(s). Measured in yards.
-	StartDistanceFromTarget float64
-	DistanceFromTarget      float64
+	StartDistanceFromTarget float64 // The yards between the unit and its target at the start of each iteration.
+	at                      Spot    // Where the unit stands. Only movement.go writes it.
+	standsNowhere           bool    // A target dummy, which its enemy reaches from anywhere.
+	tickingAround           *Spot   // While an effect the unit keeps on itself ticks: where the target of the cast that put it there stood.
 	Moving                  bool
+	chasing                 bool    // Whether the unit runs after its target until it is in melee range.
+	choseTarget             bool    // Whether the unit is on its target by a Change Target of its rotation.
+	heldOut                 bool    // Whether a move of the encounter's plan keeps the unit away from its target.
+	missedAdds              []*Unit // The targets that came for the unit, their tank, while out of the unit's reach.
 	movementCallbacks       []MovementCallback
 	moveAura                *Aura
 	moveSpell               *Spell
@@ -159,8 +164,7 @@ type Unit struct {
 
 	// The spell mods that raise the chance of the unit's proc triggers, which read them when they roll.
 	procChanceMods []*SpellMod
-	// A pet's owner, whose proc chance mods the pet's triggers count with the pet's own.
-	procChanceOwner *Unit
+	petOwner       *Unit // A pet's owner, whose proc chance mods the pet's triggers count with the pet's own. Nil on any other unit.
 
 	// Pets owned by this Unit.
 	PetAgents []PetAgent
@@ -1030,7 +1034,8 @@ func (unit *Unit) reset(sim *Simulation, _ Agent) {
 	unit.ChanneledDot = nil
 	unit.QueuedSpell = nil
 	unit.endRotationCast()
-	unit.DistanceFromTarget = unit.StartDistanceFromTarget
+	unit.standAtStart()
+	unit.chasing, unit.choseTarget, unit.heldOut, unit.missedAdds = false, false, false, unit.missedAdds[:0]
 	if unit.reactionTimeMax > unit.reactionTimeMin {
 		unit.ReactionTime = (unit.reactionTimeMin + unit.reactionTimeMax) / 2
 		unit.reactionDrawnAt = NeverExpires
@@ -1165,7 +1170,7 @@ func (unit *Unit) metadata(casters ...*Unit) *proto.UnitMetadata {
 			PrepullOnly:        spell.Flags.Matches(SpellFlagPrepullOnly),
 			EncounterOnly:      spell.Flags.Matches(SpellFlagEncounterOnly),
 			HasCastTime:        spell.DefaultCast.CastTime > 0,
-			IsFriendly:         spell.Flags.Matches(SpellFlagHelpful),
+			IsFriendly:         spell.isHealOrBuff(),
 			IsPotion:           spell.Flags.Matches(SpellFlagPotion),
 			IsConjured:         spell.Flags.Matches(SpellFlagConjured),
 			HasExpectedTick:    spell.expectedTickDamageInternal != nil,

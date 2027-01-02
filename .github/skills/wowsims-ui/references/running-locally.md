@@ -97,7 +97,8 @@ lines. A `make release` binary reports as the newest tag. The page inside a rele
 
 The report of a crashed sim has the setup attached. A page attaches `setup.json`, the setup on the page when the report
 was made. **Import > JSON** loads it. A binary attaches `request.json`, the request that crashed. For a Batch run it is
-the base request, without the candidates. If the file is a `RaidSimRequest`, `wowsimcli sim --infile` runs it.
+the base request, without the candidates. Both files hold `Name 1`, `Name 2` and so on for the names in the encounter
+and for the boss abilities the rotation names. If the file is a `RaidSimRequest`, `wowsimcli sim --infile` runs it.
 
 ## Metrics
 

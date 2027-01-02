@@ -1,6 +1,6 @@
 ---
 name: wowsims-core-mechanics
-description: "Use when WoWSims Forever Go code depends on what sim/core does around a spell that its row cannot show: the order of applyEffects, OnCastComplete and proc handlers (TriggerImmediately, SpellBatchWindow), costs, miss refunds, combo points and charges, how damage scales, how many targets an area hits, what CastRequirement refuses, registration hooks, whose auras a tag reads, the ActionID tag of a weapon hand's copy, aura lifetimes, exclusive categories, hit tables, resists, dot tick outcomes, pets, rage and threat, target death and the target lifecycle, per-target execute phases, and proto field rules. Use it too when asked whether the sim models something (a racial, crit damage, resists, rage, stat scaling), when a handler sees or misses the cast that procced it, a refund goes wrong, another caster's dot counts, a registration panics, or a new proto bool reads false in saved settings. Reading a row is wowsims-spell-store; building an ability or aura is wowsims-abilities-auras; proc triggers are wowsims-procs; the pick at a cast end is wowsims-apl; runtime proofs are wowsims-testing; the map is wowsims-spells."
+description: "Use when WoWSims Forever Go code depends on what sim/core does around a spell that its row cannot show: the order of applyEffects, OnCastComplete and proc handlers (TriggerImmediately, SpellBatchWindow), costs, miss refunds, combo points and charges, how damage scales, how many targets an area hits, what CastRequirement refuses, registration hooks, whose auras a tag reads, the ActionID tag of a weapon hand's copy, aura lifetimes, exclusive categories, hit tables, resists, dot tick outcomes, pets, rage and threat, target death and the target lifecycle, per-target execute phases, encounter plans, and proto field rules. Use it too when asked whether the sim models something (a racial, crit damage, resists, rage, stat scaling), when a handler sees or misses the cast that procced it, a refund goes wrong, another caster's dot counts, a registration panics, or a new proto bool reads false in saved settings. Reading a row is wowsims-spell-store; building an ability or aura is wowsims-abilities-auras; proc triggers are wowsims-procs; the pick at a cast end is wowsims-apl; runtime proofs are wowsims-testing; the map is wowsims-spells."
 ---
 
 # wowsims-core-mechanics
@@ -51,6 +51,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   `InstantResetsCombatTimers` in `sim/core/spelldata/attributes.go` set the two flags `cast.go` reads. The main hand
   waits a full swing, the off hand half of one. A hand-built `SpellConfig` restarts it on a hardcast and never on an
   instant, unless it sets the flags itself.
+- **A walking unit starts no hardcast and no channel, and only instants go off** (`needsStandingStill` in
+  `sim/core/spell.go`). The rotation goes on to its other lines and looks every reaction time, so the cast starts
+  within one of the walk's end. A plan's move waits for a running hardcast and ends a running channel with no further
+  tick (`registerMovementAction` in `sim/core/movement.go`). The rotation's Move and Move Duration wait for both. A
+  channel whose `ChannelInterrupt` leaves out moving starts and goes on during a walk (`ChannelsWhileMoving` in
+  `sim/core/spelldata/attributes.go`).
 - **A unit that is stunned or in the middle of its own hardcast or channel dodges, parries and blocks nothing**
   (EV-0358), a creature and a player alike. `avoidsNothing` in `sim/core/unit.go` zeroes the three chances the rolls, the expected damage and the
   rotation's Is Expertise Capped read. Wanding is a channel in the sim and takes no avoidance away.
@@ -176,13 +182,56 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
 - **An area limited to creature types skips the enemies outside them.** They take no roll (Holy Wrath, and Stratholme
   Holy Water's 17291 through `calcMultiTargetDamage` in `sim/common/shared/shared_utils.go`, EV-0231). They count
   toward neither a split, `MaxTargets` nor the AoE cap (R-0058). `spell.CalcDamageOnEach` rolls the damage on the
-  enemies kept, and `core.AOECapMultiplierOf` gives the cap for their count.
+  enemies kept, and `spell.CapAreaDamage` takes their count.
 - **An area with no `MaxTargets` takes the AoE cap** (R-0061, EV-0236). Past 20 enemies each takes 20 / enemies of
   the damage, spell power included, before its own crit and Spell Piercing rolls. `CalcAoeDamage` and the other
   `aoeIteration` helpers in `sim/core/spell_result.go` set it. If a spell loops over the targets itself, call
-  `spell.CapAreaDamage(sim.Encounter.AOECapMultiplier())` before its hits and `spell.UncapAreaDamage()` after them.
+  `spell.CapAreaDamage(len(targets))` before its hits and `spell.UncapAreaDamage()` after them.
   A caller of `spell.CalcDamageOnEach` does the same. A multiplier on the base damage argument would leave the power
   the coefficient adds uncapped.
+- **An area hit reaches the enemies within its radius** (`sim/core/hit_area.go`). `spelldata.SpellConfig` fills
+  `SpellConfig.Area` with a centre and a radius from the implicit targets of the damage effect, or of the first effect
+  that has an area.
+    - `HitAroundCaster` covers an area on the caster and a cone from it, `HitAroundTarget` an area on the cast's target and
+      a chain. An enemy is in it if its spot is within the radius of the caster's or the target's.
+    - An area around the target stays on the spot the target had at the cast, as Blizzard does when the boss walks off.
+    - A spell or ranged chain jumps up to 12.5 yd from the enemy it struck last to the nearest one it has not struck
+      (EV-0342). No jump distance in game files. `HitArea.Chain` marks it, and `resolve_spell.go` sets it from the spell's
+      chain targets. A capped area lacks the mark: it takes every enemy from its one centre, in the encounter's order.
+    - Cleave and the druid's Swipe set `core.CleaveArea`: after the main target in melee reach they take the enemies
+      nearest to the caster, up to 8 yd from it (EV-0342).
+    - Any other melee chain, as the pet's Swipe, reaches 5 yd from its caster and does not jump on. It takes the enemies
+      in the encounter's order. In game the pet's Swipe takes those nearest to its target (EV-0342).
+    - A melee area around the caster follows its radius too, as Whirlwind's 8 yd. A melee hit with no such area (Sweeping
+      Strikes, Blade Flurry) reaches 5 yd from the caster, a pet's included.
+    - Until the encounter spreads its enemies (`Encounter.spread`), all of them stand in one spot and every area reaches
+      every one, from any distance.
+    - `SPELLMOD_RADIUS` widens it, for a talent or set parsed with `ParseStatic` or `ParseEffects`: Arctic Reach, Holy
+      Reach, Booming Voice, Netherwind Regalia. The mods are `SpellMod_Radius_Flat` and `SpellMod_Radius_Pct`. They skip
+      a radius of 0, which reaches every enemy.
+    - If a spell's range is the radius of its area around the caster, a radius mod moves its range too, in any encounter.
+      Once the encounter spreads its enemies, a player casts it only while an enemy is in the area, the target or another
+      (`castReaches` in `sim/core/spell.go`). The Spell In Range value reads the same rule.
+- **Loop over `spell.ReachedTargets(sim)`, never `sim.Encounter.ActiveTargetUnits`, in an area hit.** For a chain or a
+  capped area, loop over `spell.ReachedTargetsFrom(sim, first, count)`. `spell.Reaches(sim, enemy)` tests one enemy. All
+  three read the target of the spell's last cast. The AoE cap, an even split, `MaxTargets` and a chain's jumps count the enemies reached alone.
+    - An `IsAOE` dot casts its tick spell on the caster, and the tick's area is around the target the dot's own spell was
+      cast on. So pass the tick's target on to `Cast`.
+    - If an area on the ground stays where it was put, call `spell.LayArea()` when it goes down, as Consecration and the
+      fire totems do. A trap calls `spell.LayAreaOn(spot)` as it springs. It lasts until the next one or the iteration's
+      end. An area around the target, as Flamestrike's, needs no call. A ground channel
+      (Blizzard, Hurricane, Rain of Fire, Volley) needs no call, since a walk ends it.
+    - If a ground area puts a dot of its own on each enemy inside, register it with `shared.RegisterCloud`, as Caustic Smog
+      Potion and Chained Essence of Eranikus do. It lays the area, puts the dot on the enemies a plan brings in later, for
+      the ticks left, and takes it off one that walks out.
+    - If a ground area puts an aura of its own on each enemy inside, put it on the late enemies in a handler of
+      `Encounter.OnEnemyArrival`. It runs at an add's spawn, at the end of an enemy's walk, when a target is back from its
+      downtimes, and as an enemy crosses the edge of an area `spell.WatchArea` watches. A downtime that keeps debuffs
+      leaves the aura running, so skip an enemy that still carries it.
+    - An `IsAOE` dot finds late enemies at its next tick.
+    - Set `config.Area` by hand where the spell cannot tell. An area on `TARGET_DEST_DEST` reads as around the target, so
+      Consecration's tick and Fire Nova's hit set the caster. Explosive Trap's hit names an entry list, and the clouds of
+      Caustic Smog Potion and Chained Essence of Eranikus state no area.
 
 ## What the row forbids
 
@@ -228,40 +277,34 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
   category only by outbidding (`exclusive_effect.go`). The `SingleAura` reset is `wowsims-abilities-auras` §Buffs and
   debuffs.
 
-## Targets
+## Targets and encounter plans
 
 - **Zero active targets is a legal state** (`Target.Disable`, `moveRaidOffTarget` in `target.go`).
-    - Units on a disabled target, its tank among them, move to the enabled target with the lowest index and look at
+    - Units on a disabled target, its tank among them, move to the target `nextTargetFor` picks (below) and look at
       their rotation again. With none left they keep the disabled target, their auto attacks stop, and `Target.Enable`
       resumes them (`returnStrandedRaid`).
     - A target disabled at start strands the raid at the pull the same way (`moveRaidOffDisabledTargets`). A tank starts
       on the first enabled target it tanks.
     - Code that reads the current target may meet a disabled one.
     - `Target.Disable` interrupts the target's own hardcast, so it does not land once the target is back. It also ends
-      every raid unit's channel on the target with no further tick. A ground channel lives on its caster and runs on.
-    - A dot keeps ticking on a target disabled without clearing its debuffs.
-- **A target disabled while the sim resets only starts the iteration disabled.** A target AI's `Reset` runs before the
-  raid resets. So `Disable` then skips the raid side (channels, moving the raid, waking rotations). The pull moves the
-  raid off it. The Dynamic Adds boss disables its add this way (`sim/encounters/dynamic_adds_ai.go`).
-- **The AI that spawns an add decides when it gets the raid's debuffs** (`SourceExternalDebuff`).
-    - Every target's reset puts them on. So a target up from the pull, the boss or an add with no AI, gets them at the
-      pull.
-    - An AI that spawns adds sets their `Schedule` and calls `Encounter.ScheduleAddRaidDebuffs` at each spawn with its
-      own apply, delay and jitter. The debuffs land delay ± jitter later, or stay off with apply off
-      (`target_raid_debuffs.go`).
-    - The Dynamic Adds boss reads its apply, delay and jitter from three inputs after Kill share %: Apply debuffs to
-      adds, Debuff delay and Debuff jitter. A boss saved without them applies with no delay
-      (`sim/encounters/dynamic_adds_ai.go`).
+      every raid unit's channel on the target with no further tick, for a disable, cleared or not, and a death alike. A
+      ground channel lives on its caster and runs on.
+    - A dot keeps ticking on a target disabled without clearing its debuffs, as in a plan's downtime that keeps them.
+- **The code that spawns an add decides when it gets the raid's debuffs** (`SourceExternalDebuff`).
+    - Every target's reset puts them on. So a target up from the pull gets them at the pull.
+    - A plan's add wave (`plan_runner.go`) holds them on its pool targets as the sim's reset starts, before those
+      targets' own resets. With the wave's Raid debuffs on, each add gets them at each spawn, Debuff delay ± Debuff
+      jitter later (seconds, zero values apply at once). A despawn disables them after its death.
     - The jitter rolls on `sim.addDebuffRand`, a stream apart from the combat rolls like `sim.deathRand`. So gear does
       not move a landing.
 - **`Disable` with its auras expired leaves every permanent aura on**, the raid's debuffs among them. `expireAll`
   walks only the auras with a duration (`aura.go`).
-    - An AI that takes a target away disables the raid's debuffs with `Target.DisableRaidDebuffs`. It lands them after a
-      spawn with `ApplyRaidDebuffsAt`, through `Encounter.ScheduleAddRaidDebuffs` or at times of its own. That runs each
-      one's `OnReset` again, so Sunder Armor ramps up anew.
+    - Code that takes a target away disables the raid's debuffs with `Target.DisableRaidDebuffs`. It lands them after a
+      spawn with `ApplyRaidDebuffsAt`. That runs each one's `OnReset` again, so Sunder Armor ramps up anew.
+    - A plan's downtime that clears debuffs disables them at its start and lands them at its end, once no other
+      clearing downtime on the target runs, whether or not the target comes back then.
     - A held target's reset skips those `OnReset`s.
-    - Every target's hold clears as the sim's reset starts. The boss's reset, which runs before its add's, holds the add
-      again.
+    - Every target's hold clears as the sim's reset starts, and a plan's add wave then holds its pool targets' again.
     - A landing due while the sim resets, before the target's own reset, only releases the hold. So that reset puts the
       debuffs on before the raid's reset reads them.
     - A raid debuff on a timer of its own (`scheduledAura` in `sim/core/buffs/drivers.go`) ticks nothing on a held
@@ -273,13 +316,13 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
     - A death listener gets a nil spell. An aura on the dying target is checked in `ExtraCondition`, which runs inside
       `Die`.
     - The proc side is `docs/spell_data/procs.md`, which also says why a rated trigger hears no death.
-    - In a normal sim only the Dynamic Adds add dies, at the end of its lifetime. The boss's Kill share % input is the
-      share.
+    - Only a plan's add dies, at its despawn, with its wave's kill share (0.2 in the Dynamic Adds preset).
 - **Execute phases are per target** (`target_health.go`): an Execute-type check reads `result.Target`, the cast's
   target or the target an extra hit lands on, never the encounter's first target.
     - Each target keeps only the times it reaches 35%, 20% and 25%. 35% and 20% fall at the encounter's execute
-      proportions of the fight, and 25% falls two thirds of the way between them (`resetExecutePhases`).
-      `IsBelowExecuteHealth` reads any of the three.
+      proportions of the fight, and 25% falls two thirds of the way between them (`resetExecutePhases`). A plan's
+      health curve for its boss or add sets where each crossing falls instead. `IsBelowExecuteHealth` reads any of the
+      three.
     - An enemy has no health bar to read.
     - Give stats against targets below 35%, 25% or 20% health with `AttachStatsBelowHealth`
       (`attack_table_helpers.go`). It reads a friendly target's health bar too. Only the stats its comment names
@@ -288,6 +331,89 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       whose spells state no buff counts per target (Quietus, Early Demise).
 - **Fights are time-based**: there is no health-based fight length, and no damage taken moves a target's execute
   phases.
+- **An encounter plan is a timeline of fractions of the rolled fight duration** (`plan_runner.go` and the
+  `plan_*.go` lanes). Jitter is rolled per occurrence at reset from `sim.planRand`, a stream apart from the
+  combat and kill rolls, so it does not move with gear. An add's `lifetime_jitter` is rolled on it at the add's spawn. `PlanRepeat.count` is repeats after the first, 0 until the
+  fight ends. A boss ability's end is a Thrash, Swing Timing or Pulse window's end, while a Spell Hit, Strike or Area
+  Hit ignores it and repeats as an add wave does (`plan_boss_abilities.go`, `occurrences` in
+  `ui/features/encounter-planner/model/lanes.ts`). Overlapping downtimes on a target are a union. Boss health keyframes
+  get (0, 100) and (1, 0) added and are clamped. Add waves take targets from a pool allocated at construction. A
+  malformed plan never panics: what construction drops is logged at each reset (`constructNotes`).
+- **A planned move runs the player straight away from his target, keeps him there and runs him back**
+  (`sim/core/plan_moves.go`). Until he sets off back (`heldOut`) nothing brings him in: no Move of his rotation, no run
+  after his target, and no cast with `SpellFlagMovesToTarget`. A melee player whose target is out of his reach from where
+  he stood runs to the target instead. An enemy he tanks comes along, so a tank's move is a walk in place,
+  which waits while he walks along with that enemy.
+- **Every unit stands on a `Spot`, and only `sim/core/movement.go` writes it.** The boss, the encounter's first target,
+  starts at (0, 0), and a player on the X axis at the distance setting. Read yards through `unit.DistanceTo(target)`. Walk a
+  unit with `MoveTo` or `MoveToOver`. Put it somewhere at once with `StandAt` or `StandBeside`, which start and stop
+  the auto attacks as a step does.
+    - `Encounter.spread` is on once a target or add other than the boss has `stands_at`, a wave walks in, or the plan has an
+      enemy move.
+      Without it every enemy stays at (0, 0), an enemy reaches its tank from anywhere, and nobody runs. The `.results`
+      files rest on that, so gate a new rule about places on it.
+    - `stands_at` puts an enemy that many yards to its `side` of the first player, and it stays there (`place` in
+      `sim/core/placement.go`): +Y is his left, -Y his right, +X behind him and -X in front, through the boss. An add at 0
+      takes its wave's distance and side, and one with neither comes in beside the boss. A wave's add and a target back from
+      a downtime count from his spot at that moment. The boss comes back where he went down.
+    - A wave's add with `walk_in_yards` spawns that far from its place, on its side, and walks there in `walk_in_seconds` or
+      at 8 yd a second (`appear`). It is a walk as any other. A melee player it is headed to waits for it. Its tank turns to
+      it when a walk of its ends in his reach, or once he is back if a planned move had him out (`missedAdds`).
+    - A wave with `attack_first` draws the raid off its targets as each add gets to its place (`turnToAttackFirst` in
+      `sim/core/target.go`), and `nextTargetFor` takes its adds in place before any other enemy. A tank takes such an add
+      that is on him first, then any enemy on him, which one who attacks at range has to reach. A tank stays on what
+      attacks him, and a unit on a target its rotation chose stays there while that is up (`choseTarget`). A unit that also
+      attacks at range takes only an add in its reach, and looks once it is back if a planned move had it out.
+    - An enemy there from the pull stands to the side of the place where the first player's run-in ends, from the reset on
+      (`runInEnds`): after the walks and charges of his prepull, the nearest range his priority list walks or charges to, if
+      that is nearer. A rotation setting that is off leaves its walks out. No other condition is read.
+    - A cast that carries its caster says where he lands in `SpellConfig.LandsAt`.
+    - An enemy move walks its target along the line between it and the first player, to a spot fixed as it sets off
+      (`moveSpot` in `sim/core/plan_enemy_moves.go`). At 0 yards an add walks to the boss and the boss to (0, 0). The enemy
+      casts and swings on the way and is not `Moving`. One that is down stays.
+    - A unit that attacks in melee alone runs after a target that stands or walks out of its reach (`chase` in
+      `sim/core/chase.go`), pets included, and stops 4.5 yd from it. A unit that also attacks at range never does, nor
+      does a Holy paladin (`meleeOnly`). Its rotation has to move it. A Move, a Charge or a pet's walk under way turns
+      with its target.
+    - A Move that re-checks walks along with an enemy that walks on, until its condition turns false (`keepUp`). A plain
+      Move ends once it has the enemy at its range. A unit in Auto Shot range takes the next plain one only when the
+      enemy is 2 yd off that range, since each step cuts a windup short.
+    - At one instant an enemy comes back or spawns first, then the boss moves, then the others.
+    - With `spread` a friend is in range of every cast. A heal or buff cast with an enemy targeted lands on its caster,
+      so it is in range too (`landsOnFriend` in `sim/core/spell.go`).
+    - Off (0, 0) the yards are rounded to a millionth, or a Move would read a hair more than its range and never be done.
+    - `trackRanges` starts and stops the auto attacks a step brings into or out of range, an enemy's on its tank included.
+      `scheduleRangeEdge` wakes the sim at the next crossing, a watched area's edge included. A pet that is not out and a target that is down start
+      none. During a tank swap the reach counts to the tank whose turn it is.
+    - A unit whose target goes takes the lowest target in its reach, else the nearest (`nextTargetFor`). An add's spawn
+      takes its tank off the boss only if it is in his reach. When the boss comes back, a melee player finishes a wave's add
+      first and leaves another target of the encounter's own at once, unless he is its tank or his rotation switched
+      to it (`choseTarget`).
+      One who also attacks at range leaves a target out of his reach once another is up in it. A target dummy that tanks is in
+      reach from anywhere.
+    - A melee tank goes back the same way to the first target up that is on him, else to the boss (`homeOf` in
+      `sim/core/target.go`). Any fight with a plan has this rule, without `spread` too.
+    - Melee reach is 5 yd. A hunter reaches Auto Shot's range, and a caster the longest range among the damaging spells its
+      rotation casts (`rangedReach`).
+    - The APL's Number of Targets counts the enemies up to 8 yd from the player's target or from the player. Without
+      `spread` every active enemy counts.
+    - If code picks the targets of a melee hit by hand, read their reach: through `unit.NextTargetInMeleeReach` for a
+      second target, as Sweeping Strikes and Blade Flurry do, or through `spell.Reaches`.
+    - Switch a unit's target through `SetCurrentTarget`. It starts or stops the auto attacks when the switch brings them
+      into or out of range. An assignment to `CurrentTarget` leaves them running out of range.
+    - Which enemies an area or chain hit reaches is in §How many targets.
+- **A plan's area damage comes from the environment or from a boss** (`registerArea`, `targetless` in
+  `plan_boss_abilities.go`). An Environment one is target 0's spell and lands with every target down or dead. A Boss one
+  is a hardcast of its own target's, which a downtime or death stops. Both skip the caster's damage dealt modifiers and
+  hit every player and enabled pet. The comments there and at `PlanBossAbility` in `proto/common.proto` hold the rules of
+  each field.
+- **A plan's tank swap moves a target's single-target attacks, not its `CurrentTarget`** (`plan_tank_swaps.go`).
+  Code that asks whom a target attacks reads `tankSwapVictim` first. A player a swap brings a target onto counts as
+  tanking from setup.
+- **A pool target is a target of the results, after the encounter's own.** Its label stays `Target N`, which the log
+  and the UI's log parser key on. Its metrics carry the wave and add it spawns as (`UnitMetrics.plan_add`, copied
+  by the concurrent combiner too), and `EncounterMetrics.makeNew` in `ui/sim/proto/sim_result.ts` names it from
+  them. Every slot is listed, whether or not it spawned in an iteration.
 
 ## Target ± runs
 

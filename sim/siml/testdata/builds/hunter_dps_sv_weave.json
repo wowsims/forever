@@ -505,7 +505,7 @@
 					}
 				},
 				{
-					"notes": "Serpent Sting on up to three targets while I have mana to spare.",
+					"notes": "Serpent Sting on up to six targets while I have mana to spare.",
 					"action": {
 						"condition": {
 							"cmp": {
@@ -525,7 +525,7 @@
 								"spellId": 13555,
 								"rank": 8
 							},
-							"maxDots": 3,
+							"maxDots": 6,
 							"maxOverlap": {
 								"const": {
 									"val": "0ms"

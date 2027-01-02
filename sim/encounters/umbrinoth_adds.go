@@ -333,7 +333,7 @@ func (add *umbrinothAddAI) spawn(sim *core.Simulation, ai *umbrinothAI, tank *co
 	add.target.CurrentTarget = tank
 	add.target.Enable(sim)
 	if add.target.CurrentTarget == tank {
-		tank.CurrentTarget = previousTarget
+		tank.SetCurrentTarget(sim, previousTarget)
 	}
 	if sim.Log != nil {
 		add.target.Log(sim, "Spawned %s", core.GetPresetTargetWithID(add.id).Config.Name)

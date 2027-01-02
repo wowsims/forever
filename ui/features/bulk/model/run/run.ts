@@ -1,5 +1,5 @@
 import { enchantPresetPool } from '@features/enchant-presets/model/enchant_presets';
-import { isLoadedEncounter } from '@features/encounter/model/encounter_list';
+import { encounterPick } from '@features/encounter/model/encounter_list';
 import { percentDone } from '@features/results/model/target_precision';
 import { readSavedSettings } from '@features/settings/model/saved_settings';
 import { BulkSettings, PrecisionMetric, ProgressMetrics } from '@generated/proto/api';
@@ -325,11 +325,12 @@ interface CurrentBuild {
 	rotation: APLRotation;
 }
 
-// The loaded encounter under the name the run card's picker shows: the first preset or saved encounter it equals, else Custom.
+// The loaded encounter under the name the run card's picker shows (encounterPick), else Custom.
 const loadedEncounterSetup = (host: IndividualSimHost<any>): BulkEncounterSetup => {
 	const encounter = host.sim.encounter.toProto();
-	const loaded = pickableBulkEncounters(host).find(entry => isLoadedEncounter(entry.encounter, encounter));
-	return { name: loaded?.name ?? i18n.t('common.custom'), isCurrent: false, encounter };
+	const entries = pickableBulkEncounters(host);
+	const { value, shown } = encounterPick(encounter, entries);
+	return { name: shown ?? entries[value]?.name ?? i18n.t('common.custom'), isCurrent: false, encounter };
 };
 
 const gearModePlan = (

@@ -1,4 +1,4 @@
-import type { ChoiceFieldConfig, NumberFieldConfig } from '@features/inputs/configs';
+import type { NumberFieldConfig } from '@features/inputs/configs';
 import i18n from '@i18n/config';
 import type { Encounter } from '@sim/raid/encounter';
 import type { Raid } from '@sim/raid/raid';
@@ -48,7 +48,7 @@ const EXECUTE_BANDS: Array<Field> = [
 		key: 'execute_duration_20',
 		label: 'execute_20',
 		category: 'execute',
-		get: (e: Encounter) => e.getExecuteProportion20() * 100,
+		get: (e: Encounter) => Math.round(e.getExecuteProportion20() * 10000) / 100,
 		set: (e: Encounter, v: number) => e.setExecuteProportion20(v / 100),
 	},
 	{
@@ -56,7 +56,7 @@ const EXECUTE_BANDS: Array<Field> = [
 		key: 'execute_duration_35',
 		label: 'execute_35',
 		category: 'execute',
-		get: (e: Encounter) => e.getExecuteProportion35() * 100,
+		get: (e: Encounter) => Math.round(e.getExecuteProportion35() * 10000) / 100,
 		set: (e: Encounter, v: number) => e.setExecuteProportion35(v / 100),
 	},
 ];
@@ -83,21 +83,3 @@ export const minBaseDamageConfig = (): NumberFieldConfig<Encounter> => ({
 			target.minBaseDamage = newValue;
 		}),
 });
-
-export const presetEncounterConfig = (encounter: Encounter): ChoiceFieldConfig<Encounter> => {
-	const presets = encounter.sim.db.getAllPresetEncounters();
-	return {
-		id: 'encounter-preset-encouter',
-		label: i18n.t('settings_tab.encounter.encounter_preset.label'),
-		extraClassNames: ['w-full'],
-		values: [{ name: i18n.t('common.custom'), value: -1 }, ...presets.map((preset, index) => ({ name: preset.path, value: index }))],
-		storeField: 'encounter:*',
-		getValue: (subject: Encounter) => presets.findIndex(preset => subject.matchesPreset(preset)),
-		setValue: (subject: Encounter, newValue: number) => {
-			if (newValue === -1) return;
-			const preset = presets[newValue];
-			trackEvent({ action: 'settings', category: 'encounter', label: 'preset', value: preset.path });
-			subject.applyPreset(preset);
-		},
-	};
-};

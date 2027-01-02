@@ -357,7 +357,7 @@ func TestOnUseCastsForTheCastTimeItsRowStates(t *testing.T) {
 	}
 
 	boomerang := onUseSpell(t, caster, boomerangID)
-	caster.DistanceFromTarget = 20
+	caster.StandAt(sim, 20)
 	boomerang.Cast(sim, target)
 	if caster.Hardcast.Expires != start+cast || boomerang.SpellMetrics[target.UnitIndex].Casts != 0 {
 		t.Errorf("the boomerang casts until %v with %d casts done, want a %v cast from %v",

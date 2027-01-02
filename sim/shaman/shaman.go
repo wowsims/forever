@@ -114,6 +114,8 @@ type Shaman struct {
 
 	// The cast that stood the totem in each element's slot, indexed like TotemExpirations. Its aura is RelatedSelfBuff.
 	TotemSpells [4]*core.Spell
+
+	fireTotemAreas []*core.Spell // The hits around the active fire totem, Magma Totem's and Fire Nova's, laid where the shaman drops it.
 }
 
 // Implemented by each Shaman spec.

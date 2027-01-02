@@ -43,6 +43,11 @@ export const BarOnly: Story = {
 	},
 };
 
+/** The neutral tone shades a stretch that is no warning: a downtime, say. */
+export const Neutral: Story = {
+	args: { segments: [{ left: 20, width: 25, tone: 'neutral', label: 'Air phase 0:36–1:21' }, ...meta.args.segments] },
+};
+
 /** A legend with no summary keeps to the right. */
 export const LegendOnly: Story = {
 	args: { summary: undefined },

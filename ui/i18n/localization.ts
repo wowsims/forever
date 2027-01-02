@@ -2,9 +2,12 @@ import {
 	AreaType,
 	ArmorType,
 	CreatureFamily,
+	DamageAmpType,
+	EnemySide,
 	ItemQuality,
 	ItemSlot,
 	MobType,
+	PlanBossAbility_Kind,
 	Profession,
 	PseudoStat,
 	Race,
@@ -25,7 +28,10 @@ import { PlayerSpec } from '@sim/player/player_spec';
 import i18n from './config';
 import {
 	aplItemLabelI18nKeys,
+	bossAbilityKindI18nKeys,
 	classNameToClassKey,
+	damageAmpTypeI18nKeys,
+	enemySideI18nKeys,
 	getAreaTypeI18nKey,
 	getArmorTypeI18nKey,
 	getBulkSlotI18nKey,
@@ -41,7 +47,6 @@ import {
 	getSourceFilterI18nKey,
 	getSpecI18nKey,
 	getStatusI18nKey,
-	getTargetInputI18nKey,
 	getWeaponSkillI18nKey,
 	getWeaponTypeI18nKey,
 	protoStatNameI18nKeys,
@@ -75,26 +80,18 @@ export const translatePseudoStat = (pseudoStat: PseudoStat): string => {
 	});
 };
 
-// Target Inputs are fetched from proto, so we need to translate the label and tooltip
-// Currently it is TBD if we will translate Golang texts, let's keep it for now
-
-export const translateTargetInputLabel = (label: string): string => {
-	return i18n.t(`settings_tab.encounter.target_inputs.${getTargetInputI18nKey(label)}.label`, {
-		defaultValue: label,
-	});
-};
-
-export const translateTargetInputTooltip = (label: string, tooltip: string): string => {
-	return i18n.t(`settings_tab.encounter.target_inputs.${getTargetInputI18nKey(label)}.tooltip`, {
-		defaultValue: tooltip,
-	});
-};
-
 export const translateSpellSchool = (spellSchool: SpellSchool): string => {
 	return i18n.t(`common.spell_schools.${spellSchoolI18nKeys[spellSchool] || SpellSchool[spellSchool].toLowerCase()}`, {
 		defaultValue: SpellSchool[spellSchool],
 	});
 };
+
+export const translateDamageAmpType = (type: DamageAmpType): string => i18n.t(`settings_tab.encounter.planner.amp_types.${damageAmpTypeI18nKeys[type]}`);
+
+export const translateBossAbilityKind = (kind: PlanBossAbility_Kind): string =>
+	i18n.t(`settings_tab.encounter.planner.ability_kinds.${bossAbilityKindI18nKeys[kind]}`);
+
+export const translateEnemySide = (side: EnemySide): string => i18n.t(`settings_tab.encounter.planner.sides.${enemySideI18nKeys[side]}`);
 
 export const translateMobType = (mobType: MobType): string => {
 	return i18n.t(`common.mob_types.${getMobTypeI18nKey(mobType)}`, {

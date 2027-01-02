@@ -7,9 +7,13 @@ import type { SavedDataPanelEntry } from '@ui-kit/SavedDataPanel';
 
 import { isLoadedEncounter, loadEncounter, presetEncounters } from '../../model/encounter_list';
 
-// The entry a save writes. Only a tank's healing is part of its encounter.
+// The entry a save writes, without the My encounters mark, so a stored or exported entry never carries it. Only a tank's
+// healing is part of its encounter.
 export const encounterData = (encounter: Encounter, { player }: IndividualSimHost<any>): SavedEncounter =>
-	SavedEncounter.create({ encounter: encounter.toProto(), healingModel: player.playerSpec.isTankSpec ? player.getHealingModel() : undefined });
+	SavedEncounter.create({
+		encounter: { ...encounter.toProto(), myEncounter: false },
+		healingModel: player.playerSpec.isTankSpec ? player.getHealingModel() : undefined,
+	});
 
 export const serializeEncounter = (data: SavedEncounter): string => JSON.stringify(SavedEncounter.toJson(data));
 

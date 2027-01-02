@@ -1,6 +1,7 @@
 import * as PresetUtils from '@app/preset_utils';
 import { Spec, Stat } from '@generated/proto/common';
 import { Stats } from '@sim/proto/stats';
+import { onyxiaRangedEncounter } from '@sim/raid/onyxia';
 
 import DefaultsJson from './defaults.siml';
 import PreRaidGearJson from './gear_sets/pre_raid.gear.siml';
@@ -46,3 +47,5 @@ export const SmiteEpWeights = PresetUtils.makePresetEpWeights(
 		[Stat.StatMP5]: 1.46,
 	}),
 );
+
+export const OnyxiaEncounter = onyxiaRangedEncounter();

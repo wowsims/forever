@@ -54,8 +54,8 @@ type APLValueSpellInRange struct {
 func (rot *APLRotation) newValueSpellInRange(config *proto.APLValueSpellInRange, _ *proto.UUID) APLValue {
 	return rot.newSpellValue("In Range", config.SpellId, func(base spellValue) APLValue { return &APLValueSpellInRange{spellValue: base} })
 }
-func (value *APLValueSpellInRange) GetBool(_ *Simulation) bool {
-	return value.spell.InRange()
+func (value *APLValueSpellInRange) GetBool(sim *Simulation) bool {
+	return value.spell.castReaches(sim, value.spell.Unit.CurrentTarget)
 }
 
 type APLValueSpellIsReady struct {
@@ -325,7 +325,7 @@ func (value *APLValueSpellExpectedDpet) GetFloat(sim *Simulation) float64 {
 	}
 
 	remaining := sim.GetRemainingDuration()
-	landsAt := cast.CastTime + spell.TravelTime()
+	landsAt := cast.CastTime + spell.TravelTimeTo(target)
 	if landsAt > remaining {
 		return 0
 	}

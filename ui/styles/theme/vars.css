@@ -40,12 +40,31 @@
 	/* Transition */
 	--transition-fade: opacity 0.15s linear;
 
+	/* Encounter planner */
+	--planner-lane-height: --spacing(8);
+	--planner-lane-boss-bar: var(--color-chart-series-2);
+	--planner-lane-abilities-bar: var(--color-chart-series-4);
+	--planner-lane-waves-bar: var(--color-chart-series-3);
+	--planner-lane-moves-bar: var(--color-chart-series-1);
+	--planner-lane-amps-bar: var(--color-chart-series-5);
+	--planner-downtime-bar: var(--color-gray-600);
+	--planner-downtime-hatch: repeating-linear-gradient(135deg, transparent 0 6px, rgb(255 255 255 / 10%) 6px 12px);
+	--planner-axis-gutter: --spacing(6);
+	--planner-hold-opacity: 0.6;
+	--planner-pulse-tick: rgb(255 255 255 / 35%);
+
 	/* Table */
 	--table-row-even-bg: var(--color-table-even);
 	--table-row-odd-bg: var(--color-table-odd);
 
 	/* Movement view: its canvases read these off their own computed style */
-	--movement-dead-zone-opacity: 0.12;
+	--movement-target: var(--planner-lane-boss-bar);
+	--movement-wave: var(--planner-lane-waves-bar);
+	--movement-grid-opacity: 0.4;
+	--movement-dead-zone-opacity: 0.07;
 	--movement-tether-opacity: 0.35;
 	--movement-pet-path-opacity: 0.8;
+	--movement-walk-opacity: 0.2;
+	--movement-lane-opacity: 0.55;
+	--movement-faded-opacity: 0.35;
 }

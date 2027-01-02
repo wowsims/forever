@@ -18,10 +18,7 @@ func fakeShoot(char *Character, shots *[]time.Duration) *Spell {
 		ProcMask:         ProcMaskRangedAuto,
 		DamageMultiplier: 1,
 		ThreatMultiplier: 1,
-		ExtraCastCondition: func(_ *Simulation, _ *Unit) bool {
-			return !char.Moving
-		},
-		Dot: WandChannel(),
+		Dot:              WandChannel(),
 	})
 	char.EnableWand(spell, func() time.Duration { return 2 * time.Second }, func(sim *Simulation, target *Unit) {
 		spell.CalcAndDealDamage(sim, target, 100, spell.OutcomeAlwaysHit)

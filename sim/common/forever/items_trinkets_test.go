@@ -396,6 +396,72 @@ func TestChainedEssenceOfEranikusTicksOnEveryEnemy(t *testing.T) {
 	}
 }
 
+// The cloud of 10455 stays where it was made and puts 1300240 on an add that comes into it later, from its spawn or from
+// where its walk crosses the edge. The first tick comes a period after that and none at the cloud's end. A poison that ran
+// on through a downtime keeps its ticks.
+func TestChainedEssenceOfEranikusPoisonsEnemiesThatComeIntoTheCloud(t *testing.T) {
+	cloud, period := spelldata.MustFind(12766).Duration(), spelldata.MustFind(1300240).EffectN(1).Period()
+	const fight = 200 * time.Second
+	const spawn, back = fight / 16, fight * 5 / 64 // Fractions of the fight that round nothing.
+	use := spawn - 2*period
+	// An add that walks in is at the cloud's edge after inside.
+	wave := func(inside time.Duration) *proto.EncounterPlan {
+		return &proto.EncounterPlan{AddWaves: []*proto.AddWave{{
+			Adds:  []*proto.Target{{Name: "add", Level: 60}},
+			Spawn: &proto.PlanTime{At: 1.0 / 16}, Lifetime: 0.5, WalkInYards: core.TernaryFloat64(inside > 0, 8*inside.Seconds()+5, 0),
+		}}}
+	}
+	for _, tc := range []struct {
+		name     string
+		plan     *proto.EncounterPlan
+		arrival  time.Duration
+		poisoned time.Duration // When the poison goes on, 0 for never.
+	}{
+		{"spawns in the cloud", wave(0), spawn, spawn},
+		{"walks into the cloud", wave(3 * time.Second), spawn + 3*time.Second, spawn + 3*time.Second},
+		{"walks in as the cloud ends", wave(use + cloud - spawn), use + cloud, 0},
+		{"back from a downtime that kept its debuffs", &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{{
+			TargetIndex: 2, Start: &proto.PlanTime{At: 3.0 / 64}, End: &proto.PlanTime{At: 5.0 / 64},
+		}}}, back, use},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			sim, character := itemWearerInEncounter(t, proto.Class_ClassRogue, equipping(proto.ItemSlot_ItemSlotTrinket1, &proto.ItemSpec{Id: 10455}),
+				&proto.Encounter{Targets: []*proto.Target{{Name: "boss", Level: 60}, {Name: "far", Level: 60, StandsAt: 40}, {Name: "second", Level: 60}}, Duration: fight.Seconds(), Plan: tc.plan})
+			poison := character.GetSpell(core.ActionID{SpellID: 1300240})
+			enemy := sim.Encounter.AllTargetUnits[len(sim.Encounter.AllTargetUnits)-1]
+
+			stepTo(t, sim, use)
+			useTrinketAsEntryStates(t, sim, character, 10455, core.CooldownTypeDPS)
+			character.MoveTo(character.CurrentTarget, 20, sim)
+			stepTo(t, sim, tc.arrival-time.Millisecond)
+			if got, want := poison.Dot(enemy).IsActive(), tc.poisoned > 0 && tc.poisoned < tc.arrival; got != want {
+				t.Errorf("before it is in the cloud the enemy carries 1300240: %t, want %t", got, want)
+			}
+			stepTo(t, sim, tc.arrival+time.Millisecond)
+			var next time.Duration
+			var ticks int32
+			if tc.poisoned > 0 {
+				next = tc.poisoned + ((tc.arrival-tc.poisoned)/period+1)*period
+				ticks = int32((use + cloud - tc.poisoned - 1) / period)
+			}
+			if got := poison.Dot(enemy).NextTickAt(); (got - next).Abs() > time.Millisecond {
+				t.Errorf("the enemy in the cloud at %v takes its next tick at %v, want %v", tc.arrival, got, next)
+			}
+			stepTo(t, sim, use+cloud+period+time.Millisecond)
+			if got := poison.SpellMetrics[enemy.UnitIndex].Ticks; got != ticks {
+				t.Errorf("the enemy took %d ticks, want %d", got, ticks)
+			}
+
+			sim.Cleanup()
+			sim.Reset()
+			stepTo(t, sim, tc.arrival+time.Millisecond)
+			if poison.Dot(enemy).IsActive() {
+				t.Error("the enemy carries 1300240 in an iteration without a use")
+			}
+		})
+	}
+}
+
 // The ticks of 10455 crit at the wearer's base spell crit, whatever spell crit the wearer has on top of it,
 // and a crit deals 1.5 times the tick.
 func TestChainedEssenceOfEranikusTicksCritAtBaseSpellCrit(t *testing.T) {

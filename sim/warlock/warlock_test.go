@@ -307,7 +307,7 @@ func TestDecimationGrantedOnLandedCast(t *testing.T) {
 	encounter.ExecuteProportion_35 = 1
 	sim, warlock := newWarlockSim("-000000000002", &proto.WarlockOptions{}, encounter)
 	stepToExecute35(t, sim)
-	warlock.DistanceFromTarget = 30
+	warlock.StandAt(sim, 30)
 	target := sim.Encounter.AllTargetUnits[0]
 	decimation := warlock.GetAuraByID(core.ActionID{SpellID: 440873})
 	if warlock.ShadowBolt.TravelTime() <= 2*core.SpellBatchWindow {
@@ -617,6 +617,24 @@ func TestBaneAndAssignedCurseOnAllTargets(t *testing.T) {
 	}
 }
 
+// Cast Assigned Curse aimed at the warlock curses the current target. With no curse assigned the line is never ready.
+func TestAssignedCurseAimedAtTheWarlockCursesTheTarget(t *testing.T) {
+	line := &proto.APLAction{Action: &proto.APLAction_CastWarlockAssignedCurse{CastWarlockAssignedCurse: &proto.APLActionCastWarlockAssignedCurse{
+		Target: &proto.UnitReference{Type: proto.UnitReference_Self},
+	}}}
+	sim, warlock := newWarlockSim("", &proto.WarlockOptions{CurseOptions: proto.WarlockOptions_Elements}, core.MakeSingleTargetEncounter(0))
+	warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	warlock.NewAPLAction(warlock.Rotation, line).Execute(sim)
+	if !warlock.CurseOfElementsAuras.Get(warlock.CurrentTarget).IsActive() {
+		t.Errorf("Curse of the Elements is not up on the target")
+	}
+
+	sim, warlock = newWarlockSim("", &proto.WarlockOptions{CurseOptions: proto.WarlockOptions_NoCurse}, core.MakeSingleTargetEncounter(0))
+	if warlock.NewAPLAction(warlock.Rotation, line).IsReady(sim) {
+		t.Errorf("Cast Assigned Curse is ready with no curse assigned")
+	}
+}
+
 // Bane of Havoc copies its share of a hit on another enemy, less the health that enemy's level adds, and no hit on its own
 // target or on the warlock.
 func TestBaneOfHavocCopiesHitsOnOtherEnemiesAlone(t *testing.T) {
@@ -715,8 +733,8 @@ func TestSoulShardsCapAt32(t *testing.T) {
 }
 
 // A target that dies within Shadowburn's debuff window returns a Soul Shard, whoever gets the kill. Once the
-// window has passed, or for the same target enabled again and dying with no Shadowburn of its own, its death
-// returns none. Shadowburn is the 8th destruction talent.
+// window has passed, or for a later spawn in the dead target's slot, its death returns none. Shadowburn is the
+// 8th destruction talent.
 func TestShadowburnShardWhenTheTargetDiesInTheWindow(t *testing.T) {
 	shadowburnOn := func() (*core.Simulation, *Warlock, *core.Target) {
 		sim, warlock, first, _ := newTwoTargetWarlockSim("--00000001", &proto.WarlockOptions{SoulShards: 1})
@@ -736,13 +754,13 @@ func TestShadowburnShardWhenTheTargetDiesInTheWindow(t *testing.T) {
 		t.Errorf("%d Soul Shards after the target died 1 sec after Shadowburn with no kill credit, want 1", got)
 	}
 
-	// The target comes back inside the first window and dies with no Shadowburn of its own.
+	// The same slot spawns again inside the first target's window and dies with no Shadowburn of its own.
 	first.Enable(sim)
 	core.StepFor(t, sim, time.Second)
 	first.Die(sim, 0)
 	core.StepFor(t, sim, 2*core.SpellBatchWindow)
 	if got := warlock.SoulShardsAura.GetStacks(); got != 1 {
-		t.Errorf("%d Soul Shards after the target enabled again died within the window of its first life's Shadowburn, want 1", got)
+		t.Errorf("%d Soul Shards after a respawn in the slot died within the window of its predecessor's Shadowburn, want 1", got)
 	}
 
 	sim, warlock, first = shadowburnOn()
@@ -832,6 +850,58 @@ func TestDecimationBonusAtAnyHealthBuffBelow35(t *testing.T) {
 	checkBonus("below 35%")
 	if !buffFromLandedCast() {
 		t.Errorf("a Searing Pain that landed on a target below 35%% granted no Decimation buff")
+	}
+}
+
+// A Shadow Bolt grants Decimation's buff (440873) only at a target below 35% health, and Soul Fire keeps its bonus
+// against the target above until the buff runs out. Another cast at the low target refreshes it.
+func TestDecimationBuffCarriesToAnotherTarget(t *testing.T) {
+	sim, warlock, low, full := newTwoTargetWarlockSim("-000000000002", &proto.WarlockOptions{SoulShards: 1})
+	warlock.AddStatsDynamic(sim, stats.Stats{stats.SpellHitPercent: 100})
+	row := spellData.DecimationTriggered.ByID(440873)
+	buff := warlock.GetAuraByID(core.ActionID{SpellID: row.ID})
+	soulFire := warlock.Soulfire
+	baseCastTime := soulFire.CastTimeMultiplier
+
+	warlock.ShadowBolt.SkipCastAndApplyEffects(sim, &full.Unit)
+	if misses := warlock.ShadowBolt.SpellMetrics[full.UnitIndex].Misses; misses != 0 {
+		t.Fatalf("%d Shadow Bolts missed the full-health target at 100%% spell hit, want it landed", misses)
+	}
+	if buff.IsActive() {
+		t.Fatal("a Shadow Bolt at a full-health target granted Decimation")
+	}
+
+	low.SetHealthCurve(sim, sim.CurrentTime, time.Minute, core.HealthKnot{At: 0, Percent: 30})
+	warlock.ShadowBolt.SkipCastAndApplyEffects(sim, &low.Unit)
+	if !buff.IsActive() {
+		t.Fatal("a Shadow Bolt at a target below 35% health did not grant Decimation")
+	}
+
+	wantCastTime := baseCastTime + spellData.Decimation.Rank(2).EffectN(1).Percent()
+	if got := soulFire.CastTimeMultiplier; math.Abs(got-wantCastTime) > 1e-9 {
+		t.Errorf("Soul Fire's cast time multiplier %.3f under Decimation, want %.3f", got, wantCastTime)
+	}
+	soulFire.SkipCastAndApplyEffects(sim, &full.Unit)
+	if got := warlock.SoulShardsAura.GetStacks(); got != 1 {
+		t.Errorf("%d Soul Shards after Soul Fire at the full-health target under Decimation, want 1 and none spent", got)
+	}
+
+	core.StepFor(t, sim, row.Duration()/2)
+	warlock.ShadowBolt.SkipCastAndApplyEffects(sim, &low.Unit)
+	if got, want := buff.ExpiresAt(), sim.CurrentTime+row.Duration(); got != want {
+		t.Errorf("Decimation expires at %v after another cast at the low target, want %v", got, want)
+	}
+
+	core.StepFor(t, sim, row.Duration()+core.SpellBatchWindow)
+	if buff.IsActive() {
+		t.Fatalf("Decimation is up past its %v", row.Duration())
+	}
+	if got := soulFire.CastTimeMultiplier; math.Abs(got-baseCastTime) > 1e-9 {
+		t.Errorf("Soul Fire's cast time multiplier %.3f after Decimation, want %.3f", got, baseCastTime)
+	}
+	soulFire.SkipCastAndApplyEffects(sim, &full.Unit)
+	if got := warlock.SoulShardsAura.GetStacks(); got != 0 {
+		t.Errorf("%d Soul Shards after Soul Fire with Decimation gone, want 0", got)
 	}
 }
 
@@ -1753,6 +1823,28 @@ func TestDemonTakesItsShareOfTheWarlocksVersusSpellDamage(t *testing.T) {
 	for _, stat := range []stats.Stat{stats.AttackPower, stats.SpellDamage} {
 		if versus[stat] <= 0 || versus[stat] != plain[stat] {
 			t.Errorf("the Sayaad takes %v %s against the mob type, want the %v it takes of plain spell damage", versus[stat], stat.StatName(), plain[stat])
+		}
+	}
+}
+
+// The boss goes down and the warlock's target becomes an enemy 5 yd to his side. Only the demon that is out swings at it.
+func TestDemonsNotOutDoNotSwingWhenTheTargetChanges(t *testing.T) {
+	encounter := core.MakeSingleTargetEncounter(0)
+	encounter.Duration = 100
+	side := core.FreshDefaultTargetConfig()
+	side.StandsAt = 5
+	encounter.Targets = append(encounter.Targets, side)
+	encounter.Plan = &proto.EncounterPlan{Downtimes: []*proto.PlanDowntime{{Start: &proto.PlanTime{At: 0.3}, End: &proto.PlanTime{At: 0.6}}}}
+	player := warlockPlayer("Warlock", "", &proto.WarlockOptions{Summon: proto.WarlockOptions_Succubus})
+	player.DistanceFromTarget = 28
+	sim := core.NewTestSim(core.SinglePlayerRaidProto(player, &proto.PartyBuffs{}, &proto.RaidBuffs{}, &proto.Debuffs{}), encounter)
+	sim.PrePull()
+	for !sim.Step() {
+	}
+	second := sim.Encounter.AllTargets[1].UnitIndex
+	for _, pet := range sim.Raid.Parties[0].Players[0].GetCharacter().Pets {
+		if auto := pet.AutoAttacks.MHAuto(); auto != nil && (auto.SpellMetrics[second].Casts > 0) != pet.IsEnabled() {
+			t.Errorf("%s, out %t, swings %d times at the second enemy", pet.Label, pet.IsEnabled(), auto.SpellMetrics[second].Casts)
 		}
 	}
 }

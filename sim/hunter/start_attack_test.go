@@ -33,8 +33,8 @@ func newStartAttackSim(t *testing.T, rotation *proto.APLRotation) (*core.Simulat
 
 // Walks to the given range and returns when the walk crosses melee range, if it does.
 func walk(sim *core.Simulation, hunter *Hunter, stepTo func(time.Duration), to float64) time.Duration {
-	from := hunter.DistanceFromTarget
-	hunter.MoveTo(to, sim)
+	from := hunter.DistanceTo(hunter.CurrentTarget)
+	hunter.MoveTo(hunter.CurrentTarget, to, sim)
 	crossing := sim.CurrentTime + core.DurationFromSeconds((from-core.MaxMeleeRange)/hunter.GetMovementSpeed())
 	stepTo(sim.CurrentTime + core.DurationFromSeconds((from-to)/hunter.GetMovementSpeed()) + time.Millisecond)
 	return crossing

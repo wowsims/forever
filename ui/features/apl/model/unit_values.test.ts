@@ -24,6 +24,11 @@ describe('refToValue', () => {
 		expect(refToValue(ref, player, true)).toEqual({ value: ref, icon: 'bullseye', text: label('current_target') });
 	});
 
+	it('shows an empty ref that reads every target as any target, with no icon', () => {
+		const player: any = makePlayer({} as any);
+		expect(refToValue(undefined, player, true, undefined, true)).toEqual({ value: undefined, text: label('any_target') });
+	});
+
 	it('resolves a Player reference through the raid, and falls back to a bare value when the index is empty', () => {
 		const player: any = makePlayer({} as any);
 		const other = { getSpecIcon: () => 'icon-url' };
@@ -92,6 +97,20 @@ describe('unitOptionModels', () => {
 		const random = unitOptionModels('players', player).filter(model => model.unit.value?.type === UnitType.RandomFriendlyTarget);
 		expect(random).toHaveLength(expected);
 		if (random.length) expect(random[0].unit.text).toBe(label('random_friendly_target'));
+	});
+
+	it('offers a raid healer no heal target in a field that takes an enemy only', () => {
+		const player: any = makePlayer({} as any);
+		player.getPlayerSpec = () => ({ isHealingSpec: true });
+		player.sim.encounter.targetsMetadata.asList = () => [{}];
+		Object.assign(player.sim.raid, {
+			getTargetDummySlots: nineDummySlots,
+			getHealingSettings: () => ({ assignment: Assignment.RaidHealing, groupSize: 10 }),
+		});
+		const types = (unitSet: 'targets' | 'enemies' | 'any_target') => unitOptionModels(unitSet, player).map(model => model.unit.value?.type);
+		expect(types('enemies')).toEqual([undefined, UnitType.Target, UnitType.PreviousTarget, UnitType.NextTarget]);
+		expect(types('targets')).toEqual([...types('enemies'), ...nineDummySlots().map(() => UnitType.Player), UnitType.RandomFriendlyTarget]);
+		expect(types('any_target')).toEqual([undefined, UnitType.CurrentTarget, UnitType.Target, UnitType.PreviousTarget, UnitType.NextTarget]);
 	});
 
 	it('numbers heal targets across the whole raid, not per group', () => {

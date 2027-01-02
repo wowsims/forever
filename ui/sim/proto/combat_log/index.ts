@@ -46,6 +46,7 @@ export type {
 	ResourceGroupLog,
 	ResourceLog,
 	SpellQueuedLog,
+	Spot,
 	StatChangeLog,
 	ThreatLogGroup,
 	VersusLog,

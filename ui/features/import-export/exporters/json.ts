@@ -3,6 +3,7 @@ import { IndividualSimSettings } from '@generated/proto/ui';
 import i18n from '@i18n/config';
 import { SimSettingCategories } from '@sim/constants/sim_settings';
 import type { IndividualSimHost } from '@sim/sim_host';
+import { withoutMyEncounter } from '@sim/state/my_encounter_sharing';
 import { LINK_DEFAULT_CATEGORIES } from '@sim/state/sim_links';
 import { withoutStatFilters } from '@sim/state/stat_filter_sharing';
 import { jsonStringifyWithFlattenedPaths } from '@sim/utils/json';
@@ -13,7 +14,7 @@ import type { ExporterDefinition } from './types';
 
 /** The settings a JSON or SIML export writes. The state layer never writes the batch, so neither links nor the saved settings carry it. */
 export const exportedSettings = (host: IndividualSimHost<any>, exportCategories: Array<SimSettingCategories>): IndividualSimSettings => {
-	const settings = withoutStatFilters(host.toProto(exportCategories));
+	const settings = withoutMyEncounter(withoutStatFilters(host.toProto(exportCategories)));
 	if (exportCategories.includes(SimSettingCategories.Batch)) {
 		settings.batch = bulkSelectionOf(host.player);
 	}

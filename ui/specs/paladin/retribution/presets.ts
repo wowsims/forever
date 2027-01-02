@@ -3,6 +3,7 @@ import { APLRotation_Type as APLRotationType } from '@generated/proto/apl';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
 import * as Mechanics from '@sim/constants/mechanics';
 import { Stats } from '@sim/proto/stats';
+import { onyxiaMeleeEncounter } from '@sim/raid/onyxia';
 
 import DefaultApl from './apls/default.apl.siml';
 import HolyShockApl from './apls/holy_shock.apl.siml';
@@ -135,3 +136,5 @@ export const HolyShockSettings = {
 	playerOptions: { ...holyShockBuild.settings!.playerOptions, enableItemSwap: false, itemSwap: HolyShockItemSwap.itemSwap },
 };
 export const HolyShockBuild: PresetUtils.PresetBuild = { ...holyShockBuild, settings: HolyShockSettings };
+
+export const OnyxiaEncounter = onyxiaMeleeEncounter();

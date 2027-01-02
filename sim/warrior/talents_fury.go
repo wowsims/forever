@@ -11,7 +11,6 @@ import (
 
 func (warrior *Warrior) registerFuryTalents() {
 	// Tier 1
-	// The shout radius has no sim kind, so only the rage cost comes off the talent.
 	spelldata.ParseStatic(&warrior.Character, spellData.BoomingVoice.Rank(warrior.Talents.BoomingVoice))
 	spelldata.ParseStatic(&warrior.Character, spellData.Cruelty.Rank(warrior.Talents.Cruelty))
 

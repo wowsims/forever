@@ -2,6 +2,7 @@ import * as PresetUtils from '@app/preset_utils';
 import { PseudoStat, Spec, Stat } from '@generated/proto/common';
 import { Hunter_Rotation, Hunter_Rotation_Playstyle as Playstyle } from '@generated/proto/hunter';
 import { Stats } from '@sim/proto/stats';
+import { onyxiaRangedEncounter } from '@sim/raid/onyxia';
 
 import CleanWeaveAPL from './apls/clean_weave.apl.siml';
 import WeaveAPL from './apls/default.apl.siml';
@@ -194,3 +195,5 @@ export const Builds = [
 
 // Each build's talents, under its name.
 export const BuildTalents = Builds.map(build => build.talents!);
+
+export const OnyxiaEncounter = onyxiaRangedEncounter();

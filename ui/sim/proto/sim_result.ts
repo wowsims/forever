@@ -6,6 +6,7 @@ import {
 	HitKind,
 	Party as PartyProto,
 	PartyMetrics as PartyMetricsProto,
+	PlanAdd,
 	Player as PlayerProto,
 	Raid as RaidProto,
 	RaidMetrics as RaidMetricsProto,
@@ -15,9 +16,18 @@ import {
 	TargetedActionMetrics as TargetedActionMetricsProto,
 	UnitMetrics as UnitMetricsProto,
 } from '@generated/proto/api';
-import { Class, Encounter as EncounterProto, SpellSchool, Target as TargetProto } from '@generated/proto/common';
+import {
+	Class,
+	Encounter as EncounterProto,
+	EncounterPlan,
+	OtherAction,
+	PlanBossAbility_Kind,
+	SpellSchool,
+	Target as TargetProto,
+} from '@generated/proto/common';
 import { ResourceType } from '@generated/proto/spell';
 import { SimRun } from '@generated/proto/ui';
+import { translateBossAbilityKind } from '@i18n/localization';
 
 import { CacheHandler } from '../cache/cache_handler';
 import { PlayerClasses } from '../player/classes';
@@ -46,6 +56,8 @@ import {
 	ResourceGroupLog,
 	ThreatLogGroup,
 } from './combat_log';
+import { occurrenceName, planAddName, planEventName } from './plan_names';
+import { PLAN_BOSS_ABILITY_TAG } from './sim_tables_auto_gen';
 import { getPlayerSpecFromPlayer } from './utils';
 
 // One pass over the raid's logs, bucketed by the unit that produced them. This replaces a
@@ -326,6 +338,15 @@ export class PartyMetrics {
 	}
 }
 
+/** A target an add wave of the encounter plan spawns. */
+export interface PlanAddTarget {
+	/** The wave's place in the plan. */
+	readonly waveIndex: number;
+	readonly waveName: string;
+	/** The wave's name and the add's. */
+	readonly name: string;
+}
+
 export class UnitMetrics {
 	// If this Unit is a pet, player is the owner. If it's a target, player is null.
 	private readonly player: PlayerProto | null;
@@ -335,6 +356,8 @@ export class UnitMetrics {
 	readonly index: number;
 	readonly unitIndex: number;
 	readonly name: string;
+	// Null for all but the targets an add wave of the encounter plan spawns.
+	readonly planAdd: PlanAddTarget | null;
 	readonly spec: PlayerSpec<any> | null;
 	readonly petActionId: ActionId | null;
 	readonly iconUrl: string;
@@ -426,6 +449,7 @@ export class UnitMetrics {
 		pets: Array<UnitMetrics>,
 		logs: Array<CombatLog>,
 		resultData: SimResultData,
+		planAdd: PlanAddTarget | null = null,
 	) {
 		this.player = player;
 		this.target = target;
@@ -434,6 +458,7 @@ export class UnitMetrics {
 		this.index = index;
 		this.unitIndex = metrics.unitIndex;
 		this.name = metrics.name;
+		this.planAdd = planAdd;
 		this.spec = this.player ? getPlayerSpecFromPlayer(this.player) : null;
 		this.petActionId = petActionId;
 		this.iconUrl = this.isPlayer ? (this.spec?.getIcon('medium') ?? '') : this.isTarget ? defaultTargetIcon() : '';
@@ -458,7 +483,7 @@ export class UnitMetrics {
 		if (this.target == null) {
 			return `${this.name} (#${this.index + 1})`;
 		} else {
-			return `${this.name} (${this.target.name})`;
+			return `${this.name} (${this.planAdd?.name ?? this.target.name})`;
 		}
 	}
 
@@ -629,6 +654,7 @@ export class UnitMetrics {
 		metrics: UnitMetricsProto,
 		index: number,
 		logIndex: UnitLogIndex,
+		planAdd: PlanAddTarget | null = null,
 	): Promise<UnitMetrics> {
 		const targetLogs = logIndex.target(index);
 
@@ -638,12 +664,48 @@ export class UnitMetrics {
 		const actions = await actionsPromise;
 		const auras = await aurasPromise;
 
-		const targetMetrics = new UnitMetrics(null, target, null, metrics, index, actions, auras, [], [], targetLogs, resultData);
+		const targetMetrics = new UnitMetrics(null, target, null, metrics, index, actions, auras, [], [], targetLogs, resultData, planAdd);
 		actions.forEach(action => (action.unit = targetMetrics));
 		auras.forEach(aura => (aura.unit = targetMetrics));
 		return targetMetrics;
 	}
 }
+
+// The add's template and its name as the encounter planner shows them: the wave's name, else "Wave N", then the
+// add's, else "Add N".
+const planAddTarget = (plan: EncounterPlan | undefined, add: PlanAdd): PlanAddTarget & { template: TargetProto } => {
+	const wave = plan?.addWaves[add.waveIndex];
+	const template = wave?.adds[add.addIndex] ?? TargetProto.create();
+	const waveName = planEventName(wave?.name, 'wave', add.waveIndex);
+	const addName = planAddName(template.name, add.addIndex);
+	return { template, waveIndex: add.waveIndex, waveName, name: `${waveName} · ${addName}` };
+};
+
+// The spells a plan's boss abilities report as (planSpellHitSpellID and planStrikeSpellID in sim/core/plan_boss_abilities.go).
+const PLAN_SPELL_HIT_SPELL_ID = 18282;
+const PLAN_STRIKE_SPELL_ID = 15284;
+
+// The kinds that report under an action id: a spell hit, or a pulse tick or area hit of either source, under the Dummy
+// Spell, a strike under Cleave, a thrash's extra attacks under the boss's attack, each tagged with the ability's index.
+// A player's Cleave carries a small tag, so it never reaches the plan's range.
+const planAbilityKinds = (actionId: ActionId): Array<PlanBossAbility_Kind> => {
+	if (actionId.tag < PLAN_BOSS_ABILITY_TAG) return [];
+	if (actionId.otherId === OtherAction.OtherActionAttack) return [PlanBossAbility_Kind.Thrash];
+	if (actionId.spellId === PLAN_STRIKE_SPELL_ID) return [PlanBossAbility_Kind.Strike];
+	if (actionId.spellId === PLAN_SPELL_HIT_SPELL_ID) {
+		return [PlanBossAbility_Kind.SpellHit, PlanBossAbility_Kind.Pulse, PlanBossAbility_Kind.AreaHit];
+	}
+	return [];
+};
+
+// A boss ability's actions take the name the planner gives the ability, "Ability N" when it has none, with the
+// kind after it.
+const planAbilityName = (plan: EncounterPlan | undefined, actionId: ActionId): string | undefined => {
+	const index = actionId.tag - PLAN_BOSS_ABILITY_TAG;
+	const ability = plan?.bossAbilities[index];
+	if (!ability || !planAbilityKinds(actionId).includes(ability.kind)) return undefined;
+	return `${planEventName(ability.name, 'ability', index)} (${translateBossAbilityKind(ability.kind)})`;
+};
 
 export class EncounterMetrics {
 	private readonly encounter: EncounterProto;
@@ -663,12 +725,25 @@ export class EncounterMetrics {
 		metrics: EncounterMetricsProto,
 		logIndex: UnitLogIndex,
 	): Promise<EncounterMetrics> {
-		const numTargets = Math.min(encounter.targets.length, metrics.targets.length);
+		// The sim lists the encounter's own targets, then every add slot of the plan's waves. A target past the
+		// encounter's own that is no add of the plan is the stand-in of an encounter without targets.
+		const namesSeen = new Map<string, number>();
 		const targets = await Promise.all(
-			[...new Array(numTargets).keys()].map(i => UnitMetrics.makeNewTarget(resultData, encounter.targets[i], metrics.targets[i], i, logIndex)),
+			metrics.targets.map((targetMetrics, i) => {
+				if (i < encounter.targets.length) return UnitMetrics.makeNewTarget(resultData, encounter.targets[i], targetMetrics, i, logIndex);
+				if (!targetMetrics.planAdd) return null;
+				const { template, ...add } = planAddTarget(encounter.plan, targetMetrics.planAdd);
+				const seen = (namesSeen.get(add.name) ?? 0) + 1;
+				namesSeen.set(add.name, seen);
+				return UnitMetrics.makeNewTarget(resultData, template, targetMetrics, i, logIndex, { ...add, name: occurrenceName(add.name, seen) });
+			}),
 		);
 
-		return new EncounterMetrics(encounter, metrics, targets);
+		return new EncounterMetrics(
+			encounter,
+			metrics,
+			targets.filter(target => target != null),
+		);
 	}
 
 	get durationSeconds() {
@@ -683,8 +758,9 @@ const mergedActionId = (first: { actionId: ActionId }, { removeTag, actionIdOver
 	return removeTag ? actionId.withoutTag() : actionId;
 };
 
+// Each boss ability of a plan keeps a group of its own, since the abilities share one spell and differ only by tag.
 const groupByActionId = <T extends { actionId: ActionId }>(metrics: Array<T>, useTag?: boolean): Array<Array<T>> =>
-	Object.values(bucket(metrics, ({ actionId }) => (useTag ? actionId.toString() : actionId.toStringIgnoringTag())));
+	Object.values(bucket(metrics, ({ actionId }) => (useTag || actionId.tag >= PLAN_BOSS_ABILITY_TAG ? actionId.toString() : actionId.toStringIgnoringTag())));
 
 export class AuraMetrics {
 	unit: UnitMetrics | null;
@@ -1459,7 +1535,8 @@ export class ActionMetrics {
 
 	static async makeNew(unit: UnitMetrics | null, resultData: SimResultData, actionMetrics: ActionMetricsProto, playerIndex?: number): Promise<ActionMetrics> {
 		const actionId = await ActionId.fromProto(actionMetrics.id!).fill(playerIndex);
-		return new ActionMetrics(unit, actionId, actionMetrics, resultData);
+		const abilityName = planAbilityName(resultData.request.encounter?.plan, actionId);
+		return new ActionMetrics(unit, abilityName ? actionId.withName(abilityName) : actionId, actionMetrics, resultData);
 	}
 
 	// Merges an array of metrics into a single metric.

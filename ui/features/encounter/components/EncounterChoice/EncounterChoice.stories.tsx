@@ -38,6 +38,14 @@ export const Picked: Story = {
 	},
 };
 
+// An encounter that no option matches goes by its own name.
+export const Imported: Story = {
+	args: { value: 'none', shown: 'Two adds (imported)' },
+	play: async ({ canvasElement }) => {
+		await expect(within(canvasElement).getByRole('combobox').textContent).toBe('Two adds (imported)');
+	},
+};
+
 export const LongName: Story = {
 	args: { options: [{ value: 'long', label: 'Patchwerk, three targets, long fight with every add up' }], value: 'long' },
 };

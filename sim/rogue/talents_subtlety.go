@@ -216,7 +216,8 @@ func (rogue *Rogue) registerPremeditation() {
 		return
 	}
 
-	config := spelldata.SpellConfig(&rogue.Unit, premeditationRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagMCD))
+	// The points go on an enemy within its range, though its effects are on the rogue.
+	config := spelldata.SpellConfig(&rogue.Unit, premeditationRank, spelldata.Flags(core.SpellFlagAPL|core.SpellFlagMCD), spelldata.RemoveFlags(core.SpellFlagHelpful))
 	premedMetrics := rogue.NewComboPointMetrics(core.ActionID{SpellID: premeditationRank.ID})
 
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {

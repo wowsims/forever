@@ -333,9 +333,9 @@ func (pet *WarlockPet) OnEncounterStart(_ *core.Simulation) {
 // Casts the first ability that is ready on an autocast step (EV-0187), once the pet has its MinMana.
 func (pet *WarlockPet) ExecuteCustomRotation(sim *core.Simulation) {
 	// The demon appears beside the warlock and walks in to its reach before it acts.
-	if pet.DistanceFromTarget > pet.reach {
+	if pet.DistanceTo(pet.CurrentTarget) > pet.reach {
 		if !pet.Moving {
-			pet.MoveTo(pet.reach-1, sim)
+			pet.MoveTo(pet.CurrentTarget, pet.reach-1, sim)
 		}
 		return
 	}

@@ -7,8 +7,7 @@ import { targetMobType } from '@sim/proto/target';
 import { type Encounter, SEASONS, TIMES_OF_DAY } from '@sim/raid/encounter';
 
 import { trackEvent } from '../../../../../tracking/utils';
-import { modifyTargets, setMobType } from '../../../model/conditions';
-import { creatureFamilyValues, mobTypeEnumValues } from '../../TargetsPicker/utils/configs';
+import { creatureFamilyValues, mobTypeEnumValues, modifyTargets, setMobType } from '../../../model/conditions';
 
 // The zone list's headings, in the order the list shows them.
 const ZONE_GROUPS = ['raids', 'dungeons', 'battlegrounds', 'zones'] as const;

@@ -23,11 +23,12 @@ func (warrior *Warrior) registerCharge() {
 
 	aura := core.MakeDashAura(&warrior.Unit, "Charge", actionID, config.Cast.CD.Duration, nil)
 
+	config.LandsAt = func(float64) float64 { return core.ChargeYards }
 	config.ApplyEffects = func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
 		aura.Duration = spell.CD.Duration
 		aura.Activate(sim)
 		warrior.AddRage(sim, chargeRage, metrics)
-		warrior.MoveTo(spell.MinRange-3.5, sim) // movement aura is discretized in 1 yard intervals, so need to overshoot to guarantee melee range
+		warrior.MoveTo(target, core.ChargeYards, sim)
 	}
 
 	warrior.RegisterSpell(config)

@@ -1,6 +1,8 @@
 import type { VersusCondition } from '@features/gear/model/versus_state';
 import { AreaType, CreatureFamily, MobType, Target as TargetProto } from '@generated/proto/common';
+import { translateCreatureFamily, translateMobType } from '@i18n/localization';
 import { type Encounter, SEASONS, TIMES_OF_DAY } from '@sim/raid/encounter';
+import { distinct } from '@sim/utils/collections';
 
 // The families each mob type holds. A family under more than one mob type has creatures of each: undead trolls and
 // elves, druids in animal form (beast elves), ancients and dryads (giant and humanoid plants), stone giants (giant
@@ -43,6 +45,22 @@ const creatureFamiliesByMobType: Partial<Record<MobType, ReadonlyArray<CreatureF
 };
 
 export const creatureFamiliesOf = (mobType: MobType): ReadonlyArray<CreatureFamily> => creatureFamiliesByMobType[mobType] ?? [];
+
+export const mobTypeEnumValues = [
+	MobType.MobTypeUnknown,
+	MobType.MobTypeBeast,
+	MobType.MobTypeDemon,
+	MobType.MobTypeDragonkin,
+	MobType.MobTypeElemental,
+	MobType.MobTypeGiant,
+	MobType.MobTypeHumanoid,
+	MobType.MobTypeMechanical,
+	MobType.MobTypeUndead,
+].map(value => ({ name: translateMobType(value), value }));
+
+/** The families the mob type holds, and the target's own when the type does not hold it. */
+export const creatureFamilyValues = (mobType: MobType, family: CreatureFamily) =>
+	distinct([CreatureFamily.CreatureFamilyUnknown, ...creatureFamiliesOf(mobType), family]).map(value => ({ name: translateCreatureFamily(value), value }));
 
 /** A family the new mob type does not hold is cleared. */
 export const setMobType = (target: TargetProto, mobType: MobType) => {
