@@ -1700,8 +1700,10 @@ func TestSwordSpecializationBringsOneSwingAWhirlwindOrCleave(t *testing.T) {
 				t.Fatalf("the warrior has no %s", c.name)
 			}
 
+			swordSpec := war.GetAura("Weaponmaster (Sword)")
 			var total int32
 			for range 1000 {
+				swordSpec.Icd.Reset()
 				before := swings()
 				spell.SkipCastAndApplyEffects(sim, war.CurrentTarget)
 				stepPastBatch(t, sim)
@@ -1725,6 +1727,34 @@ func TestSwordSpecializationBringsOneSwingAWhirlwindOrCleave(t *testing.T) {
 	}
 }
 
+// Hits inside the ICD of Weaponmaster's sword proc (12281) bring no second swing, which keeps an Execute's two rolls
+// to one.
+func TestSwordSpecializationKeepsItsICD(t *testing.T) {
+	sim, war, swings := swordSpecSim(t, 1, &proto.RaidBuffs{}, 0)
+
+	hits := func() int32 {
+		t.Helper()
+		before := swings()
+		for range 1000 {
+			war.OnSpellHitDealt(sim, war.MortalStrike, &core.SpellResult{Target: war.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100})
+		}
+		stepPastBatch(t, sim)
+		return swings() - before
+	}
+
+	if got := hits(); got != 1 {
+		t.Errorf("1000 hits at once brought %d extra swings, want 1", got)
+	}
+	if got := hits(); got != 0 {
+		t.Errorf("1000 hits inside the ICD brought %d extra swings, want 0", got)
+	}
+	const swordProc = 12281
+	core.StepFor(t, sim, spelldata.MustFind(swordProc).ICD())
+	if got := hits(); got != 1 {
+		t.Errorf("1000 hits after the ICD brought %d extra swings, want 1", got)
+	}
+}
+
 // Sweeping Strikes' hits bring no Sword Specialization swing. The warrior's own main-hand swings and
 // Windfury Totem hits do bring them.
 func TestSwordSpecializationSkipsSweepingStrikesHits(t *testing.T) {
@@ -1732,6 +1762,7 @@ func TestSwordSpecializationSkipsSweepingStrikesHits(t *testing.T) {
 
 	hits := func(spell *core.Spell) int32 {
 		t.Helper()
+		war.GetAura("Weaponmaster (Sword)").Icd.Reset()
 		before := swings()
 		for range 2000 {
 			war.OnSpellHitDealt(sim, spell, &core.SpellResult{Target: war.CurrentTarget, Outcome: core.OutcomeHit, Damage: 100})
@@ -1770,6 +1801,7 @@ func TestSwordSpecializationSwingIsLostWhenItsTargetDies(t *testing.T) {
 	sim, war, swings := swordSpecSim(t, 2, &proto.RaidBuffs{}, 0)
 	target := sim.Encounter.AllTargets[0]
 	hits := func() {
+		war.GetAura("Weaponmaster (Sword)").Icd.Reset()
 		for range 2000 {
 			war.OnSpellHitDealt(sim, war.AutoAttacks.MHAuto(), &core.SpellResult{Target: &target.Unit, Outcome: core.OutcomeHit, Damage: 100})
 		}

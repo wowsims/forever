@@ -22,6 +22,7 @@ var ExtraSpells = []Extra{
 	{SpellID: 1249755, Reason: "Summoning Disorientation, a 6 sec stun; no skill line row reaches it and no summon row triggers it", Source: "Spell 1249755"},
 	{SpellID: 22703, Reason: "Inferno Effect, what the Infernal of Inferno (1122) deals as it lands; the summon names only the creature", Source: "EV-0353"},
 	{SpellID: 19483, Reason: "Immolation, the aura of the Infernal of Inferno (1122); its hit 20153 follows as its trigger", Source: "EV-0353"},
+	{SpellID: 12281, Reason: "Weaponmaster's sword proc, which grants the extra attack 1257049 and states its ICD; no row links it to the talent 1290261", Source: "Spell 12281"},
 	{SpellID: 1328825, Reason: "Poised, the rogue passive; its subtext reads Passive, so no ladder names it", Source: "Spell 1328825"},
 	{SpellID: 415429, Reason: "Hunter Pet Scaling, the hunter pet's passive and its auto attack damage; the pet abilities' Beast Training lines do not carry it", Source: "Spell 415429"},
 	{SpellID: 1293586, Reason: "Hunter Guardian Hawk Pet Scaling 01, the passive of Summon Hawk's hawk; the summon does not name it", Source: "Spell 1293586"},

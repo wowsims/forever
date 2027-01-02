@@ -9132,6 +9132,10 @@ var generatedSpells = []Spell{
 		Effects: []Effect{
 			{ID: 689855, SpellID: 12278, Type: dbcenums.E_SCHOOL_DAMAGE, BasePoints: 75, PvpMult: 1, RadiusMax: 10, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{24, 0}},
 		}},
+	{ID: 12281, Name: "Weaponmaster", School: 1, Attr: [17]uint32{0: 0x1d0, 1: 0x10, 3: 0x80000, 15: 0x2000}, SpellLevel: 1, BaseLevel: 1, ProcChance: 5, ProcFlags: [2]uint32{0: 0x14}, ICDMs: 200, EquipClass: 2, EquipSubclass: 384, Labels: []int16{25}, ProcChanceSource: ProcChanceEffectN, ProcChanceEffect: 1,
+		Effects: []Effect{
+			{ID: 688843, SpellID: 12281, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_PROC_TRIGGER_SPELL, BaseLevel: 1, PvpMult: 1, TriggerID: 1257049, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+		}},
 	{ID: 12282, Name: "Improved Heroic Strike", School: 1, Attr: [17]uint32{0: 0x401d0, 15: 0x2000}, SpellLevel: 1, BaseLevel: 1, ClassFlags: core.ClassFlags{Family: 4}, Labels: []int16{25}, ProcHint: core.ProcHintNamedAbility,
 		Effects: []Effect{
 			{ID: 689631, SpellID: 12282, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_ADD_FLAT_MODIFIER, BasePoints: -10, BaseLevel: 1, PvpMult: 1, Misc: 14, ClassFlags: core.ClassFlags{Family: 4, Mask: [4]uint32{0: 64}}, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
@@ -34565,6 +34569,10 @@ var generatedSpells = []Spell{
 	{ID: 1252576, Name: "Savory Whimsyfin Delight", School: 1, Attr: [17]uint32{1: 0x20, 2: 0x4000, 3: 0x400000, 10: 0x800000, 13: 0x10000000, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, DurationMs: 3600000, Labels: []int16{4530},
 		Effects: []Effect{
 			{ID: 1257821, SpellID: 1252576, Type: dbcenums.E_APPLY_AURA, Aura: dbcenums.A_TRANSFORM, BasePoints: 1, BaseLevel: 60, PvpMult: 1, Misc2: 8, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
+		}},
+	{ID: 1257049, Name: "Sword Specialization", School: 1, Attr: [17]uint32{15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, Labels: []int16{20},
+		Effects: []Effect{
+			{ID: 1264777, SpellID: 1257049, Type: dbcenums.E_ADD_EXTRA_ATTACKS, BasePoints: 1, BaseLevel: 60, SPCoef: 1, PvpMult: 1, ChainAmp: 1, Target: [2]dbcenums.ImplicitTarget{1, 0}},
 		}},
 	{ID: 1258494, Name: "Increase Healing 22/ Dam 8", School: 1, Attr: [17]uint32{0: 0xc0, 15: 0x2000}, SpellLevel: 60, BaseLevel: 60, NoSpellLevels: true, ProcHint: core.ProcHintHeals,
 		Effects: []Effect{

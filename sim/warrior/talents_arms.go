@@ -222,6 +222,8 @@ func (warrior *Warrior) registerBloodthrill() {
 	warrior.MakeProcTriggerAura(trigger)
 }
 
+var weaponmasterSwordProc = spelldata.MustFind(12281) // Grants the extra attack. No row links it to the talent.
+
 func (warrior *Warrior) registerWeaponmaster() {
 	if warrior.Talents.Weaponmaster == 0 {
 		return
@@ -273,10 +275,10 @@ func (warrior *Warrior) registerWeaponmaster() {
 	}
 
 	// 1290261 states no proc flags at all, so the shape, the mask and the rate's effect are the caller's.
+	// The sword proc 12281 states the ICD, which keeps the rolls of a Whirlwind or an Execute to one swing (EV-0272).
 	// Hits that roll in EV-0002, EV-0054, Execute's cast attack in EV-0272. Cleave rolls it once a cast, on its
 	// first landed hit. No log measures Cleave. Swings other procs grant (Hand of Justice) roll it as well.
 	firstCleaveHit, resetFirstCleaveHit := core.OncePerCast()
-	firstWhirlwindGrant, resetFirstWhirlwindGrant := core.OncePerCast()
 	swordTrigger := core.ProcTrigger{
 		Name:            "Weaponmaster (Sword)",
 		ActionID:        actionID.WithTag(3),
@@ -285,6 +287,7 @@ func (warrior *Warrior) registerWeaponmaster() {
 		ProcMask:        core.ProcMaskMelee,
 		Outcome:         core.OutcomeLanded,
 		ProcChance:      spellData.Weaponmaster.EffectAt(3).FractionAt(rank),
+		ICD:             weaponmasterSwordProc.ICD(),
 		Duration:        core.NeverExpires,
 		ExtraCondition: func(sim *core.Simulation, spell *core.Spell, _ *core.SpellResult) bool {
 			if !spell.ProcMask.Matches(swordMask) || spell.ActionID.SpellID == sweepingStrikesHitID {
@@ -297,18 +300,9 @@ func (warrior *Warrior) registerWeaponmaster() {
 		},
 	}
 	onInit := warrior.ExtraAttackProc(&swordTrigger, actionID.SpellID, 1)
-	// The handler queues a swing on every success, so a Whirlwind's later successes are dropped here.
-	grant := swordTrigger.Handler
-	swordTrigger.Handler = func(sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-		if spellData.Whirlwind.Contains(spell) && !firstWhirlwindGrant(sim, spell) {
-			return
-		}
-		grant(sim, spell, result)
-	}
 	swordAura := warrior.MakeProcTriggerAura(swordTrigger).ApplyOnInit(onInit).ApplyOnInit(func(aura *core.Aura, _ *core.Simulation) {
 		aura.OnReset = func(aura *core.Aura, sim *core.Simulation) {
 			resetFirstCleaveHit()
-			resetFirstWhirlwindGrant()
 			if swordMask == core.ProcMaskUnknown {
 				aura.Deactivate(sim)
 			} else {
