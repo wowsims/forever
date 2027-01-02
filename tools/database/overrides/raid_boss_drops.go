@@ -32,6 +32,7 @@ var RaidBossDrops = []BossLoot{
 		Items: []int32{
 			278608, // Demonhide Harness
 			278613, // Pit Lord Pauldrons
+			278655, // Felclaw Gauntlets
 			278678, // Drazhuul, Harvester of Empires
 			278685, // Armplates of Dominion
 			278913, // Umbrinoth's Heart
@@ -45,8 +46,11 @@ var RaidBossDrops = []BossLoot{
 			278946, // Deepburn Mantle
 			278948, // Destructive Bindings
 			278951, // Darklash Girdle
+			278956, // Doomseer Breastplate
 			278970, // Legwraps of Gathering Flame
+			278972, // Hood of Fractured Halls
 			278973, // Warhide Vest
+			278974, // Dreadbound Sabatons
 			278985, // Felbrand
 			278986, // Defiance Waistcord
 			278988, // Legionmaster's Handgrips
