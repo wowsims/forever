@@ -357,7 +357,7 @@ func (action *APLActionMove) recheck(sim *Simulation) {
 }
 func (action *APLActionMove) IsReady(sim *Simulation) bool {
 	isPrepull := sim.CurrentTime < 0
-	return !action.unit.Moving && (action.moveRange.GetFloat(sim) != action.unit.DistanceFromTarget || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime
+	return !action.unit.Moving && (action.moveRange.GetFloat(sim) != action.unit.DistanceFromTarget || isPrepull) && action.unit.Hardcast.Expires <= sim.CurrentTime
 }
 func (action *APLActionMove) Execute(sim *Simulation) {
 	moveRange := action.moveRange.GetFloat(sim)
@@ -499,7 +499,7 @@ func (action *APLActionMoveDuration) IsReady(sim *Simulation) bool {
 	}
 
 	// check current casting state
-	return (action.unit.Hardcast.Expires < sim.CurrentTime || action.unit.Hardcast.CanMove) && action.unit.ChanneledDot == nil
+	return (action.unit.Hardcast.Expires <= sim.CurrentTime || action.unit.Hardcast.CanMove) && action.unit.ChanneledDot == nil
 }
 
 func (action *APLActionMoveDuration) String() string {
