@@ -43,11 +43,17 @@ func TestAddRaidBossDrops(t *testing.T) {
 	}
 }
 
-// A drop in an instance Forever does not open neither stops the run nor stays on an item or enchant, and other sources stay.
-func TestDropsNotInForever(t *testing.T) {
+// Makes zone the only one in DropZonesNotInForever for the test.
+func closeZone(t *testing.T, zone int32) {
+	t.Helper()
 	zones := DropZonesNotInForever
 	t.Cleanup(func() { DropZonesNotInForever = zones })
-	DropZonesNotInForever = map[int32]bool{4: true}
+	DropZonesNotInForever = map[int32]bool{zone: true}
+}
+
+// A drop in an instance Forever does not open neither stops the run nor stays on an item or enchant, and other sources stay.
+func TestDropsNotInForever(t *testing.T) {
+	closeZone(t, 4)
 	closed := &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: 9, ZoneId: 4}}}
 
 	atlas := NewWowDatabase()
