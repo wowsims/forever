@@ -189,12 +189,9 @@ func TestInferPhases(t *testing.T) {
 	}
 }
 
-// Recipe 10 drops in a raid Forever does not open and, in AllTheThings, in the open world. Recipe 11 drops in the raid
-// alone.
+// Recipe 11 drops only in a raid not in Forever, recipe 10 also in the open world in AllTheThings.
 func TestPhaseSourcesTakeAllTheThingsDrops(t *testing.T) {
-	zones := DropZonesNotInForever
-	t.Cleanup(func() { DropZonesNotInForever = zones })
-	DropZonesNotInForever = map[int32]bool{4: true}
+	closeZone(t, 4)
 	inputs := ItemSourceInputs{Atlas: NewWowDatabase(), Questie: NewWowDatabase(), AllTheThings: NewWowDatabase()}
 	inputs.Atlas.Items[10] = itemWithSources(10, dropSource(9, 4))
 	inputs.Atlas.Items[11] = itemWithSources(11, dropSource(9, 4))

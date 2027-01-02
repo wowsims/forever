@@ -18,6 +18,10 @@ func dropSource(npcID, zoneID int32) *proto.UIItemSource {
 	return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: npcID, ZoneId: zoneID}}}
 }
 
+func namedDropSource(npcID int32, name string, zoneID int32) *proto.UIItemSource {
+	return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: npcID, OtherName: name, ZoneId: zoneID}}}
+}
+
 func trainerSource(trainer *proto.TrainerSource) *proto.UIItemSource {
 	return &proto.UIItemSource{Source: &proto.UIItemSource_Trainer{Trainer: trainer}}
 }

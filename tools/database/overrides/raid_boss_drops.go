@@ -16,11 +16,11 @@ const (
 	onyxiasLair = 2159
 )
 
-// The raid loot QuestieDB and AllTheThings do not give, or give wrongly. An item goes once they give it. A TierTokens
-// token stays whatever they give, since only this table hands its drop to the set pieces it buys.
+// The raid loot QuestieDB and AllTheThings do not give, give wrongly, or give where another source keeps it out. An item
+// goes once db.json has the same drop without it. A TierTokens token stays whatever they give, since only this table
+// hands its drop to the set pieces it buys.
 //
-// gen_db -gen=db refuses an item AtlasLoot already lists a drop for outside database.DropZonesNotInForever. An encounter
-// preset can use the boss's zone before the loot is recorded.
+// An encounter preset can use the boss's zone before the loot is recorded.
 var RaidBossDrops = []BossLoot{
 	{
 		Npc:  259913,

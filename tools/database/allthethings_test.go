@@ -134,12 +134,6 @@ func TestAllTheThingsSources(t *testing.T) {
 	npc := func(id, zone int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: id, ZoneId: zone}}}
 	}
-	other := func(name string, zone int32) *proto.UIItemSource {
-		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: name, ZoneId: zone}}}
-	}
-	fight := func(id int32, name string, zone int32) *proto.UIItemSource {
-		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: id, OtherName: name, ZoneId: zone}}}
-	}
 	soldTo := func(side proto.Faction) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{Faction: side}}}
 	}
@@ -150,25 +144,25 @@ func TestAllTheThingsSources(t *testing.T) {
 		102:   {quest}, // In the box the quest gives.
 		105:   {{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 5, NpcName: `Grizzle "Rings, Bands" O'Hare`, ZoneId: 1519}}}},
 		107:   {npc(5, 1519), npc(7, 28)},
-		108:   {other(multipleNpcsName, 2557)},
+		108:   {namedDropSource(0, multipleNpcsName, 2557)},
 		111:   {npc(14354, 2557)}, // Leaves the game after Forever's version.
 		113:   {npc(7, 28)},
-		114:   {fight(5, "The Council", 2557), fight(7, "The Council", 2557)},
-		115:   {other("A Chest", 2557)},
+		114:   {namedDropSource(5, "The Council", 2557), namedDropSource(7, "The Council", 2557)},
+		115:   {namedDropSource(0, "A Chest", 2557)},
 		116:   {npc(9001, 16871)},
-		117:   {other(multipleNpcsName, 28)},
-		118:   {other(worldDropName, 0)},
-		119:   {other(worldDropName, 0)},
-		121:   {other(worldDropName, 0)},
-		122:   {other("A Crate", 1637)},
+		117:   {namedDropSource(0, multipleNpcsName, 28)},
+		118:   {namedDropSource(0, worldDropName, 0)},
+		119:   {namedDropSource(0, worldDropName, 0)},
+		121:   {namedDropSource(0, worldDropName, 0)},
+		122:   {namedDropSource(0, "A Crate", 1637)},
 		125:   {npc(5, 1519)},
 		130:   {soldTo(proto.Faction_Alliance)},
 		131:   {soldTo(proto.Faction_Horde)},
 		128:   {npc(14354, 2557)}, // Forever brings it back.
-		133:   {fight(5, "Wing", 2557), fight(7, "Wing", 2557)},
+		133:   {namedDropSource(5, "Wing", 2557), namedDropSource(7, "Wing", 2557)},
 		134:   {npc(7, 28)},
 		136:   {npc(5, 1519)},
-		18316: {npc(14354, 2557), other(worldDropName, 0)},
+		18316: {npc(14354, 2557), namedDropSource(0, worldDropName, 0)},
 	}
 	if got, want := slices.Sorted(maps.Keys(db.Items)), slices.Sorted(maps.Keys(want)); !slices.Equal(got, want) {
 		t.Errorf("items %v, want %v", got, want)
@@ -192,9 +186,7 @@ func TestParseLuaCallsRefusesAnUnclosedFile(t *testing.T) {
 }
 
 func TestFillAllTheThingsSources(t *testing.T) {
-	zones := DropZonesNotInForever
-	t.Cleanup(func() { DropZonesNotInForever = zones })
-	DropZonesNotInForever = map[int32]bool{4: true}
+	closeZone(t, 4)
 	world := []*proto.UIItemSource{{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: worldDropName}}}}
 	crafted := []*proto.UIItemSource{{Source: &proto.UIItemSource_Crafted{Crafted: &proto.CraftedSource{SpellId: 1}}}}
 	closed := []*proto.UIItemSource{dropSource(9, 4)}
@@ -222,9 +214,6 @@ func TestFillAllTheThingsSources(t *testing.T) {
 
 // Zone 3 is a raid and zone 8 none. Bosses 5 and 7 fight together in both.
 func TestCreditGroupFights(t *testing.T) {
-	drop := func(npc int32, name string, zone int32) *proto.UIItemSource {
-		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: npc, OtherName: name, ZoneId: zone}}}
-	}
 	type sources = []*proto.UIItemSource
 	for _, test := range []struct {
 		name                          string
@@ -232,23 +221,23 @@ func TestCreditGroupFights(t *testing.T) {
 		wantAllTheThings, wantQuestie sources
 	}{
 		{"one of the bosses",
-			sources{drop(5, "Council", 3), drop(7, "Council", 3)}, sources{soldBySource(2), dropSource(7, 3)},
-			sources{drop(0, "Council", 3)}, sources{soldBySource(2), drop(0, "Council", 3)}},
+			sources{namedDropSource(5, "Council", 3), namedDropSource(7, "Council", 3)}, sources{soldBySource(2), dropSource(7, 3)},
+			sources{namedDropSource(0, "Council", 3)}, sources{soldBySource(2), namedDropSource(0, "Council", 3)}},
 		{"both bosses",
-			sources{drop(5, "Council", 3), drop(7, "Council", 3)}, sources{dropSource(5, 3), dropSource(7, 3)},
-			sources{drop(0, "Council", 3)}, sources{dropSource(5, 3), dropSource(7, 3)}},
+			sources{namedDropSource(5, "Council", 3), namedDropSource(7, "Council", 3)}, sources{dropSource(5, 3), dropSource(7, 3)},
+			sources{namedDropSource(0, "Council", 3)}, sources{dropSource(5, 3), dropSource(7, 3)}},
 		{"another NPC",
-			sources{drop(5, "Council", 3), drop(7, "Council", 3)}, sources{dropSource(9, 3)},
-			sources{drop(0, "Council", 3)}, sources{dropSource(9, 3)}},
+			sources{namedDropSource(5, "Council", 3), namedDropSource(7, "Council", 3)}, sources{dropSource(9, 3)},
+			sources{namedDropSource(0, "Council", 3)}, sources{dropSource(9, 3)}},
 		{"outside a raid",
-			sources{drop(5, "Council", 8), drop(7, "Council", 8)}, sources{dropSource(7, 8)},
-			sources{drop(0, "Council", 8)}, sources{dropSource(7, 8)}},
+			sources{namedDropSource(5, "Council", 8), namedDropSource(7, "Council", 8)}, sources{dropSource(7, 8)},
+			sources{namedDropSource(0, "Council", 8)}, sources{dropSource(7, 8)}},
 		{"a chest",
-			sources{drop(0, "Cache", 3)}, sources{dropSource(7, 3)},
-			sources{drop(0, "Cache", 3)}, sources{dropSource(7, 3)}},
+			sources{namedDropSource(0, "Cache", 3)}, sources{dropSource(7, 3)},
+			sources{namedDropSource(0, "Cache", 3)}, sources{dropSource(7, 3)}},
 		{"no QuestieDB row",
-			sources{drop(5, "Council", 3), drop(7, "Council", 3), dropSource(9, 3)}, nil,
-			sources{drop(0, "Council", 3), dropSource(9, 3)}, nil},
+			sources{namedDropSource(5, "Council", 3), namedDropSource(7, "Council", 3), dropSource(9, 3)}, nil,
+			sources{namedDropSource(0, "Council", 3), dropSource(9, 3)}, nil},
 	} {
 		allTheThings, questie := NewWowDatabase(), NewWowDatabase()
 		allTheThings.Items[1] = itemWithSources(1, test.allTheThings...)

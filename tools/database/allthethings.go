@@ -17,7 +17,6 @@ import (
 	"github.com/wowsims/forever/sim/core"
 	"github.com/wowsims/forever/sim/core/proto"
 	"github.com/wowsims/forever/tools/database/overrides"
-	googleProto "google.golang.org/protobuf/proto"
 )
 
 // AllTheThings (github.com/ATTWoWAddon/AllTheThings, MIT) keeps the source of every collectible item by hand. Its
@@ -431,32 +430,29 @@ func (r *questieReader) questSource(id int32, fallback string) (*proto.UIItemSou
 	return &proto.UIItemSource{Source: &proto.UIItemSource_Quest{Quest: source}}, nil
 }
 
-// Names the fight alone in each drop allthethings_db.json lists once for each boss of a group fight. In a raid the fight
-// also takes the place of a QuestieDB drop that credits only one of its bosses.
+// Merges the drops allthethings_db.json lists once for each boss of a group fight into one under the fight's name. In a
+// raid that name also replaces the boss in a QuestieDB drop that is the item's only one.
 func CreditGroupFights(questie, allTheThings *WowDatabase, raidZones map[int32]bool) {
 	for id, item := range allTheThings.Items {
-		var sources []*proto.UIItemSource
+		credited := core.FilterSlice(questie.Items[id].GetSources(), func(source *proto.UIItemSource) bool { return source.GetDrop() != nil })
 		for _, source := range item.Sources {
-			if drop := source.GetDrop(); drop.GetNpcId() != 0 && drop.GetOtherName() != "" {
-				credited := core.FilterSlice(questie.Items[id].GetSources(), func(source *proto.UIItemSource) bool { return source.GetDrop() != nil })
-				if len(credited) == 1 && raidZones[drop.ZoneId] {
-					if only := credited[0].GetDrop(); only.NpcId == drop.NpcId && only.ZoneId == drop.ZoneId {
-						only.NpcId, only.OtherName = 0, drop.OtherName
-					}
-				}
-				drop.NpcId = 0
-				if slices.ContainsFunc(sources, func(seen *proto.UIItemSource) bool { return googleProto.Equal(seen, source) }) {
-					continue
+			drop := source.GetDrop()
+			if drop.GetNpcId() == 0 || drop.GetOtherName() == "" {
+				continue
+			}
+			if len(credited) == 1 && raidZones[drop.ZoneId] {
+				if only := credited[0].GetDrop(); only.NpcId == drop.NpcId && only.ZoneId == drop.ZoneId {
+					only.NpcId, only.OtherName = 0, drop.OtherName
 				}
 			}
-			sources = append(sources, source)
+			drop.NpcId = 0
 		}
-		item.Sources = sources
+		item.Sources = withoutRepeats(item.Sources)
 	}
 }
 
-// AllTheThings' sources for an item that already holds existing from every other source: none unless existing is empty
-// but for drops in DropZonesNotInForever.
+// AllTheThings' sources for an item that already holds existing from every other source. Any source but a drop in
+// DropZonesNotInForever keeps them out.
 func allTheThingsSourcesBeside(existing, allTheThings []*proto.UIItemSource) []*proto.UIItemSource {
 	if slices.ContainsFunc(existing, func(source *proto.UIItemSource) bool { return !dropNotInForever(source) }) {
 		return nil

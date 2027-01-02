@@ -189,12 +189,12 @@ go test ./sim/core/spelldata/ ./tools/database/ -count=1     # no database neede
   `RemoveOriginalRankGearVendors` (`tools/database/item_source_utils.go`) takes those vendors off.
 - **Raid loot QuestieDB and AllTheThings lack or get wrong is a hand-kept table.** The game files hold no loot tables
   (`JournalEncounterItem` is empty), so raid loot comes from QuestieDB and AllTheThings. `RaidBossDrops`
-  (`tools/database/overrides/raid_boss_drops.go`) holds only what they do not give, or give wrongly:
+  (`tools/database/overrides/raid_boss_drops.go`) holds only what `db.json` would lack or get wrong without it:
     - an item neither lists
     - an item whose drop another source keeps out, such as Valiant's Waistguard, which has a QuestieDB vendor
     - the tier tokens, which stay whatever they give
-- **A `RaidBossDrops` item goes once QuestieDB or AllTheThings gives its drop.** No check stops on such an item. To
-  find one, take it out, run `-gen=db` and compare its sources in `db.json`. An entry has the boss's NPC, name, zone and
+- **A `RaidBossDrops` item goes once `db.json` has its drop without the entry.** No check stops on such an item. To find
+  one, take it out, run `-gen=db` and compare its sources in `db.json`. An entry has the boss's NPC, name, zone and
   items, one line per item with its name. A group fight has no NPC and shows its name, and a raid's trash shows
   `Multiple NPCs`. `AddRaidBossDrops` adds the entries to the AtlasLoot drops before `pruneAtlasLootDrops`, so they take
   the raid's difficulty and stand in for QuestieDB's drops. An enchant's formula can be listed too. If `-gen=db` stops
