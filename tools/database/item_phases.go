@@ -240,9 +240,9 @@ func every[T any](items []T, f func(T) bool) bool {
 	return len(items) > 0 && !slices.ContainsFunc(items, func(item T) bool { return !f(item) })
 }
 
-// Every source the game files, AtlasLoot and QuestieDB give each item. QuestieDB's drops beside an AtlasLoot drop count
-// here: Blood of the Mountain, a reagent the database does not hold, is a Molten Core drop in AtlasLoot and a world drop
-// in QuestieDB.
+// Every source the game files, AtlasLoot and QuestieDB give each item, and AllTheThings' where the database takes them.
+// QuestieDB's drops beside an AtlasLoot drop count here: Blood of the Mountain, a reagent the database does not hold, is
+// a Molten Core drop in AtlasLoot and a world drop in QuestieDB.
 func PhaseSources(inputs ItemSourceInputs) map[int32][]*proto.UIItemSource {
 	ids := map[int32]bool{}
 	for id := range inputs.Crafted {
@@ -251,15 +251,15 @@ func PhaseSources(inputs ItemSourceInputs) map[int32][]*proto.UIItemSource {
 	for id := range inputs.Rep {
 		ids[int32(id)] = true
 	}
-	for id := range inputs.Atlas.Items {
-		ids[id] = true
-	}
-	for id := range inputs.Questie.Items {
-		ids[id] = true
+	for _, input := range []*WowDatabase{inputs.Atlas, inputs.Questie, inputs.AllTheThings} {
+		for id := range input.Items {
+			ids[id] = true
+		}
 	}
 	sources := make(map[int32][]*proto.UIItemSource, len(ids))
 	for id := range ids {
-		sources[id] = slices.Concat(inputs.gameFilesSources(int(id)), inputs.Atlas.Items[id].GetSources(), inputs.Questie.Items[id].GetSources())
+		given := slices.Concat(inputs.gameFilesSources(int(id)), inputs.Atlas.Items[id].GetSources(), inputs.Questie.Items[id].GetSources())
+		sources[id] = append(given, allTheThingsSourcesBeside(given, inputs.AllTheThings.Items[id].GetSources())...)
 	}
 	return sources
 }

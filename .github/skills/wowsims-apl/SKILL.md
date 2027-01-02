@@ -168,9 +168,9 @@ The branches were for another race's racial or an untaken talent.
   `APLActionStrictSequence.GetNextAction`). So a major cooldown ready at that GCD's end waits for the next one.
 - **A Strict Sequence starts only with the GCD within 400 ms and its first step ready**
   (`APLActionStrictSequence.IsReady` in `sim/core/apl_actions_sequences.go`, `MaxSpellQueueWindow`), then holds the
-  rotation until its cast goes or its queued cast fires. If the cast can neither go nor be queued once the GCD is within
-  400 ms, the sequence ends. The pick then goes on down the list. A spender above it that is ready first keeps it from
-  starting.
+  rotation until its cast goes or its queued cast fires. If the next step is not ready once the hardcast has ended and
+  the GCD is within 400 ms, the sequence ends. The pick then goes on down the list. A spender above it that is ready
+  first keeps it from starting.
 - **A Strict Sequence waits for a spell the pick queued after a hardcast from its own line or a line above it**
   (`belowQueuedPick`), even one queued for a cooldown that ends after the cast end. A Strict Sequence on a higher line
   starts in the cast-end pass when its first step is a major cooldown. Its later steps, on the GCD or off it, take the

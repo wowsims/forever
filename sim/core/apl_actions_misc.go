@@ -377,7 +377,7 @@ func (action *APLActionMove) yards(sim *Simulation) float64 {
 }
 func (action *APLActionMove) IsReady(sim *Simulation) bool {
 	isPrepull := sim.CurrentTime < 0
-	return !action.unit.Moving && !action.unit.heldOut && (!action.inPlace(sim) || isPrepull) && action.unit.Hardcast.Expires < sim.CurrentTime && !action.unit.walkEndsChannel()
+	return !action.unit.Moving && !action.unit.heldOut && (!action.inPlace(sim) || isPrepull) && action.unit.Hardcast.Expires <= sim.CurrentTime && !action.unit.walkEndsChannel()
 }
 
 // How far a walking target gets off the range before a unit in Auto Shot's steps after it. Each step cuts a windup short.
@@ -539,7 +539,7 @@ func (action *APLActionMoveDuration) IsReady(sim *Simulation) bool {
 	}
 
 	// check current casting state
-	return (action.unit.Hardcast.Expires < sim.CurrentTime || action.unit.Hardcast.CanMove) && action.unit.ChanneledDot == nil
+	return (action.unit.Hardcast.Expires <= sim.CurrentTime || action.unit.Hardcast.CanMove) && action.unit.ChanneledDot == nil
 }
 
 func (action *APLActionMoveDuration) String() string {

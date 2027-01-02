@@ -36,14 +36,18 @@ func AddEnchantSources(enchants map[EnchantDBKey]*proto.UIEnchant, inputs ItemSo
 		for _, spellID := range inputs.trainerSpells(enchant) {
 			found = append(found, inputs.Questie.Enchants[trainersKey(spellID)].GetSources()...)
 		}
-		var sources []*proto.UIItemSource
-		for _, source := range found {
-			if !slices.ContainsFunc(sources, func(seen *proto.UIItemSource) bool { return googleProto.Equal(seen, source) }) {
-				sources = append(sources, source)
-			}
-		}
-		enchant.Sources = sources
+		enchant.Sources = withoutRepeats(found)
 	}
+}
+
+func withoutRepeats(sources []*proto.UIItemSource) []*proto.UIItemSource {
+	var kept []*proto.UIItemSource
+	for _, source := range sources {
+		if !slices.ContainsFunc(kept, func(seen *proto.UIItemSource) bool { return googleProto.Equal(seen, source) }) {
+			kept = append(kept, source)
+		}
+	}
+	return kept
 }
 
 // The first fault in overrides.EnchantTrainers: a spell whose trainers teach no enchant in enchants, or a spell whose

@@ -12,7 +12,7 @@ import (
 )
 
 // Instances the game files hold but Forever does not open. Their drops keep the items they alone give Unknown, and
-// leave the database after that. Forever's own raids drop some of their items, which overrides.RaidBossDrops lists.
+// leave the database after that. Forever's own raids drop some of their items, whose drops there come from AllTheThings.
 var DropZonesNotInForever = map[int32]bool{
 	2717: true, // Molten Core.
 }
