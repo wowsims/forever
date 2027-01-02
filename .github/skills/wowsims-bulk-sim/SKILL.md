@@ -485,8 +485,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   row reads as level with the baseline, whatever the averages over their own counts say.
 - `rounds.Z95` (`sim/core/rounds/rule.go`) is the significance threshold, the 95 % z the Target ± check
   uses. `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`. The single sim's labels
-  against the reference, and its Score's lines, take colour past 3 standard errors alone (`referenceTest`), because a
-  rerun draws a new seed and 95% would colour 1 in 20 of its metrics by luck.
+  against the reference, and a Score's lines there and in Upgrades, take colour past 3 standard errors alone
+  (`PROVEN_Z`), because a rerun draws a new seed and 95% would colour 1 in 20 of its metrics by luck.
 
 ## Seed and results display
 

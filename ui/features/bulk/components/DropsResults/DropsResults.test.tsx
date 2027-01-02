@@ -735,8 +735,8 @@ describe('DropsResults', () => {
 				for (const row of chains.flat()) {
 					const other = (metric: PrecisionMetric, avg: number, diff: number) =>
 						row.pairedErrorToBaseline ? dropsOtherMetric(metric, avg, diff, 1) : dropsOtherMetric(metric, avg);
-					// 10 DPS less is 10 paired errors, and one death less in 100 fights is one.
-					row.otherMetrics = [other(DPS, 500, -10), other(DEATH, 40, -1)];
+					// 10 DPS less is 10 paired errors. 2.5 deaths less in 100 fights are 2.5, past the 95% mark and still chance.
+					row.otherMetrics = [other(DPS, 500, -10), other(DEATH, 40, -2.5)];
 				}
 				return chains;
 			},
@@ -749,7 +749,7 @@ describe('DropsResults', () => {
 			.map(line => [line.textContent, line.getAttribute('data-tone')]);
 		expect(points).toEqual([
 			['-8.0', 'negative'],
-			['+6.0', null],
+			['+15.0', null],
 		]);
 	});
 

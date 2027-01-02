@@ -25,9 +25,10 @@ const COMPARED: Array<{
 	{ metric: 'cod', read: result => result.getFirstPlayer()!.chanceOfDeath, lowerIsBetter: true },
 ];
 
-// The standard errors a change has to pass for a colour. Two runs of one setup pass 3 once in 370 times, and the 95% of
-// `zTest` once in 20, so a rerun with nothing changed would often show one of seven metrics in red or green.
-const PROVEN_Z = 3;
+// The standard errors a change has to pass for a colour, here and on a Score's lines. Two runs of one setup pass 3 once in
+// 370 times, and the 95% of `zTest` once in 20, so a rerun with nothing changed would often show one of seven metrics in
+// red or green.
+export const PROVEN_Z = 3;
 
 /** A metric of a run, as the reference labels and the Score read it. */
 export const comparedMetric = (result: SimResult, metric: keyof ResultMetrics): DistributionMetrics =>

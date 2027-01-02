@@ -1,3 +1,4 @@
+import { PROVEN_Z } from '@features/results/model/reference_diffs';
 import type { PrecisionMetric, ScoreWeights } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkResults, TopGearResult } from '@sim/bulk/types';
@@ -12,6 +13,8 @@ export interface BulkScoreRowMetrics extends BulkOtherRowMetrics {
 	share: number;
 	/** What the metric adds to the row's Score over the baseline's, or takes away. */
 	points: number;
+	/** The metric's change is more than chance (`PROVEN_Z`), as the single sim asks of its Score's lines. */
+	proven: boolean;
 	/** The metric's own ± is wider than what the run asks of the row's Score, which may still meet it. */
 	aboveTarget: boolean;
 }
@@ -36,6 +39,7 @@ export const scoreRowMetrics = (
 			...entry,
 			share,
 			points: scorePoints(entry.metric, share, entry.diff, entry.baselineAvg),
+			proven: entry.significance.z > PROVEN_Z,
 			aboveTarget: target > 0 && share > 0 && scoredChange(entry.metric, entry.plusMinus, entry.avg) > target,
 		};
 	});

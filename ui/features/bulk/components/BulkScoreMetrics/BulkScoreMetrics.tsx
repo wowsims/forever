@@ -30,7 +30,7 @@ export const BulkScoreMetrics = ({ metrics, isBase = false, noColor = false }: B
 				className="mt-2 grid grid-cols-[auto_1fr_auto_auto] items-baseline gap-x-2 gap-y-1 text-xs whitespace-nowrap tabular-nums"
 				data-testid="bulk-score-metrics">
 				{metrics.map(entry => {
-					const { metric, diff, baselineAvg, share, points, aboveTarget, significance } = entry;
+					const { metric, diff, baselineAvg, share, points, proven, aboveTarget } = entry;
 					const label = metricLabel(metric);
 					return (
 						<Fragment key={metric}>
@@ -47,7 +47,7 @@ export const BulkScoreMetrics = ({ metrics, isBase = false, noColor = false }: B
 								<ScorePoints
 									points={points}
 									scale={scale}
-									noColor={noColor || !significance.isDiff}
+									noColor={noColor || !proven}
 									tooltipId={tooltipId}
 									tooltip={t('points', {
 										metric: label,

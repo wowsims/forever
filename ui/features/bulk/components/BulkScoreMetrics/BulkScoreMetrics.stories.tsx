@@ -4,9 +4,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { BulkScoreRowMetrics } from '../../model/results/score';
 import { BulkScoreMetrics } from './BulkScoreMetrics';
 
-const metric = (values: Omit<BulkScoreRowMetrics, 'avg' | 'significance' | 'aboveTarget'> & { aboveTarget?: boolean }): BulkScoreRowMetrics => ({
+const metric = (values: Omit<BulkScoreRowMetrics, 'avg' | 'significance' | 'proven' | 'aboveTarget'> & { aboveTarget?: boolean }): BulkScoreRowMetrics => ({
 	avg: values.baselineAvg + values.diff,
 	significance: { z: 6.2, isDiff: true },
+	proven: true,
 	aboveTarget: false,
 	...values,
 });
@@ -77,7 +78,7 @@ export const Default: Story = {};
 export const Unproven: Story = {
 	args: {
 		metrics: meta.args.metrics.map(entry =>
-			entry.metric === PrecisionMetric.PrecisionMetricCod ? { ...entry, significance: { z: 1.2, isDiff: false } } : entry,
+			entry.metric === PrecisionMetric.PrecisionMetricCod ? { ...entry, significance: { z: 1.2, isDiff: false }, proven: false } : entry,
 		),
 	},
 };
