@@ -29,6 +29,8 @@ paths and TypeScript adds no floats.
       points.
 - The ranking, in `sim/core/bulk`:
     - `ranking.go` holds the rule and its `BulkRanking*` constants.
+    - `score.go` holds the Score: its values, `deathSlack`, `cullError` and `laneErrorPct`. Its shares are in
+      `sim/core/rounds/score.go`.
     - `ranking_session.go` holds the session a wasm worker holds.
     - `bulk_sim.go` holds `BulkSimAsync`, `runBulkRanking` on `core.RunLanes`, a lane's request and the result.
     - `statistics.go` builds a row's metrics from its values.
@@ -76,9 +78,19 @@ paths and TypeScript adds no floats.
 - Components the modes share, under `ui/features/bulk/components/`:
     - `TotalIterations` is the run card's iterations row and `BulkCountRow` its count rows. Gear, Builds and Drops
       share them.
+    - `BulkRowMetrics` lists the metrics under a Gear or Drops row's value: `BulkOtherMetrics`, or `BulkScoreMetrics` on
+      a run that ranked on a Score. That one gives each metric a line of its own, which ends in the points it adds or
+      takes away (`ScorePoints`). The cell is filled green or red, to the scale of the row's largest, and grey where the
+      metric's change may be chance. No metric has a colour of its own, as a colour that changes place from row to row is
+      hard to follow.
+    - Every average reads "±margin · σ spread" (`ResultMetricError`), here and in the results sidebar. The ± is the 95%
+      margin of the average, the σ the standard deviation of the single fights. Each has a tooltip that says so. A Score
+      and the chance of death have no σ. The σ shows with power tools alone, which the containers decide.
     - `BulkDpsCell` shows the ranked metric's value, margin and difference of a Gear, Builds or Drops result row,
       with the metric's label as its unit.
     - `BulkOtherMetrics` lists a Gear or Drops row's other metrics under it (§Seed and results display).
+    - `BulkNobodyDiedNote` stands over a run in which nobody died and the chance of death had to show survival. That is a
+      run ranked on it, or on a Score that counts it and neither DTPS nor TMI.
     - A Drops result row is Gear's (`BulkResultRowView`). `BulkResultSlots` draws the slot cells of both.
     - `BulkRankingList` is the ranking of every mode. It draws Gear's and Builds' in `BulkResults`, and Drops' Items
       view by gain.
@@ -265,17 +277,47 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   `SimOptions.iterations` nor the base request's precision, as each block runs its own count. The ranking's finish
   reads them (`bulkRankingFinish`, below).
 - The ranked metric is the request's `ranking_metric` (`BulkSimRequest` field 10, a `PrecisionMetric`, 0 for DPS).
-    - `bulkRanking.Extract` reads every metric: the raid's DPS, and the first player's HPS, TPS, DTPS and TMI. `Decide`
-      ranks on the request's one.
-    - DTPS and TMI rank the lowest mean first (`lowerFirst`). The threshold drop, the tie drop and the forecast
-      (`leaveAt`) read d through `lead`, which negates a paired difference for those two.
-    - A tie margin takes the numerically lower of the two means whatever the order (`tieMargin`).
+    - `bulkRanking.Extract` reads every metric (`rounds.RankedMetrics`): the raid's DPS, and the first player's HPS, TPS,
+      DTPS, TMI and chance of death. `Decide` ranks on the request's one.
+    - DTPS, TMI and the chance of death rank the lowest mean first (`lowerFirst`). The threshold drop, the tie drop and
+      the forecast (`leaveAt`) read d through `lead`, which negates a paired difference for those.
+    - The chance of death is in percent, 100 for an iteration the player died in and 0 for any other
+      (`UnitMetrics.died`). So its differences are percentage points. A Target ± of 0.1% asks it for ±1 point
+      (`rounds.DeathTargetPoints`), as ±0.1 point would take close to a million iterations.
+    - A tie margin takes the numerically lower of the two means whatever the order (`tieMargin`). On the chance of death
+      it is in percentage points and on a Score in percent of 1,000, whatever the means.
     - `TestBulkSimRanksByTheRequestsMetric` (`sim/core/bulk/bulk_sim_test.go`) runs an HPS ranking and reads the first
       player's healing in every row.
-- The other four metrics never decide anything. Each lane folds them as they come (`foldOthers`): one sum of the values
-  and one of the differences to the baseline's block of the same round. Their values are not kept, so the cap and
-  `BulkRankingMaxValues` count the ranked metric alone. Each row and the baseline carry them as `other_metrics`, at the ±
-  the row's iterations give.
+- With `PrecisionMetricScore` the run ranks on a Score, a tank's metrics as one number (`score.go`). The request's
+  `score_weights` say how much DPS, TPS, DTPS, TMI and the chance of death each count, as a share of their sum
+  (`rounds.ScoreShares`).
+    - The baseline scores 1,000 (`rounds.ScoreBaseline`). A metric that changes by 1% against the baseline's mean moves
+      the Score by 10 points times its share, down for a rise in DTPS. TMI and the chance of death are
+      in percent themselves, so one percentage point of them counts as 1% (`rounds.ScoreInPoints`), down for a rise. The
+      highest Score ranks first.
+    - The baseline's means move every round, so `rescore` writes every live lane's Scores again. A lane keeps its
+      weighted metrics' values for that. They count towards `BulkRankingMaxValues`, which lowers the cap of a run that
+      shows many rows.
+    - With `rank_to_baseline` the last round scores every kept lane again. So each row's Score is 1,000 plus the
+      changes its own `other_metrics` show, whatever count it ended at.
+    - The noise of the deaths counts as a tenth of itself, as ±0.1% of them alone would end at the cap every time. So a
+      lane's ± and its tie margins may be wider than the Target ± by its `deathSlack`: 10 times where deaths are all there
+      is, and not at all where nobody dies. The row carries the ± it was asked for in `score_target_error_pct`.
+    - Two close rows settle as a tie at about 2.3 times the iterations their own ± needs, as a pair is measured at 3.0
+      paired standard errors. On a fight that kills often they may end at the cap.
+    - The cull counts one death more than the lanes have seen (`cullError`). At the first looks a rare death may not have
+      come yet, and a rival would then drop a candidate that beats it.
+    - Its tie margin and its ± are in percent of 1,000. With a Target ±, a row's ± is the wider of two: its own Score's,
+      and its paired difference to the baseline's (`laneErrorPct`). On a tank the second is about √2 times the first,
+      because two gear sets share little noise.
+    - If a weighted metric's baseline mean is 0 or less, it has no percent change. The run then ends with an error that
+      names it. TMI and the chance of death need none, so they may be 0.
+    - All six metrics go out as `other_metrics`. The page sends a block as for a DPS ranking, and the session makes the
+      Scores.
+- On any ranked metric but the Score, the other five never decide anything. Each lane folds them as they come
+  (`foldOthers`): one sum of the values and one of the differences to the baseline's block of the same round. Their
+  values are not kept, so the cap and `BulkRankingMaxValues` count the ranked metric alone. Each row and the baseline
+  carry them as `other_metrics`, at the ± the row's iterations give.
 - Shown rows: `top_results` (`BulkSimDefaultTopResults`, 5, without one), every candidate with `all_results`, never
   more than the candidates. Live candidates rank by mean, best first by `lowerFirst`, and equal means by lane. The cutoff is the last shown row, and
   the ranking culls against it for every N.
@@ -288,9 +330,10 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       that sims the same as the cutoff in every iteration leaves (a duplicate drop).
     - From the same floor, a candidate that cannot beat the cutoff by more than the tie margin leaves (a tie drop). Let
       d be its paired difference to the cutoff and se its paired standard error. It leaves when se > 0 and h(C) · se − d
-      ≤ the tie margin of the lower of the two means.
+      ≤ the tie margin.
     - The tie margin is the request's Target ±, or `rounds.DefaultTargetErrorPct` (the UI's default target) with a
-      count. It is the smallest difference the ranking tells apart in both steps.
+      count. A Score's deaths and the chance of death widen it (`slack`). It is the smallest difference the ranking tells
+      apart in both steps.
     - Then the ceiling L(n) = max(shown + max(shown, 5), ceil(C · 100 / n)) drops the last in rank order. It is a cost
       bound, not a test.
 - Once no candidate outside the shown rows is live (the sort step), the shown rows and the baseline run on together.
@@ -302,7 +345,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - Gear and Builds requests take Simulate's precision (`Sim.getRunPrecision`).
     - A request with `BulkSimOverrides.targetErrorPct` runs Target ± at that target, whatever Simulate's mode and target.
       It carries Simulate's Max, which the ranking leaves unread like any Max. Only Drops sends one (below).
-    - With Target ± each one's 95 % ± of its ranked metric is at most the target (`rounds.ErrorPct`).
+    - With Target ± each one's 95 % ± of its ranked metric is at most the target (`laneErrorPct`). On a Score and on the
+      chance of death that ± is divided by the lane's `slack`. Progress and `observed_error_pct` carry it divided.
     - With a fixed count each runs at least that count in whole blocks.
     - A precision whose target is 0 or below, or not a number, is an error (`validateBulkSimFinish`). So is a request
       with no precision and no count.
@@ -322,7 +366,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - the count at which every unsettled pair's difference is projected to be measured to the tie margin, from its
       paired spread,
     - the cap, for a pair with no margin (a lower mean of 0 or below),
-    - the single sim's projection (`rounds.ProjectedIterations`), for the one that needs longest (`finishAt`).
+    - the single sim's projection (`rounds.IterationsToTarget`), for the one that needs longest (`finishAt`).
 
     The runner holds the fraction shown, so the bar can hold until the count catches up.
 
@@ -344,9 +388,10 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - Stated error:
     - A threshold drop drops a candidate against a rival that is no better at most α(C) = 2 · (1 − Φ(m(C))) of the time
       over the whole ranking. An adjacent shown pair is settled in the wrong order at most 5 % of the time. The walk
-      tests in `ranking_test.go` (200,000 seeded Gaussian walks, one look per block) hold both.
-    - A tie makes no order claim. It says the pair's difference is measured to the width of the Target ±. So an adjacent
-      pair settled as a tie differs by at most about twice the Target ±. That is the gap seen plus 3.0 paired standard
+      tests in `ranking_test.go` (200,000 seeded Gaussian walks, one look per block) hold both. Deaths are not Gaussian:
+      on a Score with rare deaths a near-tie can leave more often than α(C), `cullError` or not.
+    - A tie makes no order claim. It says the pair's difference is measured to the tie margin. So an adjacent
+      pair settled as a tie differs by at most about twice that. That is the gap seen plus 3.0 paired standard
       errors, each within the margin. A row and its tie group's first row further up are not measured to the margin. At
       the cap no pair need be measured to the margin.
     - A tie drop makes the like claim outside the shown rows. Given h(C) paired standard errors in its favour, the
@@ -376,7 +421,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - The session (browser):
     - `bulkRankingOpen` runs on worker 0, which a resize never removes, with the request at a non-zero seed.
     - One `bulkRankingDecide` goes per round, with block `round` of every live lane as values alone, 8 bytes a value. The
-      ranked metric goes as doubles and the other four as one `bytes` field of little-endian doubles, which the page encodes
+      ranked metric goes as doubles and the other five as one `bytes` field of little-endian doubles, which the page encodes
       in less time than the ranked one.
     - The round that ends the ranking carries the `BulkSimResult` and closes the session.
     - `bulkRankingClose` runs in a `finally` on end, error and Stop.
@@ -415,8 +460,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - An override of 0 (All) sets `all_results`.
     - With no override the request carries `top_results` 0 and no `all_results`. Without `rank_to_baseline` the sim
       defaults that to `BulkSimDefaultTopResults` (5).
-- Every mode sends its ranking metric as `BulkSimOverrides.rankingMetric`. The request `Sim.makeBulkSimRequest` builds
-  carries it as `ranking_metric`. Without one it carries DPS.
+- Every mode sends its ranking metric as `BulkSimOverrides.rankingMetric`, and a Score's weights as `scoreWeights`
+  (`rankingOverrides`). The request `Sim.makeBulkSimRequest` builds carries them as `ranking_metric` and
+  `score_weights`. Without a metric it carries DPS.
 - Top results: with power tools on, the run card holds a "Top results" number field and an All checkbox
   (`BulkTopResultsField`). They hold one value per mode (`gearTopResults`, `buildsTopResults` on the slice, stored per
   spec under `bulk-top-results.v1` as `BulkTopResults`, 0 for All). Gear defaults to 5 and Builds to All. With power
@@ -435,10 +481,12 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   the baseline).
   It covers the iterations `paired_error_to_baseline` pairs. So a Drops row keeps its gain to the baseline when it is
   cached and shown beside rows of another run (`hasPairedDiffToBaseline`, `baselineSignificance` in `tie_chains.ts`).
-- A decoded response holds 0 for a difference the backend never set. So a row with a paired error and a difference of
-  0 reads the averages.
-- `rounds.Z95` (`sim/core/rounds/rule.go`) is the single significance threshold, the 95 % z the Target ± check
-  uses. `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
+- A paired difference of 0 with a paired error above 0 is a real one: a tank can die as often in two gear sets. So the
+  row reads as level with the baseline, whatever the averages over their own counts say.
+- `rounds.Z95` (`sim/core/rounds/rule.go`) is the significance threshold, the 95 % z the Target ± check
+  uses. `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`. The single sim's labels
+  against the reference, and a Score's lines there and in Upgrades, take colour past 3 standard errors alone
+  (`PROVEN_Z`), because a rerun draws a new seed and 95% would colour 1 in 20 of its metrics by luck.
 
 ## Seed and results display
 
@@ -469,14 +517,16 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - A row that heads a box can split a tie group. The baseline above a group's first row, tied with it but not with
       the second, boxes with the first alone.
     - Each row's ± is `stDevToConf95`, the unpaired error of its own mean, a different quantity from the grouping test.
-      Drops shows a paired row's ± from its paired error (below).
+      Drops shows a paired row's ± from its paired error (below), and a Score's row does in every mode
+      (`bulkRowMetrics`).
 - A Gear or Drops row lists the metrics the run did not rank on under its value, a line each (`BulkOtherMetrics`).
     - `otherMetricsOf` picks them: the metrics "Rank by" offers but the run's, and DPS only while the damage metrics are
-      shown. So a display setting changes the lines of finished results without a rerun. Builds rows list none
-      (`useOtherMetrics`).
+      shown. TMI goes with the chance of death, as no run ranks on it. So a display setting changes the lines of finished
+      results without a rerun. A Score lists its five whatever shows, so its points add up. Builds rows list none (`useOtherMetrics`).
     - `otherRowMetrics` (`row_metrics.ts`) reads each through `bulkRowMetrics` with the metric's own paired difference and
-      error, so its colour and its ± follow the ranked value's rules. A metric the current gear reads 0 in has no line.
-    - The run does not wait for their ±, and TMI's stays wide.
+      error, so its colour and its ± follow the ranked value's rules. A metric the current gear reads 0 in has no line,
+      except the chance of death.
+    - The run does not wait for their ±, and the ± of TMI and of the chance of death stays wide.
 - A result row draws only the slots whose item differs from the current gear, in slot order, each with its slot's name
   under it.
     - A slot whose pair's two items only changed places (rings, trinkets) counts as unchanged, as in the Compare dialog
@@ -551,13 +601,26 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - Every mode's run card holds the "Rank by" picker (`BulkSettings/RankingMetricField.tsx`) when more than one metric
   is offered. With DPS alone there is no picker, and the run ranks on DPS.
     - `offeredRankingMetrics` (`ui/features/bulk/model/run/metric.ts`) reads the flags `healing`, `threat`,
-      `healingSpec` and `tankSpec`. DPS is always offered, and TPS while the threat metrics are shown.
-    - DTPS and TMI are offered to a tank spec while the threat metrics are shown. HPS is offered to a healing spec
-      while the healing metrics are shown.
+      `healingSpec` and `tankSpec`, and the `mode`. DPS is always offered, and TPS while the threat metrics are shown.
+    - DTPS and the chance of death (`cod`) are offered to a tank spec while the threat metrics are shown. TMI
+      is not, and a stored TMI ranks as DPS. HPS is offered to a healing spec while the healing metrics are shown.
     - `shownRankingMetric` gives the stored metric while it is offered, else DPS. The stored metric stays stored.
-      `rankingMetricOf(host, mode)` is the metric a run ranks on, and `useRankingMetric` the hook the picker reads.
+      `rankingOverrides(host, mode)` is what a run ranks on, and `useRankingMetric` the hook the picker reads.
     - Each mode stores its own metric, in the slice field `BULK_MODE_FIELDS[mode].metric` (`gearMetric`,
       `dropsMetric`, `buildsMetric`). `setRankingMetric(player, mode, metric)` writes it.
+    - The Score is offered to a tank spec while the threat metrics are shown, in Gear and Drops. Builds offers none: each
+      of its requests has its own baseline, so their Scores do not compare.
+    - Under the picker, `ScoreMixField` holds the Score mix, which Gear, Drops and the single sim share. It is one slider
+      from Survival to Damage, which weighs the chance of death against DPS alone (`BulkSlice.scoreSlider`). With power
+      tools the player can pick Custom, a number for each of the five metrics (`scoreWeights`, picked in `scoreCustom`).
+      `activeScoreWeights` gives the ones that count: without power tools always the slider's. The single sim has its own
+      switch, `BulkSlice.singleScore`.
+    - The sidebar calls the chance of death "Chance of Death", and narrow places "CoD" (`resultMetricShortLabel`). No text
+      gives it a third name.
+    - No text calls the numbers weights, because players read that as EP weights. The names are "Score" and "Score mix".
+    - `BulkResults.scoreWeights` holds the weights a run ranked with. A Gear row compares with its own
+      `scoreTargetErrorPct`, which its deaths widen. With power tools a Score above it says so (`scoreAboveTarget`), and a
+      metric looser than it has an amber ±. Drops compares none, as its clear rows stop early.
     - Gear and Builds store theirs per spec under `bulk-ranking-metrics.v1` as `BulkRankingMetrics` (`proto/ui.proto`).
       Their change does not bump `settings`, since a metric moves neither the count nor `BulkSettings`.
     - Drops keeps its metric in its settings blob (`bulk-drops.v1`, below).
@@ -734,8 +797,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     A blob that does not parse loads as nothing stored. An empty or unknown view or order loads as its default.
 
     The sources, the excluded ids, the target and the metric bump `settings` so the count refreshes. The target and the
-    metric move the cache key. The view, both orders, the filters, the Hide downgrades box and the Combined gain box do
-    not bump it.
+    metric move the cache key. While Drops ranks on the Score, a change of the Score mix does both too (`setScoreMix`).
+    The view, both orders, the filters, the Hide downgrades box and the Combined gain box do not bump it.
 
 - The Drops request (`dropsRequestSettings`) is `BulkSettings` with `single_change` on, the selected items as `items`
   (a random-suffix item with its picked suffix) and Gear's enchant pool (`enchantPresetPool`).
@@ -744,7 +807,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       With power tools on that is the stored target, and without them `ROUND_DEFAULT_TARGET_ERROR_PCT` (0.1).
     - Simulate's mode, count and Target ± never reach a Drops run's request. The progress line's "→ N%" shows the
       target the request carries.
-    - It ranks on the Drops metric (`rankingMetricOf(host, 'drops')`, sent as `BulkSimOverrides.rankingMetric`).
+    - It ranks on the Drops metric (`rankingOverrides(host, 'drops')`, sent as `BulkSimOverrides.rankingMetric`).
     - The combination count request (`Sim.getBulkCombinationCount`) carries Simulate's precision, which a count does not
       read. The count's cache read builds the run's request with the Drops target and metric (`dropsRequest` in
       `ui/features/bulk/model/drops/request.ts`).
@@ -789,7 +852,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       filter is not stored.
 - The Items view's Hide downgrades box leaves out the clear downgrades (`dropsDowngrades`), and its label counts them.
     - An item is one when its listed row is a proven loss in the run's metric. A proven gain in another listed metric
-      keeps it. So a tank keeps an item that costs DPS and lowers DTPS.
+      keeps it. So a tank keeps an item that costs DPS and lowers DTPS. On a Score the loss alone
+      decides.
     - An item within its error stays. The current gear's row always stays, and a slot group with no row left has no box.
     - The CSV holds every row whatever the box says.
 - The Items view's Order by is Gain or Slot.
@@ -813,7 +877,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - A paired row, and one that sims as the current gear, shows the current gear's value plus its `baselineGap`,
   ± `ROUND_Z95` × its paired error (`pairedMargin95`). The current gear's row and any other row show their own mean
   and ± (`bulkRowMetrics` with `drops`).
-- A row's gain is `metricLead` of its `baselineGap`, so a fall in DTPS or TMI is a gain. The items, an item's rows and
+- A row's gain is `metricLead` of its `baselineGap`, so a fall in DTPS or in the chance of death is a gain. The items, an item's rows and
   the Items view's rows go by gain, largest first (`byGain`). The CSV keeps that order under either Order by. The CSV's
   `diff` and `diff_pct` take `baselineGap` too, and its value and margin are the row's as `bulkRowMetrics` gives them.
 - An upgrade is a row with a gain above 0 that `isTiedWithBaseline` tells apart from the current gear
@@ -1120,7 +1184,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       under Builds", "… under Encounters").
 - `rankEncounterResults` (`results.ts`) merges an encounter's requests into one list.
     - It takes the metric the requests ranked on, records it as `BulkResults.metric` and sorts best first by
-      `metricLead` (`row_metrics.ts`, with `lowerIsBetter`, `byGain` and `gainPct`).
+      `metricLead` (`ui/sim/settings/display_metrics.ts`, with `lowerIsBetter` and `gainPct`). `byGain` is in
+      `row_metrics.ts`.
     - The list holds the batch's top results across all of them (every row with All). It adds the current gear's
       reference row, under the Current bundle's talents, rotation and settings, when a request is the reference request
       (`BulkFinishedRequest.reference`). Compare gives every ranked set a row.
@@ -1133,12 +1198,15 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       false).
     - The best row shows no delta but keeps its items and Equip. Only the current gear's row reads "Current gear" over
       its value and hides both. Every other row shows its loss against the reference with the usual delta and
-      significance colours. For DTPS and TMI a rise takes the loss colour (`lowerIsBetter`).
+      significance colours. For DTPS and the chance of death a rise takes the loss colour (`lowerIsBetter`).
+    - A row's delta and each line under it read "-0.81 (2.39%)" (`formatBulkDelta`), as the sidebar's change to the
+      reference does, whatever the metric. Tight places, such as the Drops cards, show the percent alone (`gainPct`). The
+      Score counts TMI and the chance of death in percentage points (`scoredChange`).
     - Every delta's percentage is of the reference's value. This holds in the rows, the encounter list, the CSV's
       `diff_pct` and Compare (`formatDeltaText` in `ui/sim/utils/format.ts`, shared with the results sidebar). 1000 →
       800 and 1000 → 1200 both read 20%. Over a reference of 0 a row and a Compare cell show the plain difference with
       no percentage, the cell tints neutral (`MatrixCell.gainPct` is null) and `diff_pct` is empty. A Drops card reads
-      0% there (`gainPct` in `row_metrics.ts`).
+      0% there, and the chance of death its points (`dropsCardView`).
     - Rows list their item changes against the gear worn when the batch ran (`BulkResults.currentGear`), whichever row
       is the reference.
     - A Builds row is only one a setup stands for, and any other is dropped. Each carries its request's talents,
@@ -1182,7 +1250,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - `bulk-build-enchant-presets.v1` (the enchant presets checked in Builds, apart from Gear mode's pick in
       `bulk-enchant-presets.v1`),
     - `bulk-mode.v1`,
-    - `bulk-ranking-metrics.v1` (`BulkRankingMetrics`: Gear's and Builds' ranking metrics).
+    - `bulk-ranking-metrics.v1` (`BulkRankingMetrics`: Gear's and Builds' ranking metrics, the Score mix with its slider,
+      custom numbers and Custom switch, and the single sim's Score switch).
 
     None of the Builds picks bumps the slice's `settings` counter. Drops' blob, `bulk-drops.v1`, is under Drops above.
 
@@ -1191,8 +1260,9 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   has a column per encounter by fight length.
     - Each cell is the set's difference in the ranked metric from the current gear, in % of the current gear's value.
       It is tinted on a diverging scale (`gainTint`, five steps either way, each a fifth of the column's largest gain
-      or loss). The tint goes through `metricLead`, so a fall in DTPS or TMI tints as a gain.
-    - The encounter's best is outlined, the minimum for DTPS and TMI and the maximum otherwise. A dashed gap marks where
+      or loss). The tint goes through `metricLead`, so a fall in DTPS or in the chance of death tints
+      as a gain.
+    - The encounter's best is outlined, the minimum for a metric that ranks the lowest first and the maximum otherwise. A dashed gap marks where
       the encounter did not rank the set. The tooltip gives the rank, the value with the metric's label, the
       fight-to-fight spread and the gain.
     - With the Current bundle unticked there is no current gear's row. Each column measures against its own best set. So

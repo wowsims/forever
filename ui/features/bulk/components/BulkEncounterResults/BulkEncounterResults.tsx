@@ -2,7 +2,6 @@ import { formatEncounterDuration } from '@features/encounter/model/encounter_lis
 import { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkEncounterResults as BulkEncounterResultsEntry } from '@sim/bulk/types';
-import { formatDeltaText } from '@sim/utils/format';
 import { Box } from '@ui-kit/Box';
 import { TabPanelColumns } from '@ui-kit/TabPanelColumns';
 import { ToggleGroup } from '@ui-kit/ToggleGroup';
@@ -10,7 +9,7 @@ import type { ReactNode } from 'react';
 
 import { useBulkResults } from '../../hooks/useBulkResults';
 import { encounterLabel } from '../../model/builds/encounters';
-import { formatBulkDps } from '../../model/results/format';
+import { formatBulkDelta, formatBulkDps } from '../../model/results/format';
 import { metricLabel } from '../../model/run/metric';
 
 interface BulkEncounterResultRow {
@@ -78,7 +77,7 @@ export const BulkEncounterResultsView = ({ rows, gains, metric, selected, onSele
 );
 
 const resultRow = (entry: BulkEncounterResultsEntry): BulkEncounterResultRow => {
-	const { chains, originalGearResults, referenceIsCurrent } = entry.results;
+	const { chains, originalGearResults, referenceIsCurrent, metric } = entry.results;
 	const best = chains[0]?.[0] ?? originalGearResults;
 	const gain = best.dpsMetrics.avg - originalGearResults.dpsMetrics.avg;
 	// Formatted as the result rows format a set's value and its difference, without the significance colour.
@@ -86,8 +85,7 @@ const resultRow = (entry: BulkEncounterResultsEntry): BulkEncounterResultRow => 
 		label: encounterLabel(entry),
 		durationLabel: formatEncounterDuration(entry),
 		bestDps: formatBulkDps(best.dpsMetrics.avg),
-		gain:
-			!referenceIsCurrent || gain === 0 ? null : formatDeltaText(originalGearResults.dpsMetrics.avg, best.dpsMetrics.avg, 2, undefined, true, true).text,
+		gain: !referenceIsCurrent || gain === 0 ? null : formatBulkDelta(originalGearResults.dpsMetrics.avg, gain, metric, true).text,
 	};
 };
 

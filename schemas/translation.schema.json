@@ -6562,6 +6562,44 @@
 						"other_margin_of_error": {
 							"type": "string"
 						},
+						"score": {
+							"type": "object",
+							"properties": {
+								"margin_of_error": {
+									"type": "string"
+								},
+								"above_target": {
+									"type": "string"
+								},
+								"metric_margin": {
+									"type": "string"
+								},
+								"metric_above_target": {
+									"type": "string"
+								},
+								"points": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["margin_of_error", "above_target", "metric_margin", "metric_above_target", "points"]
+						},
+						"nobody_died": {
+							"type": "object",
+							"properties": {
+								"title": {
+									"type": "string"
+								},
+								"body": {
+									"type": "string"
+								},
+								"body_score": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["title", "body", "body_score"]
+						},
 						"tied_group": {
 							"type": "string"
 						},
@@ -6628,6 +6666,8 @@
 						"current_gear",
 						"margin_of_error",
 						"other_margin_of_error",
+						"score",
+						"nobody_died",
 						"tied_group",
 						"encounters",
 						"encounters_caption",
@@ -13245,6 +13285,98 @@
 		"sidebar": {
 			"type": "object",
 			"properties": {
+				"score_mix": {
+					"type": "object",
+					"properties": {
+						"label": {
+							"type": "string"
+						},
+						"tooltip": {
+							"type": "object",
+							"properties": {
+								"simple": {
+									"type": "string"
+								},
+								"custom": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["simple", "custom"]
+						},
+						"worth": {
+							"type": "object",
+							"properties": {
+								"both": {
+									"type": "string"
+								},
+								"deaths_only": {
+									"type": "string"
+								},
+								"damage_only": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["both", "deaths_only", "damage_only"]
+						},
+						"single_tooltip": {
+							"type": "string"
+						},
+						"custom": {
+							"type": "string"
+						},
+						"survival": {
+							"type": "string"
+						},
+						"damage": {
+							"type": "string"
+						},
+						"slider_label": {
+							"type": "string"
+						},
+						"margin": {
+							"type": "string"
+						},
+						"unscored": {
+							"type": "string"
+						},
+						"empty": {
+							"type": "string"
+						},
+						"note": {
+							"type": "object",
+							"properties": {
+								"off_target": {
+									"type": "string"
+								},
+								"on_target": {
+									"type": "string"
+								},
+								"on": {
+									"type": "string"
+								}
+							},
+							"additionalProperties": false,
+							"required": ["off_target", "on_target", "on"]
+						}
+					},
+					"additionalProperties": false,
+					"required": [
+						"label",
+						"tooltip",
+						"worth",
+						"single_tooltip",
+						"custom",
+						"survival",
+						"damage",
+						"slider_label",
+						"margin",
+						"unscored",
+						"empty",
+						"note"
+					]
+				},
 				"precision": {
 					"type": "object",
 					"properties": {
@@ -14026,6 +14158,12 @@
 				"results": {
 					"type": "object",
 					"properties": {
+						"margin_tooltip": {
+							"type": "string"
+						},
+						"spread_tooltip": {
+							"type": "string"
+						},
 						"progress": {
 							"type": "object",
 							"properties": {
@@ -14191,6 +14329,9 @@
 										"label": {
 											"type": "string"
 										},
+										"short_label": {
+											"type": "string"
+										},
 										"tooltip": {
 											"type": "object",
 											"properties": {
@@ -14209,7 +14350,17 @@
 										}
 									},
 									"additionalProperties": false,
-									"required": ["label", "tooltip"]
+									"required": ["label", "short_label", "tooltip"]
+								},
+								"score": {
+									"type": "object",
+									"properties": {
+										"label": {
+											"type": "string"
+										}
+									},
+									"additionalProperties": false,
+									"required": ["label"]
 								},
 								"tto": {
 									"type": "object",
@@ -14239,7 +14390,7 @@
 								}
 							},
 							"additionalProperties": false,
-							"required": ["dps", "hps", "tps", "apm", "dtps", "tmi", "cod", "tto", "oom"]
+							"required": ["dps", "hps", "tps", "apm", "dtps", "tmi", "cod", "score", "tto", "oom"]
 						},
 						"stop": {
 							"type": "string"
@@ -14268,7 +14419,18 @@
 						}
 					},
 					"additionalProperties": false,
-					"required": ["progress", "reference", "metrics", "stop", "stopping", "last_run", "reference_run", "freshness"]
+					"required": [
+						"margin_tooltip",
+						"spread_tooltip",
+						"progress",
+						"reference",
+						"metrics",
+						"stop",
+						"stopping",
+						"last_run",
+						"reference_run",
+						"freshness"
+					]
 				},
 				"character_stats": {
 					"type": "object",
@@ -14666,7 +14828,7 @@
 				}
 			},
 			"additionalProperties": false,
-			"required": ["encounter", "precision", "warnings", "buttons", "header", "results", "character_stats"]
+			"required": ["encounter", "score_mix", "precision", "warnings", "buttons", "header", "results", "character_stats"]
 		},
 		"saved_data_transfer": {
 			"type": "object",

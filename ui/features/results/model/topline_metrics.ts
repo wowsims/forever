@@ -5,6 +5,8 @@ import { Rogue } from '@sim/player/classes/rogue';
 import { Warrior } from '@sim/player/classes/warrior';
 import { PlayerSpecs } from '@sim/player/specs/index';
 import { ActionMetrics, type SimResult, type SimResultFilter } from '@sim/proto/sim_result';
+import { stDevToConf95 } from '@sim/utils/math';
+import { ROUND_Z95 } from '@sim/wasm/rounds_constants_auto_gen';
 import { DANGER_TEXT } from '@ui-kit/utils/colors';
 
 import { resultMetricCategories, resultMetricLabel, type ResultMetrics } from './sim_results';
@@ -15,6 +17,9 @@ export type ResultMetric = {
 	metric: keyof ResultMetrics;
 	name: string;
 	average: number;
+	/** The average's 95% margin. */
+	margin?: number;
+	/** The standard deviation, how much single fights differ. */
 	stdev?: number;
 	extraClass?: string;
 	unit?: ResultMetricUnit;
@@ -36,11 +41,12 @@ const TANK_SPECS = [Spec.SpecFeralBearDruid, Spec.SpecProtectionPaladin];
 const column = (
 	metric: keyof ResultMetrics,
 	average: number,
-	options: { stdev?: number; unit?: ResultMetricUnit; extraClass?: string } = {},
+	options: { margin?: number; stdev?: number; unit?: ResultMetricUnit; extraClass?: string } = {},
 ): ResultMetric => ({
 	metric,
 	name: resultMetricLabel(metric),
 	average,
+	margin: options.margin,
 	stdev: options.stdev,
 	extraClass: options.extraClass,
 	unit: options.unit,
@@ -57,6 +63,7 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 	const { showOutOfMana = false, displayMetrics } = options;
 
 	const players = simResult.getRaidIndexedPlayers(filter);
+	const errorOf = ({ stdev }: { stdev: number }) => ({ margin: stDevToConf95(stdev, simResult.iterations), stdev });
 
 	const resultColumns: ResultMetric[] = [];
 
@@ -72,24 +79,22 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 	const hpsColumn = isTank
 		? null
 		: targetIndex === null
-			? column('hps', playerMetrics.hps.avg, { stdev: playerMetrics.hps.stdev })
+			? column('hps', playerMetrics.hps.avg, errorOf(playerMetrics.hps))
 			: column('hps', filteredMetric?.hps ?? 0);
 	if (isHealer && hpsColumn) resultColumns.push(hpsColumn);
 
 	if (targetIndex === null) {
 		const { chanceOfDeath, dps: dpsMetrics, tps: tpsMetrics, dtps: dtpsMetrics, tmi: tmiMetrics } = playerMetrics;
 
-		resultColumns.push(column('dps', dpsMetrics.avg, { stdev: dpsMetrics.stdev }));
-		resultColumns.push(column('tps', tpsMetrics.avg, { stdev: tpsMetrics.stdev }));
+		resultColumns.push(column('dps', dpsMetrics.avg, errorOf(dpsMetrics)));
+		resultColumns.push(column('tps', tpsMetrics.avg, errorOf(tpsMetrics)));
 		resultColumns.push(column('apm', playerMetrics.actionsPerMinute(filter)));
-		resultColumns.push(column('dtps', dtpsMetrics.avg, { stdev: dtpsMetrics.stdev }));
+		resultColumns.push(column('dtps', dtpsMetrics.avg, errorOf(dtpsMetrics)));
 
-		resultColumns.push(column('tmi', tmiMetrics.avg, { stdev: tmiMetrics.stdev, unit: 'percentage' }));
+		resultColumns.push(column('tmi', tmiMetrics.avg, { ...errorOf(tmiMetrics), unit: 'percentage' }));
 
-		// A protection paladin's chance of death is the one number the sheet suppresses.
-		if (spec !== Spec.SpecProtectionPaladin) {
-			resultColumns.push(column('cod', chanceOfDeath.avg, { stdev: chanceOfDeath.stdev, unit: 'percentage' }));
-		}
+		// Its stdev is the error of the average already, so it has a margin and no spread.
+		resultColumns.push(column('cod', chanceOfDeath.avg, { margin: ROUND_Z95 * chanceOfDeath.stdev, unit: 'percentage' }));
 	} else {
 		if (filteredMetric) {
 			const { dps, tps } = filteredMetric;
@@ -111,7 +116,7 @@ export const toplineResultMetrics = (simResult: SimResult, filter?: SimResultFil
 
 	if (!isTank) {
 		if (!isHealer) {
-			resultColumns.push(column('tto', playerMetrics.tto.avg, { stdev: playerMetrics.tto.stdev, unit: 'seconds' }));
+			resultColumns.push(column('tto', playerMetrics.tto.avg, { ...errorOf(playerMetrics.tto), unit: 'seconds' }));
 		}
 		if (!isHealer && hpsColumn) resultColumns.push(hpsColumn);
 	}

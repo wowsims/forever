@@ -1710,7 +1710,7 @@
 			},
 			"ranking_metric": {
 				"label": "Rank by",
-				"tooltip": "Dictates which metric the results are sorted by. (DTPS and TMI rank the lowest first)"
+				"tooltip": "What your results are sorted by. For DTPS and CoD (Chance of Death), lower is better."
 			},
 			"groups": {
 				"enchants": "Enchants",
@@ -1846,6 +1846,18 @@
 			"current_gear": "Current gear",
 			"margin_of_error": "95% confidence interval of the mean {{metric}}. Rankings closer than this can change between runs.",
 			"other_margin_of_error": "95% confidence interval of the mean {{metric}}. The run stops on the metric it ranks by, so this one can be wider.",
+			"score": {
+				"margin_of_error": "95% confidence interval of the Score's difference to your current gear, which scores 1,000.",
+				"above_target": "Stopped at ±{{error}}%, needed ±{{target}}%",
+				"metric_margin": "95% confidence interval of the mean {{metric}}.",
+				"metric_above_target": "95% confidence interval of the mean {{metric}}. It is wider than the target, but the run only waits for the Score.",
+				"points": "{{metric}} counts for {{share}} of the Score and moves it by {{points}} points."
+			},
+			"nobody_died": {
+				"title": "Nobody died",
+				"body": "You never die in this fight, so Chance of Death (CoD) can't rank these results. Try DTPS instead.",
+				"body_score": "You never die in this fight, so Chance of Death (CoD) doesn't move the Score. Try DTPS to see what lowers the damage you take."
+			},
 			"tied_group": "Statistically tied — the order within this group can change between runs",
 			"encounters": "Encounters",
 			"encounters_caption": "The best set's {{metric}} and its difference from your current gear, per encounter. Pick one to see its ranking.",
@@ -1871,7 +1883,7 @@
 			"short_set": "S{{number}}",
 			"readout_rank": "#{{rank}} · {{dps}} {{metric}}",
 			"readout_current": "{{dps}} {{metric}}",
-			"readout_spread": "±{{spread}} per fight",
+			"readout_spread": "σ {{spread}}",
 			"not_ranked": "Not ranked",
 			"enchants_differ": "{{count}} enchants differ",
 			"enchants_differ_one": "{{count}} enchant differs",
@@ -3867,10 +3879,35 @@
 			"label": "Encounter",
 			"tooltip": "Loads a preset or saved encounter. (Changes the Settings tab's Encounter)"
 		},
+		"score_mix": {
+			"label": "Score mix",
+			"tooltip": {
+				"simple": "<p><b>Survival</b> looks at your Chance of Death (CoD): how often you die.</p><p><b>Damage</b> looks at your DPS.</p>",
+				"custom": "How much each metric counts. One percentage point of TMI or CoD (Chance of Death) counts as much as 1% of the others."
+			},
+			"worth": {
+				"both": "At this setting, one fewer death in 100 fights is worth {{dps}}% DPS.",
+				"deaths_only": "At this setting, only deaths count.",
+				"damage_only": "At this setting, only DPS counts."
+			},
+			"single_tooltip": "Your run against the reference, as one number. The reference is 1,000.",
+			"custom": "Custom",
+			"survival": "Survival",
+			"damage": "Damage",
+			"slider_label": "Survival or damage",
+			"margin": "How far off the Score can be. The reference is 1,000.",
+			"unscored": "{{metric}} averages 0 or less in the reference, so it has no percent change. Set it to 0 in the Score mix.",
+			"empty": "Set at least one number above 0 in the Score mix.",
+			"note": {
+				"off_target": "The target follows TPS.",
+				"on_target": "Runs until your Score meets the target. Deaths are random, so CoD may be off by more. Save a run as reference to see your Score.",
+				"on": "Save a run as reference to see your Score."
+			}
+		},
 		"precision": {
 			"settings": "Precision settings",
 			"target": "Target ± (%)",
-			"target_tooltip": "Keeps simulating until the 95% ± of the DPS is at most this percent of the average DPS. A tank's run follows TPS and a healer's HPS.",
+			"target_tooltip": "Keeps simulating until the 95% ± of the DPS is at most this percent of the average DPS. A tank's run follows TPS, or its Score while that is on, and a healer's HPS.",
 			"iterations_tooltip": "The iterations each run takes.",
 			"max_multiplier_tooltip": "The most iterations a run may take, in thousands. Empty sets no cap.",
 			"result": "±{{error}}% · {{iterations}} iterations",
@@ -4101,6 +4138,8 @@
 			"phase": "{{phase}} - {{status}}"
 		},
 		"results": {
+			"margin_tooltip": "Margin of error (95%): how far this average can be from the true one. More iterations make it smaller.",
+			"spread_tooltip": "Standard deviation (σ): how much single fights differ. About two in three land within this of the average. More iterations do not change it.",
 			"stop": "Stop",
 			"stopping": "Stopping...",
 			"last_run": "Last run",
@@ -4158,11 +4197,15 @@
 				},
 				"cod": {
 					"label": "Chance of Death",
+					"short_label": "CoD",
 					"tooltip": {
 						"title": "Chance of Death",
 						"description": "The percentage of iterations in which the player died, based on incoming damage from the enemies and incoming healing (see the Incoming HPS and Healing Cadence options).",
 						"note": "DTPS alone is not a good measure of tankiness because it is not affected by health and ignores damage spikes. Chance of Death attempts to capture overall tankiness."
 					}
+				},
+				"score": {
+					"label": "Score"
 				},
 				"tto": {
 					"label": "TTO",

@@ -5,7 +5,7 @@ import { translateSlotName } from '@i18n/localization';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import { ActionId } from '@sim/proto/action_id';
 import type { EquippedItem } from '@sim/proto/equipped_item';
-import { metricKeyOf } from '@sim/settings/display_metrics';
+import { gainPct, metricKeyOf } from '@sim/settings/display_metrics';
 import { csvText, type CsvValue, toCsv } from '@sim/utils/csv';
 
 import { encounterLabel } from '../builds/encounters';
@@ -15,7 +15,7 @@ import { settingsLabel } from '../builds/settings_entries';
 import { talentsLabel } from '../builds/talents';
 import { changedEnchantLabels } from './compare';
 import { formatBulkItemLabel } from './format';
-import { bulkRowMetrics, byGain, gainPct, otherRowMetrics } from './row_metrics';
+import { bulkRowMetrics, byGain, otherRowMetrics } from './row_metrics';
 
 export const BULK_RESULTS_CSV_FILE_NAME = 'wowsims-upgrades-results.csv';
 
@@ -93,7 +93,8 @@ export const bulkResultsCsv = (
 				diffPct,
 				...otherMetrics.flatMap((metric): CsvValue[] => {
 					const [other] = otherRowMetrics(result, entry.results, [metric], { drops });
-					return other ? [other.avg, other.plusMinus, other.diff, gainPct(other.diff, other.baselineAvg)] : ['', '', '', ''];
+					if (!other) return ['', '', '', ''];
+					return [other.avg, other.plusMinus, other.diff, other.baselineAvg ? gainPct(other.diff, other.baselineAvg) : ''];
 				}),
 				csvText(talentsLabel(result.talents)),
 				result.talents.talentsString,

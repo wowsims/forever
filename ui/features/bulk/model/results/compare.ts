@@ -10,11 +10,11 @@ import type {
 	TopGearResult,
 } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
+import { gainPct, lowerIsBetter, metricLead } from '@sim/settings/display_metrics';
 
 import { itemSlotUnchanged } from '../gear/swappable_slots';
 import { formatBulkItemLabel } from './format';
 import { bulkResultKey } from './results';
-import { gainPct, lowerIsBetter, metricLead } from './row_metrics';
 
 interface ComparedSet {
 	key: string;
@@ -76,8 +76,7 @@ export interface MatrixCell {
 	result: TopGearResult;
 	/**
 	 * The ranked metric over the reference's, in percent of the reference's: the current gear's, or the encounter's best
-	 * set's when the batch did not sim the current setup, or null where the reference's value is 0. Below 0 is the better
-	 * side for DTPS and TMI.
+	 * set's when the batch did not sim the current setup, or null where the reference's value is 0. Below 0 is the better side for a metric that ranks the lowest first.
 	 */
 	gainPct: number | null;
 	/** The set's place in the encounter's ranking, 1 for its best, or null on the current gear's row. */

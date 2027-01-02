@@ -139,7 +139,7 @@ describe('BulkSettings Drops run card on the fixture database', () => {
 		const labels = () => options().map(option => option.textContent);
 		const pressed = () => options().find(option => option.getAttribute('aria-pressed') === 'true')?.textContent;
 		const picker = () => screen.queryByTestId('bulk-ranking-metric-field');
-		const TANK = [metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.tmi.label];
+		const TANK = [metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.cod.short_label, metrics.score.label];
 
 		it('is left out with only DPS to offer, for damage metrics or for healing metrics on a spec that does not heal', () => {
 			const player = mount();
@@ -149,7 +149,7 @@ describe('BulkSettings Drops run card on the fixture database', () => {
 			expect(picker()).toBeNull();
 		});
 
-		it('offers a tank DPS, TPS, DTPS and TMI with threat and healing metrics shown, and no HPS', () => {
+		it('offers a tank DPS, TPS, DTPS, CoD and the Score with threat and healing metrics shown, and no HPS', () => {
 			const player = mount(PlayerSpecs.ProtectionWarrior);
 			act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true, showHealingMetrics: true }));
 

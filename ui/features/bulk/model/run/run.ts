@@ -34,7 +34,7 @@ import { createBulkSettingsProto } from '../gear/settings';
 import { BULK_MODE_FIELDS, bulkRunMode } from '../mode';
 import { type BulkFinishedRequest, rankEncounterResults } from '../results/results';
 import { type CoreBulkSimResult, runCoreBulkSim as runCoreBulkSimImpl } from './core_sim';
-import { rankingMetricOf } from './metric';
+import { type RankingOverrides, rankingOverrides } from './metric';
 import { BulkProgress, type BulkRequestIterations, type BulkStepsTiming, candidateGearProgress, requestIterationsProgress, simProgress } from './progress';
 import { bulkTopResults } from './top_results';
 
@@ -424,8 +424,8 @@ const buildsModePlan = (host: IndividualSimHost<any>, current: CurrentBuild, top
 	});
 };
 
-const gearModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number, rankingMetric: PrecisionMetric): BulkModeRun => ({
-	plan: gearModePlan(host, current, { bulkSettings: gearRequestSettings(host.player), overrides: { topResults, rankingMetric } }),
+const gearModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, topResults: number, ranking: RankingOverrides): BulkModeRun => ({
+	plan: gearModePlan(host, current, { bulkSettings: gearRequestSettings(host.player), overrides: { topResults, ...ranking } }),
 	topResults,
 });
 
@@ -451,11 +451,11 @@ const dropsModeRun = (host: IndividualSimHost<any>, current: CurrentBuild, runMe
 		const sets = dropsCombinedSets(player.sim.db, results, runSources, runFaction, runMetric);
 		const candidates = dropsCombinedCandidates(sets);
 		if (!candidates.length) return;
-		const { encounter, targetErrorPct } = drops.overrides;
+		const { encounter, targetErrorPct, rankingMetric, scoreWeights } = drops.overrides;
 		const [result] = await runStep([
 			{
 				bulkSettings: BulkSettings.create(),
-				overrides: { encounter, candidates, rankToBaseline: true, targetErrorPct, rankingMetric: runMetric },
+				overrides: { encounter, candidates, rankToBaseline: true, targetErrorPct, rankingMetric, scoreWeights },
 				title: i18n.t('bulk_tab.progress.combined_gain_rounds'),
 			},
 		]);
@@ -559,14 +559,15 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 	const runMode = bulkRunMode(powerTools, bulkState(player).mode);
 	const builds = runMode === 'builds';
 	const topResults = bulkTopResults(powerTools, bulkState(player));
-	const metric = rankingMetricOf(host, runMode);
+	const ranking = rankingOverrides(host, runMode);
+	const metric = ranking.rankingMetric;
 	const current = { talentsString: player.getTalentsString(), rotation: APLRotation.clone(player.aplRotation) };
 	// Read before `waitForInit`: Simulate is enabled only once the sim is ready, so the database is loaded.
 	const mode: BulkModeRun = builds
 		? { plan: buildsModePlan(host, current, topResults, metric), topResults }
 		: runMode === 'drops'
 			? dropsModeRun(host, current, metric)
-			: gearModeRun(host, current, topResults, metric);
+			: gearModeRun(host, current, topResults, ranking);
 	const { plan, lastStep } = mode;
 	if (!plan.length) return;
 
@@ -635,7 +636,7 @@ export const runBulkBatch = async (host: IndividualSimHost<any>) => {
 				isCurrent: encounterPlan.encounter.isCurrent,
 				duration: encounterPlan.encounter.encounter.duration,
 				durationVariation: encounterPlan.encounter.encounter.durationVariation,
-				results: rankEncounterResults(finished, baseGear, mode.topResults, metric),
+				results: rankEncounterResults(finished, baseGear, mode.topResults, metric, ranking.scoreWeights),
 			});
 		}
 		// After the push, so a cancel or error here keeps the run's own results. Its requests go out as they are, as the

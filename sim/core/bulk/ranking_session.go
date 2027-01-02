@@ -87,11 +87,11 @@ func BulkRankingClose(request *proto.BulkRankingCloseRequest) {
 }
 
 // A block's values as Extract gives them natively, from the ranked metric's and the others' behind it.
-func (ranking *bulkRanking) blockMetricValues(block *proto.BulkRankingBlock) rounds.MetricValues {
-	var values rounds.MetricValues
+func (ranking *bulkRanking) blockMetricValues(block *proto.BulkRankingBlock) rounds.RankedValues {
+	var values rounds.RankedValues
 	others := block.OtherValues
 	for index := range values {
-		if index == rounds.MetricIndex(ranking.metric) {
+		if index == rounds.RankedIndex(ranking.metric) {
 			values[index] = block.Values
 			continue
 		}
@@ -144,7 +144,7 @@ func BulkRankingDecide(request *proto.BulkRankingDecideRequest) (result *proto.B
 	if !slices.Equal(blockLanes, live) {
 		return fail(bulkRankingError("Round %d holds blocks of lanes %v, where lanes %v are live.", request.Round, blockLanes, live))
 	}
-	values := make([]rounds.MetricValues, len(request.Blocks))
+	values := make([]rounds.RankedValues, len(request.Blocks))
 	for i, block := range request.Blocks {
 		if len(block.Values) != BulkRankingBlockIterations {
 			return fail(bulkRankingError("Round %d's block of lane %d holds %d values, where a block holds %d.", request.Round, live[i], len(block.Values), BulkRankingBlockIterations))
@@ -157,6 +157,9 @@ func BulkRankingDecide(request *proto.BulkRankingDecideRequest) (result *proto.B
 	}
 
 	decision := ranking.Decide(request.Round, live, values)
+	if ranking.err != nil {
+		return fail(ranking.err)
+	}
 	session.round++
 	decideResult := &proto.BulkRankingDecideResult{
 		Leave:               decision.Leave,

@@ -5,9 +5,10 @@ import type { BulkDropsCombined, BulkRankedResult, BulkResults } from '@sim/bulk
 import { getBulkPlayerHands } from '@sim/bulk/utils';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
-import { PRECISION_METRICS } from '@sim/settings/display_metrics';
+import { useUiStore } from '@sim/hooks/useUiStore';
+import { RANKING_METRICS } from '@sim/settings/display_metrics';
 import { BULK_DROPS_ITEM_ORDERS, type BulkDropsItemOrder, type BulkDropsOrder, type BulkDropsView } from '@sim/state/sim_store';
-import { formatDeltaText, formatSignificance } from '@sim/utils/format';
+import { formatSignificance } from '@sim/utils/format';
 import { BooleanPicker } from '@ui-kit/BooleanPicker';
 import { Box } from '@ui-kit/Box';
 import { Button } from '@ui-kit/Button';
@@ -28,15 +29,17 @@ import { useOtherMetrics } from '../../hooks/useOtherMetrics';
 import { useRankingMetric } from '../../hooks/useRankingMetric';
 import { dropsDowngrades, dropsItemsView, dropsOrderedGroups, dropsOrders, dropsRunGroups, type DropsStale, dropsStale } from '../../model/drops/results';
 import { setDropsHideDowngrades, setDropsItemOrder, setDropsOrder, setDropsView } from '../../model/drops/settings';
+import { formatBulkDelta } from '../../model/results/format';
 import { equipAndToast } from '../../model/results/results';
-import { bulkRowMetrics, lowerIsBetter, otherRowMetrics } from '../../model/results/row_metrics';
+import { bulkRowMetrics } from '../../model/results/row_metrics';
 import { metricLabel } from '../../model/run/metric';
 import { runBulkBatch } from '../../model/run/run';
-import { BulkOtherMetrics } from '../BulkOtherMetrics';
+import { BulkNobodyDiedNote } from '../BulkNobodyDiedNote';
 import { BulkRankingList } from '../BulkRankingList';
 import { BulkResultRowView } from '../BulkResults/BulkResultRow';
 import { BulkResultSlots } from '../BulkResults/BulkResultSlots';
 import { BulkResultsCsvButton } from '../BulkResultsCsvButton';
+import { BulkRowMetrics } from '../BulkRowMetrics';
 import { DropsItemLabel } from '../DropsItemLabel';
 import { DropsSlotSection } from '../DropsSlotSection';
 import { DropsSourceCardView } from '../DropsSourceCard';
@@ -234,7 +237,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const runKey = useBulkState(slice => slice.dropsRunKey);
 	const key = useBulkState(slice => slice.dropsCurrentKey);
 	const { selected } = useDropsSetup();
-	const metric = PRECISION_METRICS[useRankingMetric().shown];
+	const metric = RANKING_METRICS[useRankingMetric().shown];
 	const stale = useMemo(
 		() => dropsStale(results, gear, { selected: runSelected, key: runKey }, { selected, metric, key }),
 		[results, gear, runSelected, runKey, selected, metric, key],
@@ -247,6 +250,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	);
 	const hands = useMemo(() => getBulkPlayerHands(player), [player]);
 	const otherMetrics = useOtherMetrics(runMetric);
+	const powerTools = useUiStore('showPowerTools');
 	const downgrades = useMemo(() => dropsDowngrades(results, run, source, otherMetrics), [results, run, source, otherMetrics]);
 	const items = useMemo(
 		() => dropsItemsView(results, run, { source, bySlot: itemOrder === 'slot', hands, hidden: hideDowngrades ? downgrades : undefined }),
@@ -288,20 +292,19 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 	const renderRow = (row: BulkRankedResult) => {
 		const { newItem, slot, sources } = run.rowDetails.get(row)!;
 		const isCurrent = row === current;
-		const { avg, plusMinus, diff, significance } = bulkRowMetrics(row, results, { drops: true });
-		const currentAvg = current.dpsMetrics.avg;
+		const { avg, plusMinus, spread, diff, significance } = bulkRowMetrics(row, results, { drops: true });
 		return (
 			<BulkResultRowView
 				showDamage
 				avg={avg}
 				unit={unit}
 				plusMinus={plusMinus}
+				spread={powerTools ? spread : 0}
+				scored={!!results.scoreWeights}
 				isBase={isCurrent}
-				delta={formatDeltaText(currentAvg, currentAvg + diff, 2, lowerIsBetter(runMetric), stale !== null || !significance.isDiff, true)}
+				delta={formatBulkDelta(current.dpsMetrics.avg, diff, runMetric, stale !== null || !significance.isDiff)}
 				significance={isCurrent ? '' : formatSignificance(significance)}
-				otherMetrics={
-					<BulkOtherMetrics metrics={otherRowMetrics(row, results, otherMetrics, { drops: true })} isBase={isCurrent} noColor={stale !== null} />
-				}
+				otherMetrics={<BulkRowMetrics row={row} results={results} metrics={otherMetrics} drops isBase={isCurrent} noColor={stale !== null} />}
 				equipped={!isCurrent && row.gear.equals(gear)}
 				onEquip={() => equip(row)}>
 				{!isCurrent && (
@@ -334,7 +337,12 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 					),
 				}
 			}
-			summary={<DropsSummaryView {...run.summary} unit={unit} />}
+			summary={
+				<>
+					<BulkNobodyDiedNote results={results} />
+					<DropsSummaryView {...run.summary} unit={unit} showSpread={powerTools} />
+				</>
+			}
 			view={view}
 			onViewChange={next => {
 				trackResults('view', next);

@@ -1,5 +1,6 @@
 import { useSim } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
+import { useUiStore } from '@sim/hooks/useUiStore';
 import { useMemo } from 'react';
 
 import { useSimResult } from '../../hooks/useSimResult';
@@ -9,6 +10,7 @@ import { ResultMetricList } from '../ResultMetricList';
 export const ToplineResults = () => {
 	const resultData = useSimResult();
 	const displayMetrics = useDisplayMetrics(useSim());
+	const powerTools = useUiStore('showPowerTools');
 
 	const metrics = useMemo(() => {
 		if (!resultData) return null;
@@ -19,7 +21,7 @@ export const ToplineResults = () => {
 
 	return (
 		<div data-testid="topline-results-root" className="pb-6">
-			{metrics && <ResultMetricList metrics={metrics} layout="row" />}
+			{metrics && <ResultMetricList metrics={metrics} layout="row" showSpread={powerTools} />}
 		</div>
 	);
 };

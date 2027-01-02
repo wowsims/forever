@@ -3,9 +3,10 @@ import i18n from '@i18n/config';
 import type { BulkRankedResult, BulkResults } from '@sim/bulk/types';
 import { useSimHost } from '@sim/context/SimHostContext';
 import { useDisplayMetrics } from '@sim/hooks/useDisplayMetrics';
+import { useUiStore } from '@sim/hooks/useUiStore';
 import type { TalentsConfig } from '@sim/talents/config';
 import { classTalentsConfig } from '@sim/talents/factory';
-import { type DeltaText, formatDeltaText, formatSignificance } from '@sim/utils/format';
+import { type DeltaText, formatSignificance } from '@sim/utils/format';
 import { Button } from '@ui-kit/Button';
 import { Icon } from '@ui-kit/Icon';
 import { Pill } from '@ui-kit/Pill';
@@ -19,12 +20,14 @@ import { rotationLabel } from '../../model/builds/rotations';
 import { settingsLabel } from '../../model/builds/settings_entries';
 import { talentsLabel } from '../../model/builds/talents';
 import { changedEnchantLabels } from '../../model/results/compare';
+import { formatBulkDelta } from '../../model/results/format';
 import { bulkResultKey, equipAndAnnounce } from '../../model/results/results';
-import { bulkRowMetrics, lowerIsBetter, otherRowMetrics } from '../../model/results/row_metrics';
+import { bulkRowMetrics } from '../../model/results/row_metrics';
+import { scoreAboveTarget } from '../../model/results/score';
 import { metricLabel } from '../../model/run/metric';
 import { BulkDpsCell } from '../BulkDpsCell';
 import { BulkEnchantsDiffer } from '../BulkEnchantsDiffer';
-import { BulkOtherMetrics } from '../BulkOtherMetrics';
+import { BulkRowMetrics } from '../BulkRowMetrics';
 import { BulkSetupLabel, type BulkSetupLabels, BulkSetupLines, bulkSetupText } from '../BulkSetupLabel';
 import { BulkTalentsGrid, bulkTalentsText } from '../BulkTalentsGrid';
 import { BulkResultSlots } from './BulkResultSlots';
@@ -36,6 +39,12 @@ export interface BulkResultRowViewProps {
 	unit?: string;
 	/** The 95% margin of `avg` (`bulkRowMetrics`). Zero leaves it out. */
 	plusMinus: number;
+	/** The standard deviation of the row's single fights. Zero leaves it out. */
+	spread?: number;
+	/** The run ranked on a Score: `otherMetrics` shows the row's difference to the current gear, so the value has no delta under it. */
+	scored?: boolean;
+	/** A line under `avg`, such as a margin above the run's target. */
+	warning?: string;
 	/** The current gear's row: named so, with no delta and no Equip. */
 	isBase: boolean;
 	/** The reference row: no delta. */
@@ -73,6 +82,9 @@ export const BulkResultRowView = ({
 	avg,
 	unit,
 	plusMinus,
+	spread,
+	scored = false,
+	warning,
 	isBase,
 	isReference = false,
 	delta,
@@ -97,8 +109,8 @@ export const BulkResultRowView = ({
 		<div
 			className="flex items-center gap-4 not-last:not-only:mb-6 not-last:not-only:border-b not-last:not-only:border-b-border not-last:not-only:pb-6 max-md:flex-wrap"
 			data-testid="bulk-sim-result-root">
-			{/* Wide enough for "9,999.99 DPS(±1)" and its pill on one line each, so every row's gear starts at the same x. */}
-			<div className="w-52 shrink-0" data-testid="results-sim">
+			{/* Wide enough for "TPS 9,999.9 ±9.9 · σ 999 -99.99 (9.99%)" on one line, so every row's gear starts at the same x. A Score's lines hold a column more. */}
+			<div className={clsx('max-w-full shrink-0', scored ? 'w-96' : 'w-80')} data-testid="results-sim">
 				{showDamage ? (
 					<BulkDpsCell
 						testId="results-sim-dps"
@@ -106,7 +118,10 @@ export const BulkResultRowView = ({
 						avg={avg}
 						unit={unit}
 						plusMinus={plusMinus}
-						diff={isBase || isReference ? null : { ...delta, significance }}
+						spread={spread}
+						marginTooltip={scored ? `${i18n.t('bulk_tab.results.score.margin_of_error')} ${significance}` : undefined}
+						warning={warning}
+						diff={isBase || isReference || scored ? null : { ...delta, significance }}
 					/>
 				) : (
 					isBase && <span className="text-sm">{i18n.t('bulk_tab.results.current_gear')}</span>
@@ -207,12 +222,13 @@ export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowP
 	const { damage: showDamage } = useDisplayMetrics(host.sim);
 	const { originalGearResults: baseResult, currentGear, metric } = results;
 	const otherMetrics = useOtherMetrics(metric);
+	const powerTools = useUiStore('showPowerTools');
 
-	const { avg, plusMinus, diff, significance } = bulkRowMetrics(result, results);
+	const { avg, plusMinus, spread, diff, significance } = bulkRowMetrics(result, results);
 	const isReference = bulkResultKey(result) === bulkResultKey(baseResult);
 	const isBaseResult = isReference && results.referenceIsCurrent;
 	const gearUnchanged = !isBaseResult && result.gear.equals(currentGear);
-	const delta = formatDeltaText(baseResult.dpsMetrics.avg, baseResult.dpsMetrics.avg + diff, 2, lowerIsBetter(metric), !significance.isDiff, true);
+	const delta = formatBulkDelta(baseResult.dpsMetrics.avg, diff, metric, !significance.isDiff);
 
 	// Gear-mode rows carry no settings. A Builds row names all four parts of its build, shared with every other row or
 	// not.
@@ -225,11 +241,14 @@ export const BulkResultRow = ({ result, results, onActivateTab }: BulkResultRowP
 			avg={avg}
 			unit={metricLabel(metric)}
 			plusMinus={plusMinus}
+			spread={powerTools ? spread : 0}
+			scored={!!results.scoreWeights}
+			warning={powerTools ? scoreAboveTarget(result, plusMinus) : undefined}
 			isBase={isBaseResult}
 			isReference={isReference}
 			delta={delta}
 			significance={formatSignificance(significance)}
-			otherMetrics={<BulkOtherMetrics metrics={otherRowMetrics(result, results, otherMetrics)} isBase={isBaseResult} />}
+			otherMetrics={<BulkRowMetrics row={result} results={results} metrics={otherMetrics} isBase={isBaseResult} />}
 			gearSetup={result.gearSetup ? gearSetupLabel(result.gearSetup) : builds ? i18n.t('bulk_tab.results.current_gear') : null}
 			enchants={changedEnchantLabels(result)}
 			talents={

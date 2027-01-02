@@ -88,6 +88,7 @@ export async function runCoreBulkSim(
 			pairedErrorToBaseline: topResult.pairedErrorToBaseline,
 			pairedDiffToBaseline: topResult.pairedDiffToBaseline,
 			tieGroup: topResult.tieGroup,
+			scoreTargetErrorPct: topResult.scoreTargetErrorPct,
 			otherMetrics: topResult.otherMetrics,
 		}));
 

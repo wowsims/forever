@@ -11,15 +11,23 @@ const meta = {
 	tags: ['autodocs'],
 	args: {
 		metrics: [
-			{ metric: PrecisionMetric.PrecisionMetricTps, baselineAvg: 1210.4, avg: 1234.5, plusMinus: 3.1, diff: 24.1, significance: significant },
-			{ metric: PrecisionMetric.PrecisionMetricDtps, baselineAvg: 402.6, avg: 396.2, plusMinus: 1.4, diff: -6.4, significance: significant },
-			{ metric: PrecisionMetric.PrecisionMetricTmi, baselineAvg: 58.1, avg: 58.4, plusMinus: 0.6, diff: 0.3, significance: { z: 0.9, isDiff: false } },
+			{ metric: PrecisionMetric.PrecisionMetricTps, baselineAvg: 1210.4, avg: 1234.5, plusMinus: 3.1, spread: 68, diff: 24.1, significance: significant },
+			{ metric: PrecisionMetric.PrecisionMetricDtps, baselineAvg: 402.6, avg: 396.2, plusMinus: 1.4, spread: 49, diff: -6.4, significance: significant },
+			{
+				metric: PrecisionMetric.PrecisionMetricTmi,
+				baselineAvg: 58.1,
+				avg: 58.4,
+				plusMinus: 0.6,
+				spread: 3.2,
+				diff: 0.3,
+				significance: { z: 0.9, isDiff: false },
+			},
 		],
 	},
 	argTypes: { metrics: { control: 'object' } },
 	decorators: [
 		Story => (
-			<div className="w-52">
+			<div className="w-80">
 				<Story />
 			</div>
 		),

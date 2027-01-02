@@ -1,4 +1,5 @@
 import { PrecisionCog } from '@features/components/PrecisionCog';
+import { ScoreMixField } from '@features/components/ScoreMixField';
 import { EnchantPresets } from '@features/enchant-presets/components/EnchantPresets';
 import { SimEncounterPicker } from '@features/encounter/components/SimEncounterPicker';
 import { PrecisionMetric } from '@generated/proto/api';
@@ -8,7 +9,7 @@ import { BulkSimItemSlot, getBulkPlayerCanDualWield } from '@sim/bulk/utils';
 import { usePlayer, useSimHost } from '@sim/context/SimHostContext';
 import { usePlayerStore } from '@sim/hooks/usePlayerStore';
 import { useSimReady } from '@sim/hooks/useSimReady';
-import { PRECISION_METRICS } from '@sim/settings/display_metrics';
+import { RANKING_METRICS } from '@sim/settings/display_metrics';
 import { formatToNumber } from '@sim/utils/format';
 import { Accordion, AccordionItem } from '@ui-kit/Accordion';
 import { Button } from '@ui-kit/Button';
@@ -307,16 +308,19 @@ const useRunCard = () => {
 	const { runMode, offered, shown } = useRankingMetric();
 	const rankingMetric =
 		offered.length > 1 ? (
-			<RankingMetricField
-				options={offered}
-				value={shown}
-				disabled={isRunning}
-				onChange={metric => {
-					if (runMode === 'drops')
-						trackEvent({ action: 'settings', category: 'drops', label: 'metric', value: PrecisionMetric[PRECISION_METRICS[metric]] });
-					setRankingMetric(host.player, runMode, PRECISION_METRICS[metric]);
-				}}
-			/>
+			<>
+				<RankingMetricField
+					options={offered}
+					value={shown}
+					disabled={isRunning}
+					onChange={metric => {
+						if (runMode === 'drops')
+							trackEvent({ action: 'settings', category: 'drops', label: 'metric', value: PrecisionMetric[RANKING_METRICS[metric]] });
+						setRankingMetric(host.player, runMode, RANKING_METRICS[metric]);
+					}}
+				/>
+				{shown === 'score' && <ScoreMixField idPrefix="bulk-score" disabled={isRunning} />}
+			</>
 		) : null;
 	return { ready, isRunning, powerTools, limits: bulkRunLimits(host.sim.isNative, powerTools), rankingMetric, onRun: () => void runBulkBatch(host) };
 };

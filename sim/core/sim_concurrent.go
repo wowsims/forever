@@ -322,6 +322,7 @@ func (rsrc *raidSimResultCombiner) combineUnitMetrics(base *proto.UnitMetrics, a
 	rsrc.weigh(&base.ChanceOfDeath, add.ChanceOfDeath)
 
 	base.DeathSeeds = append(base.DeathSeeds, add.DeathSeeds...)
+	base.Died = append(base.Died, add.Died...)
 
 	for _, addAction := range add.Actions {
 		rsrc.addActionMetrics(base, addAction)

@@ -15,9 +15,9 @@ export const pairedMargin95 = (row: TopGearResult): number => ROUND_Z95 * (row.p
 export const rowsZTest = (a: TopGearResult, b: TopGearResult, iterations: number): { z: number; isDiff: boolean } =>
 	zTest(rowIterations(a, iterations), a.dpsMetrics.avg, a.dpsMetrics.stdev, rowIterations(b, iterations), b.dpsMetrics.avg, b.dpsMetrics.stdev);
 
-/** A paired error > 0 and a paired difference other than 0: a decoded response holds 0 for a difference the backend never set. */
+/** A paired error above 0. Its paired difference may be 0: a tank can die as often in two gear sets. */
 export const hasPairedDiffToBaseline = (row: TopGearResult): row is TopGearResult & { pairedErrorToBaseline: number; pairedDiffToBaseline: number } =>
-	!!row.pairedErrorToBaseline && !!row.pairedDiffToBaseline;
+	!!row.pairedErrorToBaseline;
 
 /**
  * A row other than the baseline whose paired error to it is 0, at another iteration count than the baseline's: its

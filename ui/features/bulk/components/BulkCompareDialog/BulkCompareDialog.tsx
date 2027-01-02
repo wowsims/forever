@@ -1,4 +1,5 @@
 import { formatEncounterDuration } from '@features/encounter/model/encounter_list';
+import { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
@@ -28,18 +29,20 @@ const shortLabel = (number: number) => t('short_set', { number });
 const differenceText = ({ result }: MatrixCell, entry: BulkEncounterResults): string =>
 	formatDeltaText(entry.results.originalGearResults.dpsMetrics.avg, result.dpsMetrics.avg, 2, undefined, true).text;
 
-// The rank and the ranked metric with the fight-to-fight spread, the ± the sim results card shows, then the difference
+// The rank and the ranked metric with the single fights' standard deviation, the σ the sim results card shows, then the difference
 // from the reference: the current gear, or the encounter's best set when the batch did not sim the current setup. The
-// cell's own percentage of the reference's value follows, unless that value is 0.
+// cell's own percentage of the reference's value follows, unless that value is 0. The chance
+// of death has no σ.
 const cellTooltip = (cell: MatrixCell, entry: BulkEncounterResults): string => {
 	const { result, rank, gainPct } = cell;
 	const { avg, stdev } = result.dpsMetrics;
 	const dps = formatBulkDps(avg);
 	const metric = metricLabel(entry.results.metric);
-	const spread = t('readout_spread', { spread: formatToNumber(stdev, { maximumFractionDigits: 0 }) });
-	if (rank === null) return `${t('readout_current', { dps, metric })} ${spread}`;
+	const death = entry.results.metric === PrecisionMetric.PrecisionMetricCod;
+	const spread = death ? '' : ` ${t('readout_spread', { spread: formatToNumber(stdev, { maximumFractionDigits: 0 }) })}`;
+	if (rank === null) return `${t('readout_current', { dps, metric })}${spread}`;
 	const pct = gainPct === null ? '' : ` (${formatBulkPct(gainPct)})`;
-	return `${t('readout_rank', { rank, dps, metric })} ${spread} · ${differenceText(cell, entry)}${pct}`;
+	return `${t('readout_rank', { rank, dps, metric })}${spread} · ${differenceText(cell, entry)}${pct}`;
 };
 
 // A set that changes no item (current gear under another talent setup) says so, as the result rows do.

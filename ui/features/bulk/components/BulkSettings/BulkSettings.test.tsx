@@ -743,11 +743,62 @@ describe('BulkSettings Rank by', () => {
 		expect(picker()).toBeNull();
 	});
 
-	it.each(MODES)('in %s, offers a tank DPS, TPS, DTPS and TMI with threat metrics shown', mode => {
+	it.each(MODES)('in %s, offers a tank DPS, TPS, DTPS and CoD with threat metrics shown, and the Score outside Builds', mode => {
 		const { player } = mount({ mode, playerSpec: PlayerSpecs.ProtectionWarrior });
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
 
-		expect(labels()).toEqual([metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.tmi.label]);
+		const single = [metrics.dps.label, metrics.tps.label, metrics.dtps.label, metrics.cod.short_label];
+		expect(labels()).toEqual(mode === 'builds' ? single : [...single, metrics.score.label]);
+	});
+
+	it('sets the Score mix on one slider, and with power tools by a number per metric too, each kept as the other is picked', async () => {
+		const { player } = mount({ mode: 'gear', powerTools: false, playerSpec: PlayerSpecs.ProtectionWarrior });
+		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
+		const field = () => screen.getByTestId('score-mix-field');
+		const sliderText = () => within(field()).getByRole('slider').getAttribute('aria-valuetext');
+		expect(screen.queryByTestId('score-mix-field')).toBeNull();
+
+		await userEvent.click(options()[4]);
+		expect(within(field()).queryByRole('switch')).toBeNull();
+		expect(sliderText()).toBe('Survival 40%, Damage 60%');
+		fireEvent.keyDown(within(field()).getByRole('slider'), { key: 'ArrowLeft' });
+		expect(sliderText()).toBe('Survival 41%, Damage 59%');
+
+		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
+		await userEvent.click(within(field()).getByRole('switch', { name: 'Custom' }));
+		const deaths = within(field()).getByLabelText(metrics.cod.short_label);
+		await userEvent.clear(deaths);
+		await userEvent.type(deaths, '30');
+		await userEvent.tab();
+
+		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({
+			scoreCustom: true,
+			scoreWeights: { dps: 10, tps: 70, dtps: 10, tmi: 5, cod: 30 },
+			scoreSlider: { dps: 59, cod: 41 },
+		});
+		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: false }));
+		expect(sliderText()).toBe('Survival 41%, Damage 59%');
+	});
+
+	it('moves the slider’s numbers during a drag, and changes the mix and the count once, on release', async () => {
+		const { player } = mount({ mode: 'drops', playerSpec: PlayerSpecs.ProtectionWarrior });
+		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
+		await userEvent.click(options()[4]);
+		const slider = screen.getByRole('slider');
+		const control = slider.closest('.ui-slider-control')!;
+		vi.spyOn(control, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 14));
+		const version = bulkState(player).v.settings;
+		const mix = () => bulkState(player).scoreSlider;
+
+		fireEvent.pointerDown(control, { button: 0, clientX: 60, pointerId: 1 });
+		fireEvent.pointerMove(document, { buttons: 1, clientX: 70, pointerId: 1 });
+		fireEvent.pointerMove(document, { buttons: 1, clientX: 80, pointerId: 1 });
+		expect(slider.getAttribute('aria-valuetext')).toBe('Survival 20%, Damage 80%');
+		expect([mix(), bulkState(player).v.settings]).toEqual([null, version]);
+
+		fireEvent.pointerUp(document, { clientX: 80, pointerId: 1 });
+		expect(mix()).toEqual({ dps: 80, cod: 20, tps: 0, dtps: 0, tmi: 0 });
+		expect(bulkState(player).v.settings).toBe(version + 1);
 	});
 
 	it.each([
@@ -760,8 +811,11 @@ describe('BulkSettings Rank by', () => {
 
 		await userEvent.click(options()[3]);
 
-		expect(pressed()).toBe(metrics.tmi.label);
-		expect(loadStoredBulkRankingMetrics(player)).toEqual({ [mode]: PrecisionMetric.PrecisionMetricTmi, [other]: PrecisionMetric.PrecisionMetricDps });
+		expect(pressed()).toBe(metrics.cod.short_label);
+		expect(loadStoredBulkRankingMetrics(player)).toMatchObject({
+			[mode]: PrecisionMetric.PrecisionMetricCod,
+			[other]: PrecisionMetric.PrecisionMetricDps,
+		});
 		expect(bulkState(player).v.settings).toBe(version);
 
 		act(() => patchBulkState(player, { mode: other }));
@@ -772,7 +826,7 @@ describe('BulkSettings Rank by', () => {
 		const { player } = mount({ mode: 'builds', powerTools: false, playerSpec: PlayerSpecs.ProtectionWarrior });
 		act(() => {
 			patchSlice(player.sim.store, 'ui', { showThreatMetrics: true });
-			patchBulkState(player, { gearMetric: PrecisionMetric.PrecisionMetricDtps, buildsMetric: PrecisionMetric.PrecisionMetricTmi });
+			patchBulkState(player, { gearMetric: PrecisionMetric.PrecisionMetricDtps, buildsMetric: PrecisionMetric.PrecisionMetricCod });
 		});
 
 		expect(pressed()).toBe(metrics.dtps.label);

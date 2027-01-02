@@ -44,11 +44,11 @@ func bulkSimDistributionMetrics(lane *rankingLane, seed int64) *proto.Distributi
 // A row's metrics besides the ranked one, in PrecisionMetric order.
 func (ranking *bulkRanking) otherMetricResults(lane int32) []*proto.BulkMetricResult {
 	var results []*proto.BulkMetricResult
-	for metric := proto.PrecisionMetric_PrecisionMetricDps; metric <= proto.PrecisionMetric_PrecisionMetricTmi; metric++ {
-		if metric == ranking.metric {
+	for metric := proto.PrecisionMetric_PrecisionMetricDps; metric <= proto.PrecisionMetric_PrecisionMetricCod; metric++ {
+		if metric == ranking.metric || metric == proto.PrecisionMetric_PrecisionMetricScore {
 			continue
 		}
-		other := ranking.lanes[lane].others[rounds.MetricIndex(metric)]
+		other := ranking.lanes[lane].others[rounds.RankedIndex(metric)]
 		results = append(results, &proto.BulkMetricResult{
 			Metric: metric,
 			Distribution: &proto.DistributionMetrics{

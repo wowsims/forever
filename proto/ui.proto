@@ -692,6 +692,11 @@ message BulkTopResults {
 message BulkRankingMetrics {
 	PrecisionMetric gear = 1;
 	PrecisionMetric builds = 2;
+	// The Score's mix, the same in every mode and in the single sim. Each part is unset until the player changes it.
+	ScoreWeights score_weights = 3; // The custom one.
+	bool single_score = 4; // The single sim shows and follows the Score while power tools are on.
+	ScoreWeights score_slider = 5; // The slider's, the chance of death and DPS alone.
+	bool score_custom = 6; // The custom one counts while power tools are on, else the slider's.
 }
 
 // Local storage data for Drops mode. The view and both orders hold a value of `BULK_DROPS_VIEWS`, `BULK_DROPS_ORDERS`

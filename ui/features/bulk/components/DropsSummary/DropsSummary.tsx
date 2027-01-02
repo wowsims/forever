@@ -8,7 +8,7 @@ import { formatBulkDps, formatBulkPct } from '../../model/results/format';
 import { BulkDpsCell } from '../BulkDpsCell';
 
 /** With no card to farm first, the tile shows a dash beside a best drop. `unit` labels the current gear's value. */
-export type DropsSummaryViewProps = DropsSummary & { unit: string };
+export type DropsSummaryViewProps = DropsSummary & { unit: string; showSpread: boolean };
 
 const t = (key: string, options: { count?: number; total?: number } = {}) => i18n.t(`bulk_tab.drops.results.${key}`, options);
 
@@ -27,12 +27,12 @@ const Tile = ({ title, testId, children }: TileProps) => (
 
 const None = () => <span className="text-gray-400">{t('no_upgrade')}</span>;
 
-export const DropsSummaryView = ({ current, bestDrop, farmFirst, unit }: DropsSummaryViewProps) => {
+export const DropsSummaryView = ({ current, bestDrop, farmFirst, unit, showSpread }: DropsSummaryViewProps) => {
 	const tooltipId = useId();
 	return (
 		<div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
 			<Tile title={i18n.t('bulk_tab.results.current_gear')} testId="drops-summary-current">
-				<BulkDpsCell avg={current.avg} unit={unit} plusMinus={current.plusMinus} diff={null} />
+				<BulkDpsCell avg={current.avg} unit={unit} plusMinus={current.plusMinus} spread={showSpread ? current.spread : 0} diff={null} />
 			</Tile>
 			<Tile title={t('best_drop')} testId="drops-summary-best-drop">
 				{bestDrop ? (

@@ -1,4 +1,4 @@
-import { PrecisionMetric } from '@generated/proto/api';
+import { PrecisionMetric, ScoreWeights } from '@generated/proto/api';
 import { Faction, ItemSlot, ItemSpec } from '@generated/proto/common';
 import { ContentPhase, DungeonDifficulty, type UIEnchant, type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import { translateSlotName } from '@i18n/localization';
@@ -28,6 +28,7 @@ import {
 	DRAKKISATH,
 	dropsDbFixture,
 	dropsItemsFixture,
+	dropsMetrics,
 	dropsNamesFixture,
 	dropsOtherMetric,
 	dropsResultsFixture,
@@ -86,8 +87,10 @@ interface MountOptions {
 	itemsOf?: (items: UIItem[]) => UIItem[];
 	combined?: BulkSlice['dropsCombined'];
 	runMetric?: PrecisionMetric;
+	/** What a run on the Score weighed. */
+	scoreWeights?: ScoreWeights;
 	threat?: boolean;
-	/** A Protection warrior, offered DTPS and TMI while threat metrics show. */
+	/** A Protection warrior, offered DTPS and CoD while threat metrics show. */
 	tank?: boolean;
 }
 
@@ -103,6 +106,7 @@ const mount = ({
 	itemsOf,
 	combined = null,
 	runMetric = PrecisionMetric.PrecisionMetricDps,
+	scoreWeights,
 	threat = false,
 	tank = false,
 }: MountOptions = {}) => {
@@ -110,7 +114,7 @@ const mount = ({
 	const { dropsResults, dropsRunSources } = dropsResultsFixture();
 	gear = dropsResults[0].results.currentGear;
 	if (chains) dropsResults[0].results.chains = chains(dropsResults[0].results.chains);
-	for (const entry of dropsResults) entry.results.metric = runMetric;
+	for (const entry of dropsResults) Object.assign(entry.results, { metric: runMetric, scoreWeights });
 	player = makeBulkPlayer({
 		getGear: () => gear,
 		setGear: (next: Gear) => {
@@ -348,7 +352,7 @@ describe('DropsResults', () => {
 
 	it('says the results are outdated once the shown metric differs from the run’s, and not for a stored pick the display settings hide', async () => {
 		mount({ tank: true });
-		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricTmi));
+		act(() => setDropsMetric(player, PrecisionMetric.PrecisionMetricCod));
 		expect(screen.getByTestId('drops-results').hasAttribute('data-stale')).toBe(false);
 
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: true }));
@@ -356,21 +360,6 @@ describe('DropsResults', () => {
 		const note = await within(screen.getByTestId('drops-stale-note')).findByTestId('sim-toast');
 		expect(within(note).getByTestId('sim-toast-body').textContent).toContain(`${RESULTS}.stale.setup`);
 		expect(within(note).getByTestId('sim-toast-body').textContent).not.toContain(`${RESULTS}.stale.setup_count`);
-	});
-
-	it('reads a row with a paired error but no paired difference by the averages', () => {
-		mount({
-			view: 'items',
-			chains: chains => {
-				chains.flat()[0].pairedDiffToBaseline = 0;
-				return chains;
-			},
-		});
-
-		// Felstriker's 780 against 750 at stdev 100 and 10,000 iterations each: z = 30 / sqrt(2) ≈ 21.213.
-		const diff = within(rowOf(FELSTRIKER)).getByTestId('results-reference-diff');
-		expect(diff.textContent).toBe('+30.00 (4.00%)');
-		expect(diff.getAttribute('data-tooltip-content')).toBe('common.significance.significant 21.213');
 	});
 
 	it('marks an item that binds on equip and shows a row’s enchant on its own line, with the CSV export beside the view switch', async () => {
@@ -671,22 +660,24 @@ describe('DropsResults', () => {
 		expect(screen.queryByTestId('drops-results')).toBeNull();
 	});
 
-	it('reads a row’s margin from its paired error, and a row at fewer iterations with no paired difference at its own count', () => {
+	it('reads a row’s margin from its paired error, and a row at fewer iterations with no paired error at its own count', () => {
 		mount({
 			view: 'items',
 			chains: chains => {
 				const felstriker = chains.flat()[0];
 				felstriker.dpsMetrics = { ...felstriker.dpsMetrics, aggregatorData: { n: 2500, sumSq: 0 } };
-				felstriker.pairedDiffToBaseline = 0;
+				felstriker.pairedErrorToBaseline = undefined;
+				felstriker.pairedDiffToBaseline = undefined;
 				return chains;
 			},
 		});
 
+		const margin = (id: number) => within(rowOf(id)).getByTestId('result-margin').textContent;
 		// 1.96 * 100 / sqrt(2500) = 3.92 against 1.96 at the 10,000 iterations of the other rows.
-		expect(within(rowOf(FELSTRIKER)).getByTestId('topline-result-stdev').textContent).toBe('(4)');
-		expect(within(rowOf(MARK)).getByTestId('topline-result-stdev').textContent).toBe('(2)');
+		expect(margin(FELSTRIKER)).toBe('3.9');
+		expect(margin(MARK)).toBe('2');
 		// 1.96 * the paired error of 2, where the row's own ± is 1.96.
-		expect(within(rowOf(DRACORIAN)).getByTestId('topline-result-stdev').textContent).toBe('(4)');
+		expect(margin(DRACORIAN)).toBe('3.9');
 	});
 
 	it('lists the metrics the run did not rank on under each row’s value, coloured by what is better in each', () => {
@@ -710,19 +701,82 @@ describe('DropsResults', () => {
 			within(row)
 				.getAllByTestId('bulk-other-metric-diff')
 				.map(diff => [diff.textContent, diff.getAttribute('data-tone')]);
-		expect(within(rowOf(FELSTRIKER)).getByTestId('bulk-other-metrics').textContent).toMatch(/980\.0 ±2-2\.00%.*392\.0 ±2-2\.00%/);
+		const metricsText = () => within(rowOf(FELSTRIKER)).getByTestId('bulk-other-metrics').textContent;
+		expect(metricsText()).toMatch(/980\.0 2-20\.00 \(2\.00%\).*392\.0 2-8\.00 \(2\.00%\)/);
 		expect(diffs(rowOf(FELSTRIKER))).toEqual([
-			['-2.00%', 'negative'],
-			['-2.00%', 'positive'],
+			['-20.00 (2.00%)', 'negative'],
+			['-8.00 (2.00%)', 'positive'],
 		]);
 		expect(diffs(resultRows().find(isCurrentRow)!)).toEqual([
 			['', null],
 			['', null],
 		]);
 
+		// The σ of every value is a power tool.
+		expect(screen.queryByTestId('result-spread')).toBeNull();
+		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
+		expect(metricsText()).toMatch(/980\.0 2 · σ 100-20\.00 .*392\.0 2 · σ 100-8\.00 /);
+		expect(rowOf(FELSTRIKER).querySelector('[data-testid="topline-result-error"]')!.textContent).toContain('σ 100');
+
 		// Damage alone shows no other metric.
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: false }));
 		expect(screen.queryByTestId('bulk-other-metrics')).toBeNull();
+	});
+
+	it('colours a Score’s points by gain or loss, and leaves those of a change that may be chance uncoloured', () => {
+		const { PrecisionMetricDps: DPS, PrecisionMetricCod: DEATH } = PrecisionMetric;
+		mount({
+			view: 'items',
+			threat: true,
+			tank: true,
+			runMetric: PrecisionMetric.PrecisionMetricScore,
+			scoreWeights: ScoreWeights.create({ dps: 40, cod: 60 }),
+			chains: chains => {
+				for (const row of chains.flat()) {
+					const other = (metric: PrecisionMetric, avg: number, diff: number) =>
+						row.pairedErrorToBaseline ? dropsOtherMetric(metric, avg, diff, 1) : dropsOtherMetric(metric, avg);
+					// 10 DPS less is 10 paired errors. 2.5 deaths less in 100 fights are 2.5, past the 95% mark and still chance.
+					row.otherMetrics = [other(DPS, 500, -10), other(DEATH, 40, -2.5)];
+				}
+				return chains;
+			},
+		});
+
+		act(() => patchBulkState(player, { dropsMetric: PrecisionMetric.PrecisionMetricScore }));
+
+		const points = within(rowOf(FELSTRIKER))
+			.getAllByTestId('score-points')
+			.map(line => [line.textContent, line.getAttribute('data-tone')]);
+		expect(points).toEqual([
+			['-8.0', 'negative'],
+			['+15.0', null],
+		]);
+	});
+
+	it('shows a fall in the chance of death as a gain, and says so where nobody died', () => {
+		const deaths = (own: number, diff: number) => (chains: BulkRankedResult[][]) => {
+			for (const row of chains.flat()) {
+				const current = !row.pairedErrorToBaseline;
+				Object.assign(row, { dpsMetrics: dropsMetrics(current ? own : own + diff), ...(current ? {} : { pairedDiffToBaseline: diff }) });
+			}
+			return chains;
+		};
+		const options = { view: 'items', threat: true, tank: true, runMetric: PrecisionMetric.PrecisionMetricCod } as const;
+
+		const { unmount } = mount({ ...options, chains: deaths(42, -12) });
+		act(() => {
+			patchSlice(player.sim.store, 'ui', { showPowerTools: true });
+			patchBulkState(player, { dropsMetric: PrecisionMetric.PrecisionMetricCod });
+		});
+		const row = rowOf(FELSTRIKER);
+		expect(within(row).getByTestId('results-reference-diff').textContent).toBe('-12.00 (28.57%)');
+		expect(within(row).getByTestId('results-reference-diff').getAttribute('data-sign')).toBe('positive');
+		expect(within(row).queryByTestId('result-spread')).toBeNull();
+		expect(screen.queryByTestId('bulk-nobody-died')).toBeNull();
+		unmount();
+
+		mount({ ...options, chains: deaths(0, 0) });
+		expect(screen.getByTestId('bulk-nobody-died')).toBeTruthy();
 	});
 
 	it('hides the clear downgrades while the box is ticked, and stores the tick', async () => {

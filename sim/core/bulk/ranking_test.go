@@ -26,16 +26,16 @@ type decidedRound struct {
 	totalPairs   int32
 }
 
-// What metricBlock multiplies each metric's values by, in rounds.MetricIndex order. Powers of 2, so a sum of the products
+// What metricBlock multiplies each metric's values by, in rounds.RankedIndex order. Powers of 2, so a sum of the products
 // is the exact multiple of the values' sum.
-var metricScales = [5]float64{1, 2, 4, 8, 16}
+var metricScales = [6]float64{1, 2, 4, 8, 16, 1.0 / 32}
 
 // A block with `values` in the ranked metric and their multiple by metricScales in every other.
-func metricBlock(ranked proto.PrecisionMetric, values []float64) rounds.MetricValues {
-	var block rounds.MetricValues
+func metricBlock(ranked proto.PrecisionMetric, values []float64) rounds.RankedValues {
+	var block rounds.RankedValues
 	for index, scale := range metricScales {
 		block[index] = values
-		if index != rounds.MetricIndex(ranked) {
+		if index != rounds.RankedIndex(ranked) {
 			block[index] = core.MapSlice(values, func(value float64) float64 { return scale * value })
 		}
 	}
@@ -45,11 +45,11 @@ func metricBlock(ranked proto.PrecisionMetric, values []float64) rounds.MetricVa
 // Runs the rule over the ranked metric's values, with the others' as metricBlock gives them, and returns every round.
 func runRanking(t *testing.T, ranking *bulkRanking, values rankingValues) []decidedRound {
 	t.Helper()
-	return runRankingBlocks(t, ranking, func(lane, round int32) rounds.MetricValues { return metricBlock(ranking.metric, values(lane, round)) })
+	return runRankingBlocks(t, ranking, func(lane, round int32) rounds.RankedValues { return metricBlock(ranking.metric, values(lane, round)) })
 }
 
 // Runs the rule round by round until it ends, as the ledger would, and returns every round.
-func runRankingBlocks(t *testing.T, ranking *bulkRanking, values func(lane, round int32) rounds.MetricValues) []decidedRound {
+func runRankingBlocks(t *testing.T, ranking *bulkRanking, values func(lane, round int32) rounds.RankedValues) []decidedRound {
 	t.Helper()
 	live := make([]int32, ranking.candidateCount+1)
 	for i := range live {
@@ -60,7 +60,7 @@ func runRankingBlocks(t *testing.T, ranking *bulkRanking, values func(lane, roun
 		if round > ranking.maxIterations/BulkRankingBlockIterations {
 			t.Fatalf("the ranking ran past its cap of %d iterations", ranking.maxIterations)
 		}
-		blocks := make([]rounds.MetricValues, len(live))
+		blocks := make([]rounds.RankedValues, len(live))
 		for i, lane := range live {
 			blocks[i] = values(lane, round)
 		}
@@ -126,7 +126,7 @@ func TestBulkRankingCapHoldsTheShownRowsUnderTheValueLimitInWholeBlocks(t *testi
 		shown      int
 		want       int32
 	}{{1000, 5, 40000}, {1000, 1000, 15900}, {5000, 5000, 3100}, {100000, 100000, 1000}, {0, 0, 40000}} {
-		if got := bulkRankingMaxIterations(tc.candidates, tc.shown); got != tc.want {
+		if got := bulkRankingMaxIterations(tc.candidates, tc.shown, 1); got != tc.want {
 			t.Errorf("cap for %d candidates showing %d = %d, want %d", tc.candidates, tc.shown, got, tc.want)
 		}
 	}
@@ -825,14 +825,14 @@ func TestBulkRankingRankToBaselineLeavesEachCandidateOnItsPair(t *testing.T) {
 	}
 }
 
-var lowerFirstMetrics = []proto.PrecisionMetric{proto.PrecisionMetric_PrecisionMetricDtps, proto.PrecisionMetric_PrecisionMetricTmi}
+var lowerFirstMetrics = []proto.PrecisionMetric{proto.PrecisionMetric_PrecisionMetricDtps, proto.PrecisionMetric_PrecisionMetricTmi, proto.PrecisionMetric_PrecisionMetricCod}
 
 func metricRankingRequest(metric proto.PrecisionMetric, toBaseline bool) *proto.BulkSimRequest {
 	return &proto.BulkSimRequest{BaseRequest: &proto.RaidSimRequest{SimOptions: targetOptions}, RankingMetric: metric, RankToBaseline: toBaseline}
 }
 
-// With DTPS or TMI the lowest mean ranks first. A candidate above the cutoff by more than h(C) paired standard errors
-// leaves at the first look, one within it stays, and the shown row keeps its mean and its paired difference to the
+// With a lower first metric the lowest mean ranks first. A candidate above the cutoff by more than h(C) paired standard
+// errors leaves at the first look, one within it stays, and the shown row keeps its mean and its paired difference to the
 // baseline in the metric's unit, negative for the lower row.
 func TestBulkRankingRanksALowerFirstMetricByTheLowestMean(t *testing.T) {
 	h := bulkRankingThreshold(3)
@@ -867,8 +867,8 @@ func TestBulkRankingRanksALowerFirstMetricByTheLowestMean(t *testing.T) {
 	}
 }
 
-// With rank_to_baseline and DTPS or TMI the rows rank lowest mean first, each with its paired difference to the baseline
-// in the metric's unit.
+// With rank_to_baseline and a lower first metric the rows rank lowest mean first, each with its paired difference to the
+// baseline in the metric's unit.
 func TestBulkRankingRankToBaselineRanksALowerFirstMetricByTheLowestMean(t *testing.T) {
 	offsets := []float64{0, 5, -5, -1}
 	candidates := []BulkSimCandidate{{Index: 0}, {Index: 1}, {Index: 2}}
@@ -886,8 +886,8 @@ func TestBulkRankingRankToBaselineRanksALowerFirstMetricByTheLowestMean(t *testi
 	}
 }
 
-// With DTPS or TMI a candidate a little above the cutoff, within h(C) paired standard errors of it and unable to beat
-// it by more than the tie margin, leaves as a tie drop at the result floor, and leaveAt expects it to leave before the
+// With a lower first metric a candidate a little above the cutoff, within h(C) paired standard errors of it and unable to
+// beat it by more than the tie margin, leaves as a tie drop at the result floor, and leaveAt expects it to leave before the
 // cap. Both read how far the cutoff leads it, which the raw paired difference reads the other way round.
 func TestBulkRankingLowerFirstMetricLeavesOnTheCutoffsLead(t *testing.T) {
 	const gap, spread = 3.0, 45.0
@@ -914,8 +914,8 @@ func TestBulkRankingLowerFirstMetricLeavesOnTheCutoffsLead(t *testing.T) {
 	}
 }
 
-// The ranking reads the raid's DPS, or the first player's HPS, TPS, DTPS or TMI as the request names, and with TPS ranks
-// the highest threat first whatever the DPS.
+// The ranking reads the raid's DPS, or the first player's other metrics as the request names, 100 for a death and 0 for
+// none. With TPS it ranks the highest threat first whatever the DPS.
 func TestBulkRankingReadsTheRankedMetric(t *testing.T) {
 	tpsOffsets := []float64{0, 3, 1, 2}
 	laneResult := func(lane, round int32) *proto.RaidSimResult {
@@ -927,6 +927,7 @@ func TestBulkRankingReadsTheRankedMetric(t *testing.T) {
 			Dps: values(-tps),
 			Parties: []*proto.PartyMetrics{{Players: []*proto.UnitMetrics{{
 				Dps: values(50 - tps), Hps: values(10), Threat: values(tps), Dtps: values(20), Tmi: values(30),
+				Died: []bool{false, true, false},
 			}}}},
 		}}
 	}
@@ -938,24 +939,31 @@ func TestBulkRankingReadsTheRankedMetric(t *testing.T) {
 		proto.PrecisionMetric_PrecisionMetricTmi:  30,
 	} {
 		ranking := newRequestRanking(metricRankingRequest(metric, false), 3, 3)
-		if got, want := ranking.Extract(1, laneResult(1, 0))[rounds.MetricIndex(metric)], steady(0, offset); !slices.Equal(got, want) {
+		if got, want := ranking.Extract(1, laneResult(1, 0))[rounds.RankedIndex(metric)], steady(0, offset); !slices.Equal(got, want) {
 			t.Errorf("%v: read %v, want %v", metric, got[:2], want[:2])
 		}
 	}
 
+	if got, want := newRequestRanking(metricRankingRequest(proto.PrecisionMetric_PrecisionMetricCod, false), 3, 3).Extract(1, laneResult(1, 0))[rounds.DeathIndex], []float64{0, 100, 0}; !slices.Equal(got, want) {
+		t.Errorf("deaths read %v, want %v", got, want)
+	}
+
 	ranking := newRequestRanking(metricRankingRequest(proto.PrecisionMetric_PrecisionMetricTps, false), 3, 3)
-	runRankingBlocks(t, ranking, func(lane, round int32) rounds.MetricValues { return ranking.Extract(lane, laneResult(lane, round)) })
+	runRankingBlocks(t, ranking, func(lane, round int32) rounds.RankedValues { return ranking.Extract(lane, laneResult(lane, round)) })
 	if got, want := ranking.results(), []int32{1, 3, 2}; !slices.Equal(got, want) {
 		t.Errorf("rows %v, want %v, the highest threat first", got, want)
 	}
 }
 
-// Every row and the baseline carry the four metrics the run does not rank on, each with its own mean, spread, paired
+// Every row and the baseline carry the five metrics the run does not rank on, each with its own mean, spread, paired
 // difference and paired error over the row's iterations, whichever metric ranks. The values are metricBlock's multiples of
 // the ranked ones, so each number is the same multiple of the row's own.
 func TestBulkRankingResultCarriesTheOtherMetrics(t *testing.T) {
 	for _, toBaseline := range []bool{false, true} {
-		for metric := proto.PrecisionMetric_PrecisionMetricDps; metric <= proto.PrecisionMetric_PrecisionMetricTmi; metric++ {
+		for metric := proto.PrecisionMetric_PrecisionMetricDps; metric <= proto.PrecisionMetric_PrecisionMetricCod; metric++ {
+			if metric == proto.PrecisionMetric_PrecisionMetricScore {
+				continue
+			}
 			request := sessionTestRequest()
 			request.RankingMetric, request.RankToBaseline = metric, toBaseline
 			candidates := bulkSimCandidates(request)
@@ -963,11 +971,11 @@ func TestBulkRankingResultCarriesTheOtherMetrics(t *testing.T) {
 			runRanking(t, ranking, sessionTestValues())
 			result := bulkRankingResult(ranking, GetBulkSimBaselineGear(request), candidates, 101, 4)
 			for i, row := range append([]*proto.BulkGearResult{result.Baseline}, result.TopResults...) {
-				if len(row.OtherMetrics) != 4 {
-					t.Fatalf("%v, row %d: %d other metrics, want 4", metric, i, len(row.OtherMetrics))
+				if len(row.OtherMetrics) != 5 {
+					t.Fatalf("%v, row %d: %d other metrics, want 5", metric, i, len(row.OtherMetrics))
 				}
 				for _, other := range row.OtherMetrics {
-					scale := metricScales[rounds.MetricIndex(other.Metric)]
+					scale := metricScales[rounds.RankedIndex(other.Metric)]
 					want := &proto.BulkMetricResult{
 						Metric: other.Metric,
 						Distribution: &proto.DistributionMetrics{

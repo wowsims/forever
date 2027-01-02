@@ -26,9 +26,14 @@ export interface ResultMetrics {
 	apm: string;
 	tto: string;
 	oom: string;
+	score: string;
 }
 
 export const resultMetricLabel = (metric: keyof ResultMetrics): string => i18n.t(`sidebar.results.metrics.${metric}.label`);
+
+/** The label where space is narrow: "CoD" for Chance of Death, and every other metric's own. */
+export const resultMetricShortLabel = (metric: keyof ResultMetrics): string =>
+	metric === 'cod' ? i18n.t('sidebar.results.metrics.cod.short_label') : resultMetricLabel(metric);
 
 export interface ResultMetricCategories {
 	damage: string;

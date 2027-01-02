@@ -78,12 +78,22 @@ const laneRequestOf = (base: RaidSimRequest, gear: EquipmentSpec | undefined): R
 };
 
 // What the ranking reads of a block, by iteration: the raid's DPS and the first player's other metrics, as Extract in
-// sim/core/bulk/ranking.go reads them, in PrecisionMetric order.
-const rankingBlockOf = (ranked: PrecisionMetric, lane: number, result: RaidSimResult): BulkRankingBlock => {
+// sim/core/bulk/ranking.go reads them, in the order of RankedMetrics in sim/core/rounds/metrics.go. The session makes a Score
+// of them, and takes DPS first.
+const rankingBlockOf = (rankingMetric: PrecisionMetric, lane: number, result: RaidSimResult): BulkRankingBlock => {
+	const ranked = rankingMetric === PrecisionMetric.PrecisionMetricScore ? PrecisionMetric.PrecisionMetricDps : rankingMetric;
 	const player = result.raidMetrics?.parties[0]?.players[0];
-	const metrics = [result.raidMetrics?.dps, player?.hps, player?.threat, player?.dtps, player?.tmi].map(metric => metric?.allValues ?? []);
-	const others = Float64Array.from(metrics.filter((_, metric) => metric !== ranked).flat());
-	return BulkRankingBlock.create({ lane, values: metrics[ranked], otherValues: new Uint8Array(others.buffer) });
+	const metrics = new Map<PrecisionMetric, number[]>([
+		[PrecisionMetric.PrecisionMetricDps, result.raidMetrics?.dps?.allValues ?? []],
+		[PrecisionMetric.PrecisionMetricHps, player?.hps?.allValues ?? []],
+		[PrecisionMetric.PrecisionMetricTps, player?.threat?.allValues ?? []],
+		[PrecisionMetric.PrecisionMetricDtps, player?.dtps?.allValues ?? []],
+		[PrecisionMetric.PrecisionMetricTmi, player?.tmi?.allValues ?? []],
+		[PrecisionMetric.PrecisionMetricCod, (player?.died ?? []).map(died => (died ? 100 : 0))],
+	]);
+	const values = metrics.get(ranked);
+	metrics.delete(ranked);
+	return BulkRankingBlock.create({ lane, values, otherValues: new Uint8Array(Float64Array.from([...metrics.values()].flat()).buffer) });
 };
 
 /**

@@ -326,6 +326,12 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       `SimOptions.iterations`, which carries the cap of a request without the field. With neither, it is the int32 range
       (`simMaxIterations`).
     - Below the cap, nothing stops before 1,000 iterations.
+    - A tank's run follows its Score while the box in the precision cog is ticked (`singleScoreWeights`), with power tools
+      on. `SimPrecision` then carries `PrecisionMetricScore` and the weights. What a Score is stands in
+      `wowsims-bulk-sim` §The ranking.
+    - On a Score, the rule's ± is each weighted metric's own in percent times its share, summed, with TMI's and the chance
+      of death's in percentage points. That is the widest it can be, as the blocks carry no values to tell how the metrics
+      move together. The chance of death's counts as a tenth of itself (`rounds.DeathTargetPoints`).
     - The browser decides with the same rule through `core.RoundDecide`. It rebuilds the rule from the request and loads
       the state the last decision returned, so the call holds nothing between rounds.
 - **A block's panic reaches the caller.** `rounds.Run` recovers a panic on a block's goroutine. It panics with it, the
@@ -414,7 +420,7 @@ call order alone. The rulings the code follows are in `references/rulings.md`. T
       tests. The total sits inside the runner's hold so the fraction never falls.
     - `ProgressMetrics.projected_iterations` says a forecast is there, and the bar and the percent run from it. So on
       many workers they do not wait for the whole first wave.
-    - Threat, DTPS and TMI targets get no forecast, as a running block reports raid DPS and HPS alone.
+    - Threat, DTPS, TMI and Score targets get no forecast, as a running block reports raid DPS and HPS alone.
 - **Stat weights decide the same way.** `statWeightRule` (`sim/core/statweight_rule.go`) decides natively inside
   `RunLanes`.
     - In the browser `runConcurrentStatWeights` (`ui/sim/wasm/stat_weights.ts`) sends each round to `core.RoundDecide`

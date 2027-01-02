@@ -314,7 +314,7 @@ func decidePrecisionTarget(request *proto.RoundDecideRequest) *proto.RoundDecide
 	}
 	precisionTarget := rounds.NewPrecisionTarget(rule.Sim, rule.MaxIterations)
 	block := request.Blocks[0]
-	if precisionTarget.MetricOf(block.Player).GetAggregatorData() == nil {
+	if slices.ContainsFunc(precisionTarget.MetricsOf(block.Player), func(metric *proto.DistributionMetrics) bool { return metric.GetAggregatorData() == nil }) {
 		return roundDecideError("Round %d's block of lane %d has no %v.", request.Round, block.Lane, rule.Sim.Metric)
 	}
 

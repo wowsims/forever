@@ -5,7 +5,7 @@ import { bulkState } from '@sim/settings/bulk_settings';
 import type { Sim } from '@sim/sim';
 import type { IndividualSimHost } from '@sim/sim_host';
 
-import { rankingMetricOf } from '../run/metric';
+import { rankingOverrides } from '../run/metric';
 import { dropsRequestSettings, dropsTargetErrorPct } from './settings';
 
 /**
@@ -20,7 +20,7 @@ export const dropsRequest = (host: IndividualSimHost<any>): { bulkSettings: Bulk
 			encounter: sim.encounter.toProto(),
 			rankToBaseline: true,
 			targetErrorPct: dropsTargetErrorPct(sim.getShowPowerTools(), bulkState(player)),
-			rankingMetric: rankingMetricOf(host, 'drops'),
+			...rankingOverrides(host, 'drops'),
 		},
 	};
 };

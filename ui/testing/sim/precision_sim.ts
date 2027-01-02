@@ -1,5 +1,10 @@
+import type { Player } from '@sim/player/player';
+import { PlayerSpecs } from '@sim/player/specs';
+import { seedBulkSettings } from '@sim/settings/bulk_settings';
 import type { Sim } from '@sim/sim';
 import { createSimStore, patchSlice, type SimSettingsSlice } from '@sim/state/sim_store';
+
+import { memoryEnv } from './memory_env';
 
 // No vitest import here: Storybook loads this module in the browser through the stories.
 
@@ -20,5 +25,16 @@ export const makePrecisionSim = (settings: Partial<SimSettingsSlice> = {}): Sim 
 		setPrecisionTarget: (target: number) => write({ target }),
 		getMaxIterationMultiplier: () => read().maxIterationMultiplier,
 		setMaxIterationMultiplier: (maxIterationMultiplier: number) => write({ maxIterationMultiplier }),
+		getShowThreatMetrics: () => store.getState().ui.showThreatMetrics,
+		getShowPowerTools: () => store.getState().ui.showPowerTools,
 	} as unknown as Sim;
+};
+
+/** The sim's player, a tank with its threat metrics and power tools shown or a spec without a Score. */
+export const makePrecisionPlayer = (sim: Sim, tank = false): Player<any> => {
+	const player = { sim, storeKey: 1, getPlayerSpec: () => (tank ? PlayerSpecs.ProtectionWarrior : PlayerSpecs.DpsWarrior) } as unknown as Player<any>;
+	Object.assign(sim, { env: memoryEnv() });
+	patchSlice(sim.store, 'ui', { showThreatMetrics: tank, showPowerTools: true });
+	seedBulkSettings(player);
+	return player;
 };

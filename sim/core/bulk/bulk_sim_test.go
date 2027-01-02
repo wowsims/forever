@@ -326,7 +326,7 @@ func TestBulkSimRankingProgressEndsOnTheKeptIterations(t *testing.T) {
 	baselineGear := GetBulkSimBaselineGear(request)
 	ranking := newBulkRanking(int32(len(candidates)), 3, request.BaseRequest.SimOptions)
 	var reports []rounds.Progress
-	failed := core.RunLanes(core.RunLanesOptions[rounds.MetricValues]{
+	failed := core.RunLanes(core.RunLanesOptions[rounds.RankedValues]{
 		MaxIterations: ranking.maxIterations,
 		Workers:       8,
 		Rule:          ranking,

@@ -1,5 +1,6 @@
 import { useBulkMode } from '../../hooks/useBulkMode';
 import { useBulkResults } from '../../hooks/useBulkResults';
+import { BulkNobodyDiedNote } from '../BulkNobodyDiedNote';
 import { BulkRankingList } from '../BulkRankingList';
 import { BulkResultRow } from './BulkResultRow';
 
@@ -17,10 +18,13 @@ export const BulkResults = ({ onActivateTab, selected }: BulkResultsProps) => {
 
 	const shown = results[selected].results;
 	return (
-		<BulkRankingList
-			key={`${runMode}:${selected}`}
-			chains={shown.chains}
-			renderRow={result => <BulkResultRow result={result} results={shown} onActivateTab={onActivateTab} />}
-		/>
+		<>
+			<BulkNobodyDiedNote results={shown} />
+			<BulkRankingList
+				key={`${runMode}:${selected}`}
+				chains={shown.chains}
+				renderRow={result => <BulkResultRow result={result} results={shown} onActivateTab={onActivateTab} />}
+			/>
+		</>
 	);
 };

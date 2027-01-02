@@ -1,4 +1,4 @@
-import type { BulkMetricResult, DistributionMetrics, PrecisionMetric } from '@generated/proto/api';
+import type { BulkMetricResult, DistributionMetrics, PrecisionMetric, ScoreWeights } from '@generated/proto/api';
 import type { APLRotation } from '@generated/proto/apl';
 import type { Encounter, HealingModel, UnitStats } from '@generated/proto/common';
 import type { SavedSettings } from '@generated/proto/ui';
@@ -20,6 +20,8 @@ export interface TopGearResult {
 	gear: Gear;
 	dpsMetrics: DistributionMetrics;
 	pairedErrorToBaseline?: number;
+	/** On a Score, the ± in percent its Target ± asks of the row, wider by the noise of its deaths. */
+	scoreTargetErrorPct?: number;
 	/** The mean paired difference to the baseline in the ranked metric over the iterations `pairedErrorToBaseline` pairs. */
 	pairedDiffToBaseline?: number;
 	tieGroup?: number;
@@ -46,6 +48,8 @@ export interface BulkPickerEntry {
 export interface BulkResults {
 	/** The metric the requests ranked on (`BulkSimOverrides.rankingMetric`), which every row's `dpsMetrics` measure. */
 	metric: PrecisionMetric;
+	/** What a run that ranked on a Score weighed. */
+	scoreWeights?: ScoreWeights;
 	chains: BulkRankedResult[][];
 	/** The row every gain is measured against: the current gear's, or the best row when the batch did not sim the current setup. */
 	originalGearResults: BulkRankedResult;
@@ -130,6 +134,8 @@ export interface BulkSimOverrides {
 	targetErrorPct?: number;
 	/** The metric the candidates rank on. It is DPS when absent. */
 	rankingMetric?: PrecisionMetric;
+	/** The weights of the Score, with it as the ranking metric. */
+	scoreWeights?: ScoreWeights;
 }
 
 export interface BulkEncounterResults {
