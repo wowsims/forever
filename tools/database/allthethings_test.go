@@ -82,6 +82,9 @@ instanceroot(230, {	-- Dire Maul
 			crs = { 5, 7 },
 			groups = { i(114) },
 		}),
+		n(WING, { crs = MOBS, groups = { i(133) } }),
+		n(WING, { crs = { 7 }, groups = { i(134) } }),
+		n(WING, { i(135), n(5, { i(136) }) }),
 		o(665113, {	-- A Chest
 			i(115),
 		}),
@@ -131,9 +134,6 @@ func TestAllTheThingsSources(t *testing.T) {
 	npc := func(id, zone int32) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{NpcId: id, ZoneId: zone}}}
 	}
-	other := func(name string, zone int32) *proto.UIItemSource {
-		return &proto.UIItemSource{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: name, ZoneId: zone}}}
-	}
 	soldTo := func(side proto.Faction) *proto.UIItemSource {
 		return &proto.UIItemSource{Source: &proto.UIItemSource_Pvp{Pvp: &proto.PvpSource{Faction: side}}}
 	}
@@ -144,22 +144,25 @@ func TestAllTheThingsSources(t *testing.T) {
 		102:   {quest}, // In the box the quest gives.
 		105:   {{Source: &proto.UIItemSource_SoldBy{SoldBy: &proto.SoldBySource{NpcId: 5, NpcName: `Grizzle "Rings, Bands" O'Hare`, ZoneId: 1519}}}},
 		107:   {npc(5, 1519), npc(7, 28)},
-		108:   {other(multipleNpcsName, 2557)},
+		108:   {namedDropSource(0, multipleNpcsName, 2557)},
 		111:   {npc(14354, 2557)}, // Leaves the game after Forever's version.
 		113:   {npc(7, 28)},
-		114:   {other("The Council", 2557)},
-		115:   {other("A Chest", 2557)},
+		114:   {namedDropSource(5, "The Council", 2557), namedDropSource(7, "The Council", 2557)},
+		115:   {namedDropSource(0, "A Chest", 2557)},
 		116:   {npc(9001, 16871)},
-		117:   {other(multipleNpcsName, 28)},
-		118:   {other(worldDropName, 0)},
-		119:   {other(worldDropName, 0)},
-		121:   {other(worldDropName, 0)},
-		122:   {other("A Crate", 1637)},
+		117:   {namedDropSource(0, multipleNpcsName, 28)},
+		118:   {namedDropSource(0, worldDropName, 0)},
+		119:   {namedDropSource(0, worldDropName, 0)},
+		121:   {namedDropSource(0, worldDropName, 0)},
+		122:   {namedDropSource(0, "A Crate", 1637)},
 		125:   {npc(5, 1519)},
 		130:   {soldTo(proto.Faction_Alliance)},
 		131:   {soldTo(proto.Faction_Horde)},
 		128:   {npc(14354, 2557)}, // Forever brings it back.
-		18316: {npc(14354, 2557), other(worldDropName, 0)},
+		133:   {namedDropSource(5, "Wing", 2557), namedDropSource(7, "Wing", 2557)},
+		134:   {npc(7, 28)},
+		136:   {npc(5, 1519)},
+		18316: {npc(14354, 2557), namedDropSource(0, worldDropName, 0)},
 	}
 	if got, want := slices.Sorted(maps.Keys(db.Items)), slices.Sorted(maps.Keys(want)); !slices.Equal(got, want) {
 		t.Errorf("items %v, want %v", got, want)
@@ -183,24 +186,72 @@ func TestParseLuaCallsRefusesAnUnclosedFile(t *testing.T) {
 }
 
 func TestFillAllTheThingsSources(t *testing.T) {
+	closeZone(t, 4)
 	world := []*proto.UIItemSource{{Source: &proto.UIItemSource_Drop{Drop: &proto.DropSource{OtherName: worldDropName}}}}
 	crafted := []*proto.UIItemSource{{Source: &proto.UIItemSource_Crafted{Crafted: &proto.CraftedSource{SpellId: 1}}}}
+	closed := []*proto.UIItemSource{dropSource(9, 4)}
+	closedAndSold := []*proto.UIItemSource{dropSource(9, 4), soldBySource(7)}
 	db := NewWowDatabase()
 	db.Items[1] = &proto.UIItem{Id: 1, Name: "Bloodrazor"}
 	db.Items[2] = &proto.UIItem{Id: 2, Name: "Crafted Sword", Sources: crafted}
 	db.Items[3] = &proto.UIItem{Id: 3, Name: "Warlord's Blade"}
+	db.Items[4] = &proto.UIItem{Id: 4, Name: "Closed Raid Claw", Sources: closed}
+	db.Items[5] = &proto.UIItem{Id: 5, Name: "Sold Claw", Sources: closedAndSold}
 	listed := NewWowDatabase()
-	for id := range int32(5) {
+	for id := range int32(7) {
 		listed.Items[id] = &proto.UIItem{Id: id, Sources: world}
 	}
 	FillAllTheThingsSources(db, listed)
-	for id, want := range map[int32][]*proto.UIItemSource{1: world, 2: crafted, 3: nil} {
+	for id, want := range map[int32][]*proto.UIItemSource{1: world, 2: crafted, 3: nil, 4: slices.Concat(closed, world), 5: closedAndSold} {
 		if !reflect.DeepEqual(db.Items[id].Sources, want) {
 			t.Errorf("%s = %v, want %v", db.Items[id].Name, db.Items[id].Sources, want)
 		}
 	}
-	if len(db.Items) != 3 {
-		t.Errorf("got %d items, want the 3 the database has", len(db.Items))
+	if len(db.Items) != 5 {
+		t.Errorf("got %d items, want the 5 the database has", len(db.Items))
+	}
+}
+
+// Zone 3 is a raid and zone 8 none. Bosses 5 and 7 fight together in both.
+func TestCreditGroupFights(t *testing.T) {
+	type sources = []*proto.UIItemSource
+	for _, test := range []struct {
+		name                          string
+		allTheThings, questie         sources
+		wantAllTheThings, wantQuestie sources
+	}{
+		{"one of the bosses",
+			sources{namedDropSource(5, "Council", 3), namedDropSource(7, "Council", 3)}, sources{soldBySource(2), dropSource(7, 3)},
+			sources{namedDropSource(0, "Council", 3)}, sources{soldBySource(2), namedDropSource(0, "Council", 3)}},
+		{"both bosses",
+			sources{namedDropSource(5, "Council", 3), namedDropSource(7, "Council", 3)}, sources{dropSource(5, 3), dropSource(7, 3)},
+			sources{namedDropSource(0, "Council", 3)}, sources{dropSource(5, 3), dropSource(7, 3)}},
+		{"another NPC",
+			sources{namedDropSource(5, "Council", 3), namedDropSource(7, "Council", 3)}, sources{dropSource(9, 3)},
+			sources{namedDropSource(0, "Council", 3)}, sources{dropSource(9, 3)}},
+		{"outside a raid",
+			sources{namedDropSource(5, "Council", 8), namedDropSource(7, "Council", 8)}, sources{dropSource(7, 8)},
+			sources{namedDropSource(0, "Council", 8)}, sources{dropSource(7, 8)}},
+		{"a chest",
+			sources{namedDropSource(0, "Cache", 3)}, sources{dropSource(7, 3)},
+			sources{namedDropSource(0, "Cache", 3)}, sources{dropSource(7, 3)}},
+		{"no QuestieDB row",
+			sources{namedDropSource(5, "Council", 3), namedDropSource(7, "Council", 3), dropSource(9, 3)}, nil,
+			sources{namedDropSource(0, "Council", 3), dropSource(9, 3)}, nil},
+	} {
+		allTheThings, questie := NewWowDatabase(), NewWowDatabase()
+		allTheThings.Items[1] = itemWithSources(1, test.allTheThings...)
+		if test.questie != nil {
+			questie.Items[1] = itemWithSources(1, test.questie...)
+		}
+		CreditGroupFights(questie, allTheThings, map[int32]bool{3: true})
+		equal := func(a, b *proto.UIItemSource) bool { return googleProto.Equal(a, b) }
+		if got := allTheThings.Items[1].Sources; !slices.EqualFunc(got, test.wantAllTheThings, equal) {
+			t.Errorf("%s: AllTheThings %v, want %v", test.name, got, test.wantAllTheThings)
+		}
+		if got := questie.Items[1].GetSources(); !slices.EqualFunc(got, test.wantQuestie, equal) {
+			t.Errorf("%s: QuestieDB %v, want %v", test.name, got, test.wantQuestie)
+		}
 	}
 }
 
