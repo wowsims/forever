@@ -340,7 +340,7 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 			summary={
 				<>
 					<BulkNobodyDiedNote results={results} />
-					<DropsSummaryView {...run.summary} metric={runMetric} showSpread={powerTools} />
+					<DropsSummaryView {...run.summary} unit={unit} showSpread={powerTools} />
 				</>
 			}
 			view={view}
@@ -377,7 +377,6 @@ const DropsResultsPane = ({ results, runSources, runFaction, combined }: DropsRe
 					upgrades={card.upgrades}
 					total={card.total}
 					combined={card.combined}
-					metric={runMetric}
 					filtering={source === card.key}
 					onFilter={() => filterByCard(card.key)}
 				/>

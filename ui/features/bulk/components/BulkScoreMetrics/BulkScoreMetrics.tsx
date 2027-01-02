@@ -1,11 +1,10 @@
 import { formatScorePoints, ScorePoints } from '@features/components/ScorePoints';
 import i18n from '@i18n/config';
-import { gainPct } from '@sim/settings/display_metrics';
 import { formatToPercent } from '@sim/utils/format';
 import { Tooltip } from '@ui-kit/Tooltip';
 import { Fragment, useId } from 'react';
 
-import { formatBulkPct } from '../../model/results/format';
+import { formatBulkDelta } from '../../model/results/format';
 import type { BulkScoreRowMetrics } from '../../model/results/score';
 import { metricLabel } from '../../model/run/metric';
 import { BulkMetricValue } from '../BulkOtherMetrics';
@@ -41,7 +40,7 @@ export const BulkScoreMetrics = ({ metrics, isBase = false, noColor = false }: B
 								marginTooltip={t(aboveTarget ? 'metric_above_target' : 'metric_margin', { metric: label })}
 								warn={aboveTarget}
 							/>
-							<span className="text-right text-gray-400">{!isBase && formatBulkPct(gainPct(diff, baselineAvg, metric), metric)}</span>
+							<span className="text-right text-gray-400">{!isBase && formatBulkDelta(baselineAvg, diff, metric, true).text}</span>
 							{isBase || share === 0 ? (
 								<span />
 							) : (

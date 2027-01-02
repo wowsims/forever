@@ -1,4 +1,3 @@
-import { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { dropsCardsFixture, dropsRowsFixture } from '@testing/storybook/fixtures/bulk-drops';
@@ -16,12 +15,14 @@ import { DropsResultsView } from './DropsResults';
 const cards = dropsCardsFixture();
 const rows = dropsRowsFixture();
 
+const UNIT = i18n.t('sidebar.results.metrics.dps.label');
+
 const summary = (
 	<DropsSummaryView
 		current={{ avg: 750, plusMinus: 2, spread: 31 }}
 		bestDrop={{ name: 'Felstriker', value: 780, pct: 4 }}
 		farmFirst={{ label: 'Warchief Rend Blackhand', detail: 'Blackrock Spire', upgrades: 2, total: 5 }}
-		metric={PrecisionMetric.PrecisionMetricDps}
+		unit={UNIT}
 		showSpread
 	/>
 );
@@ -153,15 +154,7 @@ export const StaleSelection: Story = {
 /** Every card dimmed: no item beat the current gear. */
 export const NoUpgrade: Story = {
 	args: {
-		summary: (
-			<DropsSummaryView
-				current={{ avg: 750, plusMinus: 2, spread: 31 }}
-				bestDrop={null}
-				farmFirst={null}
-				metric={PrecisionMetric.PrecisionMetricDps}
-				showSpread
-			/>
-		),
+		summary: <DropsSummaryView current={{ avg: 750, plusMinus: 2, spread: 31 }} bestDrop={null} farmFirst={null} unit={UNIT} showSpread />,
 		cards: cards.slice(2).map(card => <DropsSourceCardView key={card.label.label} {...card} />),
 	},
 };

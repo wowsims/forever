@@ -109,8 +109,8 @@ export const BulkResultRowView = ({
 		<div
 			className="flex items-center gap-4 not-last:not-only:mb-6 not-last:not-only:border-b not-last:not-only:border-b-border not-last:not-only:pb-6 max-md:flex-wrap"
 			data-testid="bulk-sim-result-root">
-			{/* Wide enough for "9,999.99 DPS(±0.99 · σ 99)" and its pill on one line each, so every row's gear starts at the same x. A Score's lines hold a column more. */}
-			<div className={clsx('shrink-0', scored ? 'w-88' : 'w-64')} data-testid="results-sim">
+			{/* Wide enough for "TPS 9,999.9 ±9.9 · σ 999 -99.99 (9.99%)" on one line, so every row's gear starts at the same x. A Score's lines hold a column more. */}
+			<div className={clsx('max-w-full shrink-0', scored ? 'w-96' : 'w-80')} data-testid="results-sim">
 				{showDamage ? (
 					<BulkDpsCell
 						testId="results-sim-dps"

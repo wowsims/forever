@@ -1,8 +1,7 @@
-import { PrecisionMetric, type ScoreWeights } from '@generated/proto/api';
+import type { PrecisionMetric, ScoreWeights } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkResults, TopGearResult } from '@sim/bulk/types';
-import { gainPct } from '@sim/settings/display_metrics';
-import { SCORE_METRICS, scorePoints, scoreShares } from '@sim/settings/score_weights';
+import { SCORE_METRICS, scoredChange, scorePoints, scoreShares } from '@sim/settings/score_weights';
 import { formatToNumber } from '@sim/utils/format';
 import { SCORE_BASELINE } from '@sim/wasm/rounds_constants_auto_gen';
 
@@ -37,7 +36,7 @@ export const scoreRowMetrics = (
 			...entry,
 			share,
 			points: scorePoints(entry.metric, share, entry.diff, entry.baselineAvg),
-			aboveTarget: target > 0 && share > 0 && gainPct(entry.plusMinus, entry.avg, entry.metric) > target,
+			aboveTarget: target > 0 && share > 0 && scoredChange(entry.metric, entry.plusMinus, entry.avg) > target,
 		};
 	});
 };
@@ -46,7 +45,7 @@ const formatTarget = (pct: number) => formatToNumber(pct, { minimumFractionDigit
 
 /** Says so where a Gear row's Score ended with a wider ± than the run asks of it, as at the iteration cap. */
 export const scoreAboveTarget = ({ scoreTargetErrorPct: target = 0 }: TopGearResult, plusMinus: number): string | undefined => {
-	const error = gainPct(plusMinus, SCORE_BASELINE, PrecisionMetric.PrecisionMetricScore);
+	const error = (plusMinus / SCORE_BASELINE) * 100;
 	if (target <= 0 || error <= target) return undefined;
 	return i18n.t('bulk_tab.results.score.above_target', { error: formatTarget(error), target: formatTarget(target) });
 };

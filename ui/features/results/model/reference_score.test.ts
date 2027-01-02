@@ -43,6 +43,15 @@ describe('referenceScore', () => {
 		expect(referenceScore(run({}), run({ dtps: 0 }), ScoreWeights.create({ tps: 1 }))).toMatchObject({ score: 1000 });
 	});
 
+	it('calls a metric’s change proven past 3 standard errors, and one that two runs of one setup may show by luck not', () => {
+		// At 11,500 iterations each a standard error is 0.66 points: 1.62 more deaths are 2.5 of them and 2.3 are 3.5.
+		const provenAt = (deaths: number) => {
+			const scored = referenceScore(run({ deaths }, 11_500), run({ deaths: 52.88 }, 11_500), WEIGHTS);
+			return 'points' in scored && scored.points.find(({ key }) => key === 'cod')!.proven;
+		};
+		expect([provenAt(54.5), provenAt(55.18)]).toEqual([false, true]);
+	});
+
 	it('gives no Score for a mix in which nothing counts', () => {
 		expect(referenceScore(run({}), run({}), ScoreWeights.create())).toEqual({ unscored: null });
 	});

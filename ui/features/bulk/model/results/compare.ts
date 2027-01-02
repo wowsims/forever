@@ -10,7 +10,7 @@ import type {
 	TopGearResult,
 } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
-import { gainPct, isInPoints, lowerIsBetter, metricLead } from '@sim/settings/display_metrics';
+import { gainPct, lowerIsBetter, metricLead } from '@sim/settings/display_metrics';
 
 import { itemSlotUnchanged } from '../gear/swappable_slots';
 import { formatBulkItemLabel } from './format';
@@ -76,8 +76,7 @@ export interface MatrixCell {
 	result: TopGearResult;
 	/**
 	 * The ranked metric over the reference's, in percent of the reference's: the current gear's, or the encounter's best
-	 * set's when the batch did not sim the current setup, or null where the reference's value is 0. That of TMI and the
-	 * chance of death is in percentage points and never null. Below 0 is the better side for a metric that ranks the lowest first.
+	 * set's when the batch did not sim the current setup, or null where the reference's value is 0. Below 0 is the better side for a metric that ranks the lowest first.
 	 */
 	gainPct: number | null;
 	/** The set's place in the encounter's ranking, 1 for its best, or null on the current gear's row. */
@@ -151,7 +150,7 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 			const ranked = byKey.get(key);
 			if (!ranked) return null;
 			const { avg } = ranked.result.dpsMetrics;
-			return { ...ranked, gainPct: base || isInPoints(metric) ? gainPct(avg - base, base, metric) : null, best: avg === top };
+			return { ...ranked, gainPct: base ? gainPct(avg - base, base, metric) : null, best: avg === top };
 		}),
 	});
 	const rows = [...(reference ? [rowOf(currentKey, null, reference)] : []), ...[...sets.values()].map(set => rowOf(set.key, set, set))];

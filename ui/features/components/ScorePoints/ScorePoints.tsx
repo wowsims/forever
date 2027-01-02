@@ -7,7 +7,7 @@ export interface ScorePointsProps {
 	points: number;
 	/** The points that fill the bar: the most any metric beside it gains or loses. */
 	scale: number;
-	/** Leaves the gain or loss uncoloured, as on outdated results. */
+	/** Leaves the gain or loss uncoloured, as on outdated results or a change that may be chance. */
 	noColor?: boolean;
 	tooltipId?: string;
 	tooltip?: string;

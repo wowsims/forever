@@ -3,7 +3,6 @@ import { PrecisionMetric } from '@generated/proto/api';
 import i18n from '@i18n/config';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import type { Gear } from '@sim/proto/gear';
-import { isInPoints } from '@sim/settings/display_metrics';
 import { formatDeltaText, formatToNumber } from '@sim/utils/format';
 import { Dialog } from '@ui-kit/Dialog';
 import { useMemo } from 'react';
@@ -32,20 +31,18 @@ const differenceText = ({ result }: MatrixCell, entry: BulkEncounterResults): st
 
 // The rank and the ranked metric with the single fights' standard deviation, the σ the sim results card shows, then the difference
 // from the reference: the current gear, or the encounter's best set when the batch did not sim the current setup. The
-// cell's own percentage of the reference's value follows, unless that value is 0. A metric in percentage points has its
-// difference alone, and the chance of death no σ.
+// cell's own percentage of the reference's value follows, unless that value is 0. The chance
+// of death has no σ.
 const cellTooltip = (cell: MatrixCell, entry: BulkEncounterResults): string => {
 	const { result, rank, gainPct } = cell;
 	const { avg, stdev } = result.dpsMetrics;
 	const dps = formatBulkDps(avg);
 	const metric = metricLabel(entry.results.metric);
-	const inPoints = isInPoints(entry.results.metric);
 	const death = entry.results.metric === PrecisionMetric.PrecisionMetricCod;
 	const spread = death ? '' : ` ${t('readout_spread', { spread: formatToNumber(stdev, { maximumFractionDigits: 0 }) })}`;
 	if (rank === null) return `${t('readout_current', { dps, metric })}${spread}`;
-	const pct = gainPct === null ? '' : formatBulkPct(gainPct, entry.results.metric);
-	const difference = inPoints ? pct : `${differenceText(cell, entry)}${pct && ` (${pct})`}`;
-	return `${t('readout_rank', { rank, dps, metric })}${spread} · ${difference}`;
+	const pct = gainPct === null ? '' : ` (${formatBulkPct(gainPct)})`;
+	return `${t('readout_rank', { rank, dps, metric })}${spread} · ${differenceText(cell, entry)}${pct}`;
 };
 
 // A set that changes no item (current gear under another talent setup) says so, as the result rows do.
@@ -78,7 +75,7 @@ const tableProps = (entries: readonly BulkEncounterResults[]): BulkCompareTableP
 			cells: cells.map(
 				(cell, index) =>
 					cell && {
-						gain: cell.gainPct === null ? differenceText(cell, columns[index]) : formatBulkPct(cell.gainPct, columns[index].results.metric),
+						gain: cell.gainPct === null ? differenceText(cell, columns[index]) : formatBulkPct(cell.gainPct),
 						dps: formatBulkDps(cell.result.dpsMetrics.avg),
 						tint: cell.tint,
 						best: cell.best,

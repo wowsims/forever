@@ -5,7 +5,7 @@ import { translateSlotName } from '@i18n/localization';
 import type { BulkEncounterResults } from '@sim/bulk/types';
 import { ActionId } from '@sim/proto/action_id';
 import type { EquippedItem } from '@sim/proto/equipped_item';
-import { gainPct, isInPoints, metricKeyOf } from '@sim/settings/display_metrics';
+import { gainPct, metricKeyOf } from '@sim/settings/display_metrics';
 import { csvText, type CsvValue, toCsv } from '@sim/utils/csv';
 
 import { encounterLabel } from '../builds/encounters';
@@ -79,9 +79,8 @@ export const bulkResultsCsv = (
 			const ranked = !drops || result !== base;
 			if (ranked) rank += 1;
 			const { avg, plusMinus, diff } = bulkRowMetrics(result, entry.results, { drops });
-			// In percent of the reference's value, and empty where that value is 0, as the result rows show it. That of TMI
-			// and the chance of death is in points.
-			const diffPct = base.dpsMetrics.avg || isInPoints(metric) ? gainPct(diff, base.dpsMetrics.avg, metric) : '';
+			// In percent of the reference's value, and empty where that value is 0, as the result rows show it.
+			const diffPct = base.dpsMetrics.avg ? gainPct(diff, base.dpsMetrics.avg, metric) : '';
 			return [
 				encounter,
 				entry.duration,

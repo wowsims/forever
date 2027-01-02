@@ -2,7 +2,7 @@ import { PrecisionMetric, ScoreWeights } from '@generated/proto/api';
 
 import type { BulkSlice } from '../state/sim_store';
 import { SCORE_BASELINE } from '../wasm/rounds_constants_auto_gen';
-import { gainPct, metricLead } from './display_metrics';
+import { gainPct, isInPoints, metricLead } from './display_metrics';
 
 export type ScoreMetric = Exclude<keyof ScoreWeights, symbol>;
 
@@ -22,9 +22,12 @@ export const scoreShares = (weights: ScoreWeights): Record<ScoreMetric, number> 
 	return { dps: share('dps'), tps: share('tps'), dtps: share('dtps'), tmi: share('tmi'), cod: share('cod') };
 };
 
+/** A metric's difference to the baseline as a Score counts it: in percent, or in percentage points (`isInPoints`). */
+export const scoredChange = (metric: PrecisionMetric, diff: number, baseline: number): number => (isInPoints(metric) ? diff : gainPct(diff, baseline, metric));
+
 /** What a metric's difference to the baseline adds to the Score at its share, or takes away. */
 export const scorePoints = (metric: PrecisionMetric, share: number, diff: number, baseline: number): number =>
-	metricLead((SCORE_BASELINE * share * gainPct(diff, baseline, metric)) / 100, metric) || 0;
+	metricLead((SCORE_BASELINE * share * scoredChange(metric, diff, baseline)) / 100, metric) || 0;
 
 /** The custom mix a tank starts from. Threat leads, and the others count enough to break ties. */
 export const DEFAULT_SCORE_WEIGHTS = ScoreWeights.create({ dps: 10, tps: 70, dtps: 10, tmi: 5, cod: 5 });

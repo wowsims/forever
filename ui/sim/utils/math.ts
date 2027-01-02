@@ -40,7 +40,8 @@ export const smoothSecondsRemaining = (shown: number | undefined, raw: number, d
 export const roundSecondsRemaining = (seconds: number): number => Math.max(MIN_SHOWN_SECONDS, Math.round(seconds));
 
 // The sim's standard two-sample significance test. Send every "are these two results actually
-// different" decision through it so thresholds never diverge.
+// different" decision through it so thresholds never diverge. The labels against the reference run take its z and ask
+// for more (`referenceTest` in ui/features/results/model/reference_diffs.ts).
 export function zTest(
 	n1: number,
 	avg1: number,

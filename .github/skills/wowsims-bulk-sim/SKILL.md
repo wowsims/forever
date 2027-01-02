@@ -482,8 +482,10 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
   cached and shown beside rows of another run (`hasPairedDiffToBaseline`, `baselineSignificance` in `tie_chains.ts`).
 - A paired difference of 0 with a paired error above 0 is a real one: a tank can die as often in two gear sets. So the
   row reads as level with the baseline, whatever the averages over their own counts say.
-- `rounds.Z95` (`sim/core/rounds/rule.go`) is the single significance threshold, the 95 % z the Target ± check
-  uses. `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`.
+- `rounds.Z95` (`sim/core/rounds/rule.go`) is the significance threshold, the 95 % z the Target ± check
+  uses. `zTest` and `stDevToConf95` in `ui/sim/utils/math.ts` read the generated `ROUND_Z95`. The single sim's labels
+  against the reference, and its Score's lines, take colour past 3 standard errors alone (`referenceTest`), because a
+  rerun draws a new seed and 95% would colour 1 in 20 of its metrics by luck.
 
 ## Seed and results display
 
@@ -1196,12 +1198,14 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
     - The best row shows no delta but keeps its items and Equip. Only the current gear's row reads "Current gear" over
       its value and hides both. Every other row shows its loss against the reference with the usual delta and
       significance colours. For DTPS and the chance of death a rise takes the loss colour (`lowerIsBetter`).
-    - A delta of TMI or of the chance of death is in percentage points, "-1.20 pp" (`formatBulkDelta`, `gainPct`).
-    - Every other delta's percentage is of the reference's value. This holds in the rows, the encounter list, the CSV's
+    - A row's delta and each line under it read "-0.81 (2.39%)" (`formatBulkDelta`), as the sidebar's change to the
+      reference does, whatever the metric. Tight places, such as the Drops cards, show the percent alone (`gainPct`). The
+      Score counts TMI and the chance of death in percentage points (`scoredChange`), but no text shows them so.
+    - Every delta's percentage is of the reference's value. This holds in the rows, the encounter list, the CSV's
       `diff_pct` and Compare (`formatDeltaText` in `ui/sim/utils/format.ts`, shared with the results sidebar). 1000 →
       800 and 1000 → 1200 both read 20%. Over a reference of 0 a row and a Compare cell show the plain difference with
       no percentage, the cell tints neutral (`MatrixCell.gainPct` is null) and `diff_pct` is empty. A Drops card reads
-      0% there (`gainPct` in `row_metrics.ts`).
+      0% there, and for TMI and the chance of death the points (`gainPct` in `ui/sim/settings/display_metrics.ts`).
     - Rows list their item changes against the gear worn when the batch ran (`BulkResults.currentGear`), whichever row
       is the reference.
     - A Builds row is only one a setup stands for, and any other is dropped. Each carries its request's talents,
@@ -1253,8 +1257,7 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
 - With two or more finished encounters and power tools on, the encounter list offers Compare encounters. It is a table
   (`compareMatrix` in `ui/features/bulk/model/results/compare.ts`) with the current gear's row, then every set's. It
   has a column per encounter by fight length.
-    - Each cell is the set's difference in the ranked metric from the current gear, in % of the current gear's value, or in
-      percentage points for the chance of death.
+    - Each cell is the set's difference in the ranked metric from the current gear, in % of the current gear's value.
       It is tinted on a diverging scale (`gainTint`, five steps either way, each a fifth of the column's largest gain
       or loss). The tint goes through `metricLead`, so a fall in DTPS or in the chance of death tints
       as a gain.

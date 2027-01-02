@@ -1,4 +1,4 @@
-import { PrecisionMetric } from '@generated/proto/api';
+import i18n from '@i18n/config';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { DropsSummaryView } from './DropsSummary';
@@ -11,10 +11,10 @@ const meta = {
 		current: { avg: 750, plusMinus: 2, spread: 31 },
 		bestDrop: { name: 'Felstriker', value: 780, pct: 4 },
 		farmFirst: { label: 'Warchief Rend Blackhand', detail: 'Blackrock Spire', upgrades: 2, total: 5 },
-		metric: PrecisionMetric.PrecisionMetricDps,
+		unit: i18n.t('sidebar.results.metrics.dps.label'),
 		showSpread: true,
 	},
-	argTypes: { metric: { control: false }, current: { control: 'object' }, bestDrop: { control: 'object' }, farmFirst: { control: 'object' } },
+	argTypes: { current: { control: 'object' }, bestDrop: { control: 'object' }, farmFirst: { control: 'object' } },
 } satisfies Meta<typeof DropsSummaryView>;
 
 export default meta;

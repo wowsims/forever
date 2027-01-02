@@ -58,10 +58,10 @@ export const ReferenceScore = ({ current, reference, weights, mix }: ReferenceSc
 			</div>
 			{'points' in scored && (
 				<div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 text-xs tabular-nums">
-					{scored.points.map(({ key, points }) => (
+					{scored.points.map(({ key, points, proven }) => (
 						<Fragment key={key}>
 							<span className="text-gray-400">{resultMetricShortLabel(key)}</span>
-							<ScorePoints points={points} scale={Math.max(...scored.points.map(entry => Math.abs(entry.points)))} />
+							<ScorePoints points={points} noColor={!proven} scale={Math.max(...scored.points.map(entry => Math.abs(entry.points)))} />
 						</Fragment>
 					))}
 				</div>

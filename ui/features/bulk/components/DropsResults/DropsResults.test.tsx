@@ -699,10 +699,10 @@ describe('DropsResults', () => {
 				.getAllByTestId('bulk-other-metric-diff')
 				.map(diff => [diff.textContent, diff.getAttribute('data-tone')]);
 		const metricsText = () => within(rowOf(FELSTRIKER)).getByTestId('bulk-other-metrics').textContent;
-		expect(metricsText()).toMatch(/980\.0 2-2\.00%.*392\.0 2-2\.00%/);
+		expect(metricsText()).toMatch(/980\.0 2-20\.00 \(2\.00%\).*392\.0 2-8\.00 \(2\.00%\)/);
 		expect(diffs(rowOf(FELSTRIKER))).toEqual([
-			['-2.00%', 'negative'],
-			['-2.00%', 'positive'],
+			['-20.00 (2.00%)', 'negative'],
+			['-8.00 (2.00%)', 'positive'],
 		]);
 		expect(diffs(resultRows().find(isCurrentRow)!)).toEqual([
 			['', null],
@@ -712,7 +712,7 @@ describe('DropsResults', () => {
 		// The σ of every value is a power tool.
 		expect(screen.queryByTestId('result-spread')).toBeNull();
 		act(() => patchSlice(player.sim.store, 'ui', { showPowerTools: true }));
-		expect(metricsText()).toMatch(/980\.0 2 · σ 100-2\.00%.*392\.0 2 · σ 100-2\.00%/);
+		expect(metricsText()).toMatch(/980\.0 2 · σ 100-20\.00 .*392\.0 2 · σ 100-8\.00 /);
 		expect(rowOf(FELSTRIKER).querySelector('[data-testid="topline-result-error"]')!.textContent).toContain('σ 100');
 
 		// Damage alone shows no other metric.
@@ -720,7 +720,7 @@ describe('DropsResults', () => {
 		expect(screen.queryByTestId('bulk-other-metrics')).toBeNull();
 	});
 
-	it('shows a run on the chance of death in points, and says so where nobody died', () => {
+	it('shows a fall in the chance of death as a gain, and says so where nobody died', () => {
 		const deaths = (own: number, diff: number) => (chains: BulkRankedResult[][]) => {
 			for (const row of chains.flat()) {
 				const current = !row.pairedErrorToBaseline;
@@ -736,7 +736,7 @@ describe('DropsResults', () => {
 			patchBulkState(player, { dropsMetric: PrecisionMetric.PrecisionMetricCod });
 		});
 		const row = rowOf(FELSTRIKER);
-		expect(within(row).getByTestId('results-reference-diff').textContent).toBe('-12.00 pp');
+		expect(within(row).getByTestId('results-reference-diff').textContent).toBe('-12.00 (28.57%)');
 		expect(within(row).getByTestId('results-reference-diff').getAttribute('data-sign')).toBe('positive');
 		expect(within(row).queryByTestId('result-spread')).toBeNull();
 		expect(screen.queryByTestId('bulk-nobody-died')).toBeNull();

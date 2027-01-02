@@ -1,10 +1,9 @@
 import i18n from '@i18n/config';
-import { gainPct, lowerIsBetter } from '@sim/settings/display_metrics';
-import { formatDeltaText, formatSignificance } from '@sim/utils/format';
+import { formatSignificance } from '@sim/utils/format';
 import { Tooltip, tooltipAnchorProps } from '@ui-kit/Tooltip';
 import { Fragment, useId } from 'react';
 
-import { formatBulkPct } from '../../model/results/format';
+import { formatBulkDelta } from '../../model/results/format';
 import type { BulkOtherRowMetrics } from '../../model/results/row_metrics';
 import { metricLabel } from '../../model/run/metric';
 import { BulkMetricValue } from './BulkMetricValue';
@@ -25,7 +24,7 @@ export const BulkOtherMetrics = ({ metrics, isBase = false, noColor = false }: B
 		<div className="mt-2 grid grid-cols-[auto_1fr_auto] gap-x-2 gap-y-1 text-xs whitespace-nowrap tabular-nums" data-testid="bulk-other-metrics">
 			{metrics.map(entry => {
 				const { metric, diff, baselineAvg, significance } = entry;
-				const { tone } = formatDeltaText(baselineAvg, baselineAvg + diff, 2, lowerIsBetter(metric), noColor || !significance.isDiff);
+				const { text, tone } = formatBulkDelta(baselineAvg, diff, metric, noColor || !significance.isDiff);
 				return (
 					<Fragment key={metric}>
 						<BulkMetricValue
@@ -38,7 +37,7 @@ export const BulkOtherMetrics = ({ metrics, isBase = false, noColor = false }: B
 							data-tone={tone ?? undefined}
 							data-testid="bulk-other-metric-diff"
 							{...tooltipAnchorProps(isBase ? undefined : tooltipId, formatSignificance(significance))}>
-							{!isBase && formatBulkPct(gainPct(diff, baselineAvg, metric), metric)}
+							{!isBase && text}
 						</span>
 					</Fragment>
 				);

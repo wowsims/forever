@@ -1,4 +1,3 @@
-import { PrecisionMetric } from '@generated/proto/api';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { type GainScale, type GainTint, gainTint } from '../../model/results/compare';
@@ -55,7 +54,7 @@ const tableArgs = (columns: BulkCompareTableColumn[], currentDps: number[], rows
 	});
 	const tableCell = ({ gainPct, best }: StoryCell, index: number): BulkCompareTableCell => {
 		const dps = (currentDps[index] * (1 + gainPct / 100)).toFixed(2);
-		const gain = formatBulkPct(gainPct, PrecisionMetric.PrecisionMetricDps);
+		const gain = formatBulkPct(gainPct);
 		return { gain, dps, tint: gainTint(gainPct, scales[index]), best, tooltip: `#1 · ${dps} DPS σ 12 · ${gain}` };
 	};
 	const tableRows = rows.map(line => ({ ...line, cells: line.cells.map((entry, index) => entry && tableCell(entry, index)) }));
