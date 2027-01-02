@@ -23,7 +23,7 @@ export const scoreShares = (weights: ScoreWeights): Record<ScoreMetric, number> 
 };
 
 /** A metric's difference to the baseline as a Score counts it: in percent, or in percentage points (`isInPoints`). */
-export const scoredChange = (metric: PrecisionMetric, diff: number, baseline: number): number => (isInPoints(metric) ? diff : gainPct(diff, baseline, metric));
+export const scoredChange = (metric: PrecisionMetric, diff: number, baseline: number): number => (isInPoints(metric) ? diff : gainPct(diff, baseline));
 
 /** What a metric's difference to the baseline adds to the Score at its share, or takes away. */
 export const scorePoints = (metric: PrecisionMetric, share: number, diff: number, baseline: number): number =>

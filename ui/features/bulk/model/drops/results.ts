@@ -6,7 +6,7 @@ import { type BulkHands, type BulkSimItemSlot, compareBulkSlots, getBulkItemSlot
 import type { Database } from '@sim/proto/database';
 import type { EquippedItem } from '@sim/proto/equipped_item';
 import type { Gear } from '@sim/proto/gear';
-import { gainPct, metricLead } from '@sim/settings/display_metrics';
+import { gainPct, isInPoints, metricLead } from '@sim/settings/display_metrics';
 import { BULK_DROPS_ORDERS, type BulkDropsOrder } from '@sim/state/sim_store';
 import { pushTo } from '@sim/utils/collections';
 import { sum } from '@sim/utils/math';
@@ -264,8 +264,8 @@ export interface DropsCombinedView {
 
 const dropsCombinedView = (set: BulkDropsCombined, currentAvg: number, nameOf: (id: number) => string, metric: PrecisionMetric): DropsCombinedView => ({
 	value: currentAvg + set.gain,
-	pct: gainPct(set.gain, set.baselineAvg, metric),
-	marginPct: gainPct(set.margin, set.baselineAvg, metric),
+	pct: gainPct(set.gain, set.baselineAvg),
+	marginPct: gainPct(set.margin, set.baselineAvg),
 	proven: isProvenCombined(set, metric),
 	items: set.itemIds.map(nameOf),
 	leftOut: set.leftOutIds.map(nameOf),
@@ -311,13 +311,14 @@ const dropsCardView = (
 		strip: [
 			...group.items.map(entry => ({
 				...named(entry.itemId),
-				gainPct: gainPct(entry.diff, currentAvg, metric),
+				// The first deaths have no percent over a gear in which nobody dies, so they read in points.
+				gainPct: currentAvg || !isInPoints(metric) ? gainPct(entry.diff, currentAvg) : entry.diff,
 				upgrade: entry.upgrade,
 				best: entry.best,
 			})),
 			...group.wornIds.map(id => ({ ...named(id), gainPct: null, upgrade: false, best: null })),
 		],
-		best: top ? { value: currentAvg + top.diff, pct: gainPct(top.diff, currentAvg, metric) } : null,
+		best: top ? { value: currentAvg + top.diff, pct: gainPct(top.diff, currentAvg) } : null,
 		combined: set ? dropsCombinedView(set, currentAvg, nameOf, metric) : null,
 	};
 };
@@ -345,7 +346,7 @@ const dropsSummaryView = (
 	const [first] = recommendedOrder(cards, iterations);
 	return {
 		current: { avg: currentAvg, plusMinus, spread },
-		bestDrop: best ? { name: nameOf(best.itemId), value: currentAvg + best.diff, pct: gainPct(best.diff, currentAvg, results.metric) } : null,
+		bestDrop: best ? { name: nameOf(best.itemId), value: currentAvg + best.diff, pct: gainPct(best.diff, currentAvg) } : null,
 		farmFirst: first?.upgrades ? { ...first.label, upgrades: first.upgrades, total: first.total } : null,
 	};
 };

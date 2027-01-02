@@ -1,4 +1,4 @@
-import { PrecisionMetric } from '@generated/proto/api';
+import { PrecisionMetric, ScoreWeights } from '@generated/proto/api';
 import { Faction, ItemSlot, ItemSpec } from '@generated/proto/common';
 import { ContentPhase, DungeonDifficulty, type UIEnchant, type UIItem, UIItem_FactionRestriction, UIItemSource } from '@generated/proto/ui';
 import { translateSlotName } from '@i18n/localization';
@@ -87,6 +87,8 @@ interface MountOptions {
 	itemsOf?: (items: UIItem[]) => UIItem[];
 	combined?: BulkSlice['dropsCombined'];
 	runMetric?: PrecisionMetric;
+	/** What a run on the Score weighed. */
+	scoreWeights?: ScoreWeights;
 	threat?: boolean;
 	/** A Protection warrior, offered DTPS and CoD while threat metrics show. */
 	tank?: boolean;
@@ -104,6 +106,7 @@ const mount = ({
 	itemsOf,
 	combined = null,
 	runMetric = PrecisionMetric.PrecisionMetricDps,
+	scoreWeights,
 	threat = false,
 	tank = false,
 }: MountOptions = {}) => {
@@ -111,7 +114,7 @@ const mount = ({
 	const { dropsResults, dropsRunSources } = dropsResultsFixture();
 	gear = dropsResults[0].results.currentGear;
 	if (chains) dropsResults[0].results.chains = chains(dropsResults[0].results.chains);
-	for (const entry of dropsResults) entry.results.metric = runMetric;
+	for (const entry of dropsResults) Object.assign(entry.results, { metric: runMetric, scoreWeights });
 	player = makeBulkPlayer({
 		getGear: () => gear,
 		setGear: (next: Gear) => {
@@ -718,6 +721,36 @@ describe('DropsResults', () => {
 		// Damage alone shows no other metric.
 		act(() => patchSlice(player.sim.store, 'ui', { showThreatMetrics: false }));
 		expect(screen.queryByTestId('bulk-other-metrics')).toBeNull();
+	});
+
+	it('colours a Score’s points by gain or loss, and leaves those of a change that may be chance uncoloured', () => {
+		const { PrecisionMetricDps: DPS, PrecisionMetricCod: DEATH } = PrecisionMetric;
+		mount({
+			view: 'items',
+			threat: true,
+			tank: true,
+			runMetric: PrecisionMetric.PrecisionMetricScore,
+			scoreWeights: ScoreWeights.create({ dps: 40, cod: 60 }),
+			chains: chains => {
+				for (const row of chains.flat()) {
+					const other = (metric: PrecisionMetric, avg: number, diff: number) =>
+						row.pairedErrorToBaseline ? dropsOtherMetric(metric, avg, diff, 1) : dropsOtherMetric(metric, avg);
+					// 10 DPS less is 10 paired errors, and one death less in 100 fights is one.
+					row.otherMetrics = [other(DPS, 500, -10), other(DEATH, 40, -1)];
+				}
+				return chains;
+			},
+		});
+
+		act(() => patchBulkState(player, { dropsMetric: PrecisionMetric.PrecisionMetricScore }));
+
+		const points = within(rowOf(FELSTRIKER))
+			.getAllByTestId('score-points')
+			.map(line => [line.textContent, line.getAttribute('data-tone')]);
+		expect(points).toEqual([
+			['-8.0', 'negative'],
+			['+6.0', null],
+		]);
 	});
 
 	it('shows a fall in the chance of death as a gain, and says so where nobody died', () => {

@@ -146,11 +146,11 @@ export const compareMatrix = (entries: readonly BulkEncounterResults[]): Compare
 		rotation,
 		gearSetup,
 		settings,
-		cells: rankings.map(({ base, top, metric, byKey }) => {
+		cells: rankings.map(({ base, top, byKey }) => {
 			const ranked = byKey.get(key);
 			if (!ranked) return null;
 			const { avg } = ranked.result.dpsMetrics;
-			return { ...ranked, gainPct: base ? gainPct(avg - base, base, metric) : null, best: avg === top };
+			return { ...ranked, gainPct: base ? gainPct(avg - base, base) : null, best: avg === top };
 		}),
 	});
 	const rows = [...(reference ? [rowOf(currentKey, null, reference)] : []), ...[...sets.values()].map(set => rowOf(set.key, set, set))];

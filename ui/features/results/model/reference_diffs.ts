@@ -33,11 +33,16 @@ const PROVEN_Z = 3;
 export const comparedMetric = (result: SimResult, metric: keyof ResultMetrics): DistributionMetrics =>
 	COMPARED.find(compared => compared.metric === metric)!.read(result);
 
+/** The standard error of a metric's average. The chance of death's stdev is that already. */
+export const standardError = (result: SimResult, metric: keyof ResultMetrics): number => {
+	const { stdev } = comparedMetric(result, metric);
+	return metric === 'cod' ? stdev : stdev / Math.sqrt(result.iterations);
+};
+
 /** Whether a metric differs from the reference by more than chance (`PROVEN_Z`), and by how many standard errors. */
 export const referenceTest = (current: SimResult, reference: SimResult, metric: keyof ResultMetrics): { z: number; isDiff: boolean } => {
-	const [cur, ref] = [comparedMetric(current, metric), comparedMetric(reference, metric)];
-	// The chance of death's stdev is the error of its average already.
-	const { z } = zTest(reference.iterations, ref.avg, ref.stdev, current.iterations, cur.avg, cur.stdev, metric === 'cod');
+	const [cur, ref] = [comparedMetric(current, metric).avg, comparedMetric(reference, metric).avg];
+	const { z } = zTest(reference.iterations, ref, standardError(reference, metric), current.iterations, cur, standardError(current, metric), true);
 	return { z, isDiff: z > PROVEN_Z };
 };
 

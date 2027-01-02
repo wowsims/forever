@@ -13,7 +13,7 @@ export interface BulkScoreMetricsProps {
 	metrics: readonly BulkScoreRowMetrics[];
 	/** The current gear's row: no differences. */
 	isBase?: boolean;
-	/** Leaves the points uncoloured, as on outdated results. */
+	/** Leaves the points uncoloured, as on outdated results. Those of a change that may be chance have no colour either. */
 	noColor?: boolean;
 }
 
@@ -30,7 +30,7 @@ export const BulkScoreMetrics = ({ metrics, isBase = false, noColor = false }: B
 				className="mt-2 grid grid-cols-[auto_1fr_auto_auto] items-baseline gap-x-2 gap-y-1 text-xs whitespace-nowrap tabular-nums"
 				data-testid="bulk-score-metrics">
 				{metrics.map(entry => {
-					const { metric, diff, baselineAvg, share, points, aboveTarget } = entry;
+					const { metric, diff, baselineAvg, share, points, aboveTarget, significance } = entry;
 					const label = metricLabel(metric);
 					return (
 						<Fragment key={metric}>
@@ -47,7 +47,7 @@ export const BulkScoreMetrics = ({ metrics, isBase = false, noColor = false }: B
 								<ScorePoints
 									points={points}
 									scale={scale}
-									noColor={noColor}
+									noColor={noColor || !significance.isDiff}
 									tooltipId={tooltipId}
 									tooltip={t('points', {
 										metric: label,

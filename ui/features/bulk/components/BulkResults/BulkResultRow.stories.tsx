@@ -130,7 +130,7 @@ export const RankingAgainstBest: Story = {
 	),
 };
 
-/** The widest DPS line the column is sized for, next to a row with all seventeen slots changed, wrapping across the remaining width. */
+/** A wide DPS value next to a row with all seventeen slots changed, wrapping across the remaining width. */
 export const WidestValueAllSlots: Story = {
 	args: {
 		avg: 9999.99,

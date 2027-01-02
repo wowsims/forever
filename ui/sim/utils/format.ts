@@ -50,7 +50,7 @@ export interface DeltaText {
 	tone: 'positive' | 'negative' | null;
 }
 
-/** The sentence both delta tooltips carry, built once so the sidebar's and the bulk row's wording cannot drift. Takes a `zTest` result. */
+/** The sentence both delta tooltips carry. `isDiff` is the caller's own rule: 95% in Upgrades, and `referenceTest` against the reference run. */
 export const formatSignificance = ({ z, isDiff }: { z: number; isDiff: boolean }): string =>
 	isDiff ? i18n.t('common.significance.significant', { z: z.toFixed(3) }) : i18n.t('common.significance.not_significant', { z: z.toFixed(3) });
 

@@ -311,7 +311,7 @@ export const dropsCardsFixture = (): DropsSourceCardViewProps[] => {
 	const items = new Map(dropsItemsFixture().map(item => [item.id, item]));
 	// The database's item with its own icon, and its name.
 	const entry = (id: number, icon: string) => ({ itemId: id, item: { ...items.get(id)!, icon }, randomSuffix: null, name: items.get(id)!.name });
-	const base = { filtering: false, onFilter: () => {}, metric: PrecisionMetric.PrecisionMetricDps };
+	const base = { filtering: false, onFilter: () => {} };
 	return [
 		{
 			...base,

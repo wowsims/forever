@@ -80,8 +80,9 @@ paths and TypeScript adds no floats.
       share them.
     - `BulkRowMetrics` lists the metrics under a Gear or Drops row's value: `BulkOtherMetrics`, or `BulkScoreMetrics` on
       a run that ranked on a Score. That one gives each metric a line of its own, which ends in the points it adds or
-      takes away (`ScorePoints`). The cell is filled green or red, to the scale of the row's largest. No metric has a
-      colour of its own, as a colour that changes place from row to row is hard to follow.
+      takes away (`ScorePoints`). The cell is filled green or red, to the scale of the row's largest, and grey where the
+      metric's change may be chance. No metric has a colour of its own, as a colour that changes place from row to row is
+      hard to follow.
     - Every average reads "±margin · σ spread" (`ResultMetricError`), here and in the results sidebar. The ± is the 95%
       margin of the average, the σ the standard deviation of the single fights. Each has a tooltip that says so. A Score
       and the chance of death have no σ. The σ shows with power tools alone, which the containers decide.
@@ -1184,7 +1185,8 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       under Builds", "… under Encounters").
 - `rankEncounterResults` (`results.ts`) merges an encounter's requests into one list.
     - It takes the metric the requests ranked on, records it as `BulkResults.metric` and sorts best first by
-      `metricLead` (`row_metrics.ts`, with `lowerIsBetter`, `byGain` and `gainPct`).
+      `metricLead` (`ui/sim/settings/display_metrics.ts`, with `lowerIsBetter` and `gainPct`). `byGain` is in
+      `row_metrics.ts`.
     - The list holds the batch's top results across all of them (every row with All). It adds the current gear's
       reference row, under the Current bundle's talents, rotation and settings, when a request is the reference request
       (`BulkFinishedRequest.reference`). Compare gives every ranked set a row.
@@ -1200,12 +1202,12 @@ exports open with the usual boxes and Batch ticked (`initialCategories`). On the
       significance colours. For DTPS and the chance of death a rise takes the loss colour (`lowerIsBetter`).
     - A row's delta and each line under it read "-0.81 (2.39%)" (`formatBulkDelta`), as the sidebar's change to the
       reference does, whatever the metric. Tight places, such as the Drops cards, show the percent alone (`gainPct`). The
-      Score counts TMI and the chance of death in percentage points (`scoredChange`), but no text shows them so.
+      Score counts TMI and the chance of death in percentage points (`scoredChange`).
     - Every delta's percentage is of the reference's value. This holds in the rows, the encounter list, the CSV's
       `diff_pct` and Compare (`formatDeltaText` in `ui/sim/utils/format.ts`, shared with the results sidebar). 1000 →
       800 and 1000 → 1200 both read 20%. Over a reference of 0 a row and a Compare cell show the plain difference with
       no percentage, the cell tints neutral (`MatrixCell.gainPct` is null) and `diff_pct` is empty. A Drops card reads
-      0% there, and for TMI and the chance of death the points (`gainPct` in `ui/sim/settings/display_metrics.ts`).
+      0% there, and the chance of death its points (`dropsCardView`).
     - Rows list their item changes against the gear worn when the batch ran (`BulkResults.currentGear`), whichever row
       is the reference.
     - A Builds row is only one a setup stands for, and any other is dropped. Each carries its request's talents,

@@ -80,7 +80,7 @@ export const bulkResultsCsv = (
 			if (ranked) rank += 1;
 			const { avg, plusMinus, diff } = bulkRowMetrics(result, entry.results, { drops });
 			// In percent of the reference's value, and empty where that value is 0, as the result rows show it.
-			const diffPct = base.dpsMetrics.avg ? gainPct(diff, base.dpsMetrics.avg, metric) : '';
+			const diffPct = base.dpsMetrics.avg ? gainPct(diff, base.dpsMetrics.avg) : '';
 			return [
 				encounter,
 				entry.duration,
@@ -93,7 +93,8 @@ export const bulkResultsCsv = (
 				diffPct,
 				...otherMetrics.flatMap((metric): CsvValue[] => {
 					const [other] = otherRowMetrics(result, entry.results, [metric], { drops });
-					return other ? [other.avg, other.plusMinus, other.diff, gainPct(other.diff, other.baselineAvg, metric)] : ['', '', '', ''];
+					if (!other) return ['', '', '', ''];
+					return [other.avg, other.plusMinus, other.diff, other.baselineAvg ? gainPct(other.diff, other.baselineAvg) : ''];
 				}),
 				csvText(talentsLabel(result.talents)),
 				result.talents.talentsString,

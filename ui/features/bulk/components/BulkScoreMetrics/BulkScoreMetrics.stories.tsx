@@ -60,7 +60,7 @@ const meta = {
 	argTypes: { metrics: { control: 'object' } },
 	decorators: [
 		Story => (
-			<div className="w-80">
+			<div className="w-96">
 				<Story />
 			</div>
 		),
@@ -72,6 +72,15 @@ type Story = StoryObj<typeof meta>;
 
 /** More threat outweighs more damage taken. DTPS and CoD are looser than the run's target on their own, which the Score meets. */
 export const Default: Story = {};
+
+/** The change in CoD may be chance, so its points have no colour. */
+export const Unproven: Story = {
+	args: {
+		metrics: meta.args.metrics.map(entry =>
+			entry.metric === PrecisionMetric.PrecisionMetricCod ? { ...entry, significance: { z: 1.2, isDiff: false } } : entry,
+		),
+	},
+};
 
 /** The current gear's row. */
 export const CurrentGear: Story = { args: { isBase: true } };

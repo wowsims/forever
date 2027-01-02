@@ -16,7 +16,7 @@ export interface BulkOtherMetricsProps {
 	noColor?: boolean;
 }
 
-/** A result row's metrics the run did not rank on, a line each: "TPS 1,234.5 ±3.1 +0.45%", the difference to the current gear's value. */
+/** A result row's metrics the run did not rank on, a line each: "TPS 1,234.5 ±3.1 +5.50 (0.45%)", the difference to the current gear's value. */
 export const BulkOtherMetrics = ({ metrics, isBase = false, noColor = false }: BulkOtherMetricsProps) => {
 	const tooltipId = useId();
 	if (!metrics.length) return null;

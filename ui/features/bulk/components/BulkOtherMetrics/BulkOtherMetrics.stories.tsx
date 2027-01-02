@@ -27,7 +27,7 @@ const meta = {
 	argTypes: { metrics: { control: 'object' } },
 	decorators: [
 		Story => (
-			<div className="w-64">
+			<div className="w-80">
 				<Story />
 			</div>
 		),

@@ -4,10 +4,9 @@ import { bulkState } from '@sim/settings/bulk_settings';
 import { isInPoints } from '@sim/settings/display_metrics';
 import { activeScoreWeights, SCORE_METRICS, type ScoreMetric, scorePoints, scoreShares } from '@sim/settings/score_weights';
 import type { IndividualSimHost } from '@sim/sim_host';
-import { stDevToConf95 } from '@sim/utils/math';
 import { ROUND_Z95, SCORE_BASELINE } from '@sim/wasm/rounds_constants_auto_gen';
 
-import { comparedMetric, referenceTest } from './reference_diffs';
+import { comparedMetric, referenceTest, standardError } from './reference_diffs';
 
 export interface ReferenceScore {
 	score: number;
@@ -16,12 +15,6 @@ export interface ReferenceScore {
 	/** What each weighted metric adds to the Score over the reference's, or takes away, and whether its change is more than chance. */
 	points: Array<{ key: ScoreMetric; points: number; proven: boolean }>;
 }
-
-// The chance of death's stdev is the error of its average already.
-const marginOf = (result: SimResult, key: ScoreMetric): number => {
-	const { stdev } = comparedMetric(result, key);
-	return key === 'cod' ? ROUND_Z95 * stdev : stDevToConf95(stdev, result.iterations);
-};
 
 /**
  * The run's Score against the reference's 1,000. In its place the weighted metric that averages 0 or less in the reference
@@ -35,7 +28,8 @@ export const referenceScore = (current: SimResult, reference: SimResult, weights
 	if (unscored) return { unscored: unscored.key };
 	const margin = (result: SimResult) =>
 		weighted.reduce(
-			(sum, { key, metric }) => sum + Math.abs(scorePoints(metric, shares[key], marginOf(result, key), comparedMetric(reference, key).avg)),
+			(sum, { key, metric }) =>
+				sum + Math.abs(scorePoints(metric, shares[key], ROUND_Z95 * standardError(result, key), comparedMetric(reference, key).avg)),
 			0,
 		);
 	const points = weighted.map(({ key, metric }) => {

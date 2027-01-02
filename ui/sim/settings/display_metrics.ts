@@ -40,11 +40,8 @@ export const metricKeyOf = (metric: PrecisionMetric): RankingMetric =>
 /** TMI and the chance of death are in percent themselves, so a Score counts their changes in percentage points. As ScoreInPoints in sim/core/rounds/score.go. */
 export const isInPoints = (metric: PrecisionMetric): boolean => metric === PrecisionMetric.PrecisionMetricTmi || metric === PrecisionMetric.PrecisionMetricCod;
 
-/** A gain in percent of the baseline's value, signed as the gain. Over a baseline of 0 a metric in percent itself reads its points, and any other 0. */
-export const gainPct = (gain: number, baseline: number, metric: PrecisionMetric): number => {
-	if (baseline) return (gain / Math.abs(baseline)) * 100;
-	return isInPoints(metric) ? gain : 0;
-};
+/** A gain in percent of the baseline's value, signed as the gain, 0 over a baseline of 0. */
+export const gainPct = (gain: number, baseline: number): number => (baseline ? (gain / Math.abs(baseline)) * 100 : 0);
 
 const LOWER_FIRST: readonly PrecisionMetric[] = [PrecisionMetric.PrecisionMetricDtps, PrecisionMetric.PrecisionMetricTmi, PrecisionMetric.PrecisionMetricCod];
 
